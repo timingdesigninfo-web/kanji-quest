@@ -166,6 +166,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .rule div.on{background:var(--yellow);font-weight:800}
 .rule strong{font-family:var(--f-pixel);font-weight:800}
 .bigstart{font-size:26px;padding:18px}
+.chal-btn{margin-top:12px;font-size:19px;padding:14px}
 
 .goal{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
 .goal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
@@ -638,6 +639,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <div class="status" id="status"></div>
     <div class="linkbox" id="linkBox" hidden></div>
     <button class="btn bigstart" id="startBtn">スタート</button>
+    <button class="btn violet chal-btn" id="chalBtn" hidden></button>
   </section>
 
   <section class="panel goal">
@@ -696,10 +698,17 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   </section>
   <section class="panel news" id="news">
     <details>
-      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.2</span>
-        <span class="news-l">姉妹アプリ「ひっさんクエスト」ができました。教科の連携でポイントをまとめられます。<small>タップでくわしく</small></span></summary>
+      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.3</span>
+        <span class="news-l">合格のあとに「あたらしい漢字に チャレンジ」ができるようになりました。<small>タップでくわしく</small></span></summary>
       <div class="news-body">
-        <div class="news-d">ベータ版 1.2（2026年10月16日）</div>
+        <div class="news-d">ベータ版 1.3（2026年11月8日）：あたらしい漢字に チャレンジ</div>
+        <ul>
+          <li>今日のテストに合格したら、ホームの「あたらしい漢字に チャレンジ！」で、ちがう漢字にもう1セット挑戦できます（1日1回）。</li>
+          <li>チャレンジのポイント：一発合格 +20・書き直す1回 +16・2回 +12・3回 +8・4回以上 +4。まちがえた字は、今までどおり練習します。</li>
+          <li>合格のあとの復習は、1日5回までになりました（今までは4回）。チャレンジのあとの復習には、チャレンジの漢字もまざります。</li>
+          <li>連続日数・カレンダー・連携の「クリア」は、今までどおり最初のテストで数えます。</li>
+        </ul>
+        <div class="news-d news-old">ベータ版 1.2（2026年10月16日）</div>
         <ul>
           <li>計算の筆算と文章題を練習する「ひっさんクエスト」ができました。画面の上の「ひっさん」から開けます。</li>
           <li>教科の連携：2つのアプリのポイント・ごほうび・PINを1つにまとめられます。両方クリアした日は連携ボーナスがつきます（使うかどうかは自分で選べます）。</li>
@@ -2086,8 +2095,10 @@ const toScore=(c,n)=>n?Math.round(c*100/n):0;
 const PTS=[50,40,30,20,10]; // 一発合格・書き直し1回・2回・3回・4回以上
 const RW_MAX=PTS.length-1;
 const PTS_LABEL=['一発合格','書き直し1回で合格','2回で合格','3回で合格','4回以上で合格'];
-const BONUS_MAX=4; // クリア後の 復習：80点以上で 1回目+20pt、2回目から+10pt（1日4回まで）
-const bonusPt=n=>10; // 復習は いつも+10（1日の最大＝50＋10×4＝90pt）
+const BONUS_MAX=5; // クリア後の 復習：80点以上で+10pt（最初の問題とチャレンジを合わせて1日5回まで）
+const CH_PTS=[20,16,12,8,4]; // あたらしい問題にチャレンジ（合格後に1日1回）：ふつうのテストより低め
+const isCh=()=>mode==='chal'||mode==='chpractice';
+const bonusPt=n=>10; // 復習は いつも+10（1日の最大＝50＋20＋10×5＝120pt）
 const bonusSum=n=>{let t=0;for(let i=0;i<n;i++)t+=bonusPt(i);return t};
 // ごほうびは 使う人が 自由に へんしゅうできる（S.shop）。これは さいしょの 例
 const ICONS={snack:['おかし','#FF8FB8'],game:['ゲーム','#33B84A'],gem:['宝石','#7A4DFF'],star:['星','#FFCF1F'],book:['本','#2F8CFF'],cup:['飲み物','#F0402F']};
@@ -2278,25 +2289,28 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayKey=()=>dkey(new Date());
 
-function ensureToday(){
-  const t=todayKey(); if(S.today&&S.today.date===t&&S.today.ids.length===qn())return;
-  const ids=[];
-  {const fc=focusChars();for(const w of S.weak){if(ids.length>=3)break; if(BANK[w]&&eligible(BANK[w],fc)&&!ids.includes(w))ids.push(w)}}
+// 問題をえらぶ：にがてを少し先に（useWeak）、あとは えらんだ範囲から順番に。ex の字は入れない
+function pickIds(n,ex,useWeak){
+  const ids=[],ok=id=>!ids.includes(id)&&!ex.has(id);
+  if(useWeak){const fc=focusChars();for(const w of S.weak){if(ids.length>=3)break; if(BANK[w]&&eligible(BANK[w],fc)&&ok(w))ids.push(w)}}
   const pool=focusIds();
   if(pool.length){
     if(S.fkey!==S.focus){S.forder=shuffle(pool.slice());S.fkey=S.focus}
     let g=0;
-    while(ids.length<qn()&&g<pool.length*2){
+    while(ids.length<n&&g<pool.length*2){
       if(!S.forder.length)S.forder=shuffle(pool.slice());
-      const id=S.forder.shift();g++;if(!ids.includes(id))ids.push(id)}
+      const id=S.forder.shift();g++;if(ok(id))ids.push(id)}
   }
   // たりなければ、その学年の いまの学期までの漢字から（なければ学年ぜんぶ）
-  if(ids.length<qn()){const fc=focusChars(),t=TERMS[S.grade]||['','',''];
-    let rv=idsFor(t.slice(0,nowTerm()+1).join(''),fc).filter(id=>!ids.includes(id));
-    if(rv.length<qn()-ids.length)rv=idsFor(GRADE_KANJI[S.grade-1],fc).filter(id=>!ids.includes(id));
-    for(const id of shuffle(rv)){if(ids.length>=qn())break;ids.push(id)}}
+  if(ids.length<n){const fc=focusChars(),t=TERMS[S.grade]||['','',''];
+    let rv=idsFor(t.slice(0,nowTerm()+1).join(''),fc).filter(ok);
+    if(rv.length<n-ids.length)rv=idsFor(GRADE_KANJI[S.grade-1],fc).filter(ok);
+    for(const id of shuffle(rv)){if(ids.length>=n)break;ids.push(id)}}
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  S.today={date:t,ids}; save();
+  return ids}
+function ensureToday(){
+  const t=todayKey(); if(S.today&&S.today.date===t&&S.today.ids.length===qn())return;
+  S.today={date:t,ids:pickIds(qn(),new Set(),true)}; save();
 }
 function dayRec(){const t=todayKey();const d=S.days[t]||(S.days[t]={tries:0,passed:false,best:0,earned:0});
   if(d.testDone===undefined)d.testDone=d.tries>0;if(!Array.isArray(d.pending))d.pending=[];if(d.rewrites===undefined)d.rewrites=0;return d}
@@ -2327,13 +2341,23 @@ function renderHome(){
       :`まちがえた漢字が全部書けたら合格！<br>次で書ければ <b>+${linkPt(PTS[nextRw])}pt</b>`;
     $('startBtn').textContent=`書けるまで練習！（残り${n}字）`;$('startBtn').className='btn bigstart';
     if(!d.passed)cur=nextRw;
+  }else if(d.ch&&d.ch.done&&d.ch.pending.length){ // チャレンジで まちがえた字の練習
+    const c=d.ch,cn=c.pending.length,cr=Math.min(c.rewrites+1,CH_PTS.length-1);
+    $('qTitle').textContent='チャレンジ あと少し！';
+    $('status').innerHTML=c.passed
+      ?`チャレンジ合格 <b>+${c.earned}pt</b>！<br>まちがえた${cn}字を書けるまで練習！`
+      :`まちがえた漢字が全部書けたら チャレンジ クリア！<br>次で書ければ <b>+${linkPt(CH_PTS[cr])}pt</b>`;
+    $('startBtn').textContent=`チャレンジ練習（残り${cn}字）`;$('startBtn').className='btn violet bigstart';
   }else{
-    const bl=BONUS_MAX-(d.bonus||0);
+    const bl=BONUS_MAX-(d.bonus||0),c=d.ch;
     $('qTitle').textContent='今日のクエスト クリア！';
-    $('status').innerHTML=`${d.passRw?`書き直し${d.passRw}回で`:'一発'}合格！ <b>+${d.earned+bonusSum(d.bonus||0)+(d.streakBonus||0)}pt</b><br>`
+    $('status').innerHTML=`${d.passRw?`書き直し${d.passRw}回で`:'一発'}合格！ <b>+${d.earned+(d.bonus||0)*linkPt(bonusPt(0))+(d.streakBonus||0)+(c&&c.earned||0)}pt</b><br>`
+      +(c&&c.passed?`チャレンジも クリア！<br>`:'')
       +(bl>0?`<ruby>復習<rt>ふくしゅう</rt></ruby>で80点以上なら <b>+${linkPt(bonusPt(d.bonus||0))}pt</b>（あと${bl}回）`:'今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイントは終了。練習は続けられます。');
     $('startBtn').innerHTML=bl>0?`<ruby>復習<rt>ふくしゅう</rt></ruby>（+${linkPt(bonusPt(d.bonus||0))}pt）`:'もう一度テスト';$('startBtn').className=bl>0?'btn yellow bigstart':'btn white bigstart';
   }
+  {const c=d.ch,can=d.passed&&!n&&!(c&&c.done);$('chalBtn').hidden=!can;
+    if(can)$('chalBtn').innerHTML=`あたらしい漢字に チャレンジ！ <small>+${linkPt(CH_PTS[0])}pt</small>`}
   $('rule').innerHTML=PTS.map((p,i)=>`<div class="${cur===i?'on':''}"><span>${PTS_LABEL[i]}</span><strong>+${linkPt(p)}</strong></div>`).join('');
   const fc=focusChars();
   $('range').textContent=fc.length?`${fc.length}字：${fc.join(' ')}`:`${S.grade}年生の漢字ぜんぶ`;
@@ -2358,14 +2382,20 @@ const gctx=guide.getContext('2d'),ictx=ink.getContext('2d');
 let mode='test';
 function startQuiz(m){ensureToday();mode=m;const d=dayRec();
   const fq=(S.fixQ||[]).filter(id=>BANK[id]);
-  const ids=m==='practice'?d.pending:m==='fix'?fq:m==='free'?[...new Set([...fq,...S.today.ids])].slice(0,qn()):S.today.ids; // 復習には なおしの字を先に入れる
+  if(m==='chal'){if(!d.passed||d.pending.length||(d.ch&&d.ch.done)){renderHome();show('home');return}
+    if(!d.ch||!Array.isArray(d.ch.ids)||!d.ch.ids.length){const ids=pickIds(qn(),new Set(S.today.ids),false);if(!ids.length){renderHome();show('home');return}
+      d.ch={ids,done:false,pending:[],rewrites:0,passed:false,earned:0};save()}}
+  const chIds=d.ch&&d.ch.done?d.ch.ids||[]:[]; // チャレンジのあとの復習は 2つをまぜる
+  const base=chIds.length?shuffle([...S.today.ids,...chIds]):S.today.ids;
+  const ids=m==='practice'?d.pending:m==='fix'?fq:m==='chal'?d.ch.ids:m==='chpractice'?((d.ch||{}).pending||[]):m==='free'?[...new Set([...fq,...base])].slice(0,qn()):S.today.ids; // 復習には なおしの字を先に入れる
   qs=shuffle(ids.map(id=>BANK[id]).filter(Boolean));if(!qs.length){renderHome();show('home');return} // 毎回 順番をシャッフル
   qi=0;results=[];written=[];show('quiz');showQ()}
 function home(){const d=dayRec();
-  if(!d.testDone)startQuiz('test');else if(d.pending.length)openLearn();else startQuiz('free')}
-function openLearn(){const d=dayRec();
-  $('learnNote').textContent=`${d.pending.length}字。よく見て覚えたら、見ないで書こう。`+(d.passed?'':` 全部書けたら合格（+${linkPt(PTS[Math.min(d.rewrites+1,RW_MAX)])}pt）！`);
-  $('learnList').innerHTML=d.pending.map(id=>{const q=BANK[id];return `<div class="panel learn-card"><div class="k">${esc(q.ans)}</div><div class="q">${esc(q.pre)}<b>${esc(q.yomi)}</b>${esc(q.post)}</div></div>`}).join('');
+  if(!d.testDone)startQuiz('test');else if(d.pending.length)openLearn();else if(d.ch&&d.ch.done&&d.ch.pending.length)openLearn(true);else startQuiz('free')}
+let learnCh=false;
+function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS;
+  $('learnNote').textContent=`${r.pending.length}字。よく見て覚えたら、見ないで書こう。`+(r.passed?'':` 全部書けたら合格（+${linkPt(P[Math.min(r.rewrites+1,P.length-1)])}pt）！`);
+  $('learnList').innerHTML=r.pending.map(id=>{const q=BANK[id];return `<div class="panel learn-card"><div class="k">${esc(q.ans)}</div><div class="q">${esc(q.pre)}<b>${esc(q.yomi)}</b>${esc(q.post)}</div></div>`}).join('');
   show('learn')}
 function showQ(){
   cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];
@@ -2540,11 +2570,12 @@ const STREAK_DAYS=15,STREAK_PT=100; // 15日連続で +100pt
 
 // ポイントの説明（連携中は じっさいにもらえる量で出す）
 function renderPtNote(){const el=$('ptNote');if(!el)return;const n=linkN();
-  el.innerHTML=`まちがえた漢字は書けるまで練習！ クリア後の<ruby>復習<rt>ふくしゅう</rt></ruby>は80点以上で+${linkPt(10)}pt（1日4回）。15日連続で+${linkPt(STREAK_PT)}pt。`
+  el.innerHTML=`まちがえた漢字は書けるまで練習！ クリア後の<ruby>復習<rt>ふくしゅう</rt></ruby>は80点以上で+${linkPt(10)}pt（1日5回）。合格のあと「あたらしい漢字に チャレンジ」で 一発合格+${linkPt(CH_PTS[0])}pt（1日1回）。15日連続で+${linkPt(STREAK_PT)}pt。`
     +(n>1?`<br><b>${n}教科 連携中</b>：ポイントは${n}教科で分けあうので、1教科でもらえるのは ${n===2?'半分':n+'分の1'} です。${n===2?'両方':'全部'}クリアした日は、その日のポイントが ×${linkMul(n)} になります。`:'')}
 function streakNow(){let st=0;const dt=new Date();if(!(S.days[todayKey()]||{}).passed)dt.setDate(dt.getDate()-1);
   while((S.days[dkey(dt)]||{}).passed){st++;dt.setDate(dt.getDate()-1)}return st}
 let streakGot=0;
+function chAward(c,rw){const e=earn(CH_PTS[Math.min(rw,CH_PTS.length-1)]);c.passed=true;c.earned=e;c.passRw=rw;return e} // チャレンジ：連続日数・カレンダー・連携の「クリア」には入れない
 function award(d,rw){const e=earn(PTS[Math.min(rw,RW_MAX)]);d.passed=true;d.earned=e;d.passRw=rw;markCleared();
   streakGot=0;const st=streakNow();if(st>0&&st%STREAK_DAYS===0&&!d.streakBonus){d.streakBonus=earn(STREAK_PT);streakGot=d.streakBonus}
   return e}
@@ -2553,7 +2584,7 @@ function finish(){
   const correct=results.filter(r=>r.ok).length,wrong=results.filter(r=>!r.ok).map(r=>r.id),total=results.length;
   let earned=0,head='',body='';streakGot=0;const wasPassed=d.passed;
   // にがてリスト：テストで書けたら外す、まちがえたら入れる（れんしゅうで書けても、あしたもう一度出す）
-  for(const r of results){if(!r.ok){if(!S.weak.includes(r.id))S.weak.push(r.id)}else if(mode!=='practice'&&mode!=='fix')S.weak=S.weak.filter(w=>w!==r.id)}
+  for(const r of results){if(!r.ok){if(!S.weak.includes(r.id))S.weak.push(r.id)}else if(mode!=='practice'&&mode!=='chpractice'&&mode!=='fix')S.weak=S.weak.filter(w=>w!==r.id)}
   if(mode==='test'){
     const score=toScore(correct,total);d.tries++;d.best=Math.max(d.best,score);d.testDone=true;d.pending=wrong;d.rewrites=0;
     if(score>=PASS)earned=award(d,0);
@@ -2568,6 +2599,20 @@ function finish(){
     body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">書き直し${d.rewrites}回で合格。合計 ${S.points}pt</div>`
       :!wrong.length?`<div class="sub">今日のクエスト クリア！</div>`
       :`<div class="sub">もう一度覚えて書こう。${wasPassed?'':`<br>次で書ければ +${linkPt(PTS[Math.min(d.rewrites+1,RW_MAX)])}pt`}</div>`;
+  }else if(mode==='chal'){
+    const c=d.ch,score=toScore(correct,total);c.done=true;c.pending=wrong;c.rewrites=0;c.score=score;
+    if(score>=PASS)earned=chAward(c,0);
+    head=`<div class="badge ${earned?'':'ng'}">${earned?'チャレンジ 合格！':'もう少し！'}</div><div class="big">${score}<small>点</small></div>`;
+    body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`
+      +(wrong.length?`<div class="sub">まちがえた${wrong.length}字を書けるまで練習！</div>`:`<div class="sub">全問正解！ 合計 ${S.points}pt</div>`)
+      :`<div class="sub">まちがえた${wrong.length}字が書けたら チャレンジ クリア！<br>書き直しが少ないほどポイントアップ。</div>`;
+  }else if(mode==='chpractice'){
+    const c=d.ch,was=c.passed;c.rewrites++;c.pending=wrong;
+    if(!was&&!wrong.length)earned=chAward(c,c.rewrites);
+    head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}字！`:(earned?'チャレンジ 合格！':'全部書けた！')}</div><div class="big">${correct}<small>/${total}</small></div>`;
+    body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">書き直し${c.rewrites}回で チャレンジ合格。合計 ${S.points}pt</div>`
+      :!wrong.length?`<div class="sub">チャレンジ クリア！</div>`
+      :`<div class="sub">もう一度覚えて書こう。${was?'':`<br>次で書ければ +${linkPt(CH_PTS[Math.min(c.rewrites+1,CH_PTS.length-1)])}pt`}</div>`;
   }else if(mode==='fix'){
     head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}字！`:'なおし できた！'}</div><div class="big">${correct}<small>/${total}</small></div>`;
     body=wrong.length?`<div class="sub">もう一度 よく見て 書こう。</div>`:`<div class="sub">おうちの人の なおし、ぜんぶ できたよ！</div>`;
@@ -2585,20 +2630,20 @@ function finish(){
   body+=linkSummary();
   if(streakGot)body+=`<div class="sub" style="color:var(--red)">${STREAK_DAYS}日連続ボーナス +${streakGot}pt！</div>`;
   save();
-  addLog({t:Date.now(),date:todayKey(),mode,rw:mode==='practice'?d.rewrites:0,ai:aiState==='ai'||aiState==='partial',earned,
+  addLog({t:Date.now(),date:todayKey(),mode,rw:mode==='practice'?d.rewrites:mode==='chpractice'?d.ch.rewrites:0,ai:aiState==='ai'||aiState==='partial',earned,
     items:results.map((r,i)=>{const b=BANK[r.id]||{};return {id:r.id,p:b.pre,y:b.yomi,o:b.post,a:b.ans,ok:r.ok,img:thumb(b.ans||'',(written[i]||{}).strokes||[])}})});
   syncSoon();
   $('scoreBox').innerHTML=head+body;
   const miss=results.filter(r=>!r.ok);
   $('missBox').hidden=!miss.length;
   $('missBox').innerHTML=`<h3>まちがえた漢字</h3>`+miss.map(r=>{const b=BANK[r.id];return `<div class="miss"><span class="t">${esc(b.pre)}<b>［${esc(b.yomi)}］</b>${esc(b.post)}</span><span class="k">${esc(b.ans)}</span></div>`}).join('');
-  const more=mode!=='free'&&mode!=='fix'&&d.pending.length;
+  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&R.pending.length;
   $('resultBtns').innerHTML=(more?`<button class="btn" id="practiceBtn">書けるまで練習！</button>`:'')+`<button class="btn ${more?'white':'green'}" id="homeBtn">${more?'あとで':'ホームへ'}</button>`;
   $('homeBtn').onclick=()=>{renderHome();show('home')};
-  if($('practiceBtn'))$('practiceBtn').onclick=openLearn;
+  if($('practiceBtn'))$('practiceBtn').onclick=()=>openLearn(isCh());
   makeShare(d,correct,total);
   show('result');
-  if(earned||(mode==='practice'&&!wrong.length)){sfx('clear');rain()}
+  if(earned||((mode==='practice'||mode==='chpractice')&&!wrong.length)){sfx('clear');rain()}
 }
 
 /* ===== きろく（過去の問題） ===== */
@@ -2623,7 +2668,7 @@ function dLabel(k){const [y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-
 const hhmm=t=>{const d=new Date(t);return `${d.getHours()}:${pad(d.getMinutes())}`};
 let hiFilter='all';
 function sTitle(s){const c=s.items.filter(i=>i.ok).length,n=s.items.length;
-  return s.mode==='fix'?`なおし ${c}/${n}`:s.mode==='test'?`テスト ${toScore(c,n)}点`:s.mode==='practice'?`書けるまで練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:`復習 ${toScore(c,n)}点`}
+  return s.mode==='fix'?`なおし ${c}/${n}`:s.mode==='test'?`テスト ${toScore(c,n)}点`:s.mode==='practice'?`書けるまで練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:s.mode==='chal'?`チャレンジ ${toScore(c,n)}点`:s.mode==='chpractice'?`チャレンジの練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:`復習 ${toScore(c,n)}点`}
 let HS=null; // ほかの端末の記録を見ているとき
 const hsrc=()=>HS?{log:HS.log||[],days:HS.days||{}}:{log:LOG,days:S.days};
 function dayTag(r){if(!r||!r.tries)return '';if(!r.passed)return '<span class="hi-tag">練習中</span>';
@@ -2633,12 +2678,12 @@ function openHistory(focus){HS=null;famStep='';syncErr='';renderHistory();show('
 function renderHissanLog(){const h=wvH(),LG=(h.log||[]).slice().reverse(),DY=h.days||{};
   $('hiTabs').querySelector('[data-f="ng"]').textContent='まちがえた問題だけ';
   const byDay={};LG.forEach(s=>{(byDay[s.date]=byDay[s.date]||[]).push(s)});Object.keys(DY).forEach(k=>{if(DY[k].tries&&!byDay[k])byDay[k]=[]});
-  const md={test:'テスト',practice:'とけるまで練習',free:'復習',fix:'なおし'};let html='';
+  const md={test:'テスト',practice:'とけるまで練習',free:'復習',fix:'なおし',chal:'チャレンジ',chpractice:'チャレンジの練習'};let html='';
   for(const k of Object.keys(byDay).sort().reverse()){const ss=byDay[k].filter(x=>hiFilter!=='ng'||x.items.some(it=>!it.ok));if(hiFilter==='ng'&&!ss.length)continue;
     html+=`<section class="panel hi-day"><div class="hi-dh"><b>${dLabel(k)}</b>${dayTag(DY[k])}</div>`
       +(ss.length?ss.map(x=>{const its=hiFilter==='ng'?x.items.filter(it=>!it.ok):x.items,ng=x.items.filter(it=>!it.ok).length;
         const im=(HS.imgs||{})[x.t]||[];
-        return `<details class="hi-s"${x.im&&!(HS.imgs||{})[x.t]?` data-imt="${x.t}"`:''}><summary>${md[x.mode]||''} ${x.mode==='practice'?`${x.items.length-ng}/${x.items.length}`:`${x.score}点`}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(x.t)}</span></summary>
+        return `<details class="hi-s"${x.im&&!(HS.imgs||{})[x.t]?` data-imt="${x.t}"`:''}><summary>${md[x.mode]||''} ${x.mode==='practice'||x.mode==='chpractice'?`${x.items.length-ng}/${x.items.length}`:`${x.score}点`}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(x.t)}</span></summary>
           <div class="hi-items">${its.map(it=>`<div class="hs-it ${it.ok?'ok':'ng'}"><span class="hs-mk">${it.ok?'○':'×'}</span><div class="hs-b"><div class="q">${esc(it.q)}</div>${hsImg(it.img||im[x.items.indexOf(it)])}<div class="a">答え：${esc(it.a)}${!it.ok&&it.rd?`<br>書いた答え：${esc(it.rd)}`:''}</div>${fixUI('hissan',x,it)}</div></div>`).join('')}</div></details>`}).join('')
       :`<div class="hi-old">${(DY[k]||{}).best||0}点</div>`)+`</section>`}
   $('hiList').innerHTML=html||`<div class="panel hi-empty">${hiFilter==='ng'?'まちがえた問題はありません。':'まだ ひっさんの記録がありません。'}</div>`}
@@ -2936,13 +2981,17 @@ function makeShare(d,correct,total){
     comment=sc===100?'全問正解！ 今日は完ぺき。':sc>=PASS?'一発合格！':`まちがえた${total-correct}字は、書けるまで練習します。`}
   else if(mode==='practice'){line=`${g}年生の漢字：書けるまで練習 ${correct}/${total}`;
     comment=d.pending.length?`あと${d.pending.length}字、がんばります。`:`書き直し${d.rewrites}回で合格！`}
+  else if(mode==='chal'){const sc=toScore(correct,total);line=`${g}年生の漢字 チャレンジ：${sc}点`;
+    comment=sc===100?'チャレンジも全問正解！':sc>=PASS?'チャレンジ合格！':`まちがえた${total-correct}字は、書けるまで練習します。`}
+  else if(mode==='chpractice'){const c=d.ch||{};line=`${g}年生の漢字：チャレンジの練習 ${correct}/${total}`;
+    comment=(c.pending||[]).length?`あと${c.pending.length}字、がんばります。`:'チャレンジ クリア！'}
   else{line=`${g}年生の漢字 復習：${toScore(correct,total)}点`;comment='復習もがんばった！'}
   const extra=st>=2?` ${st}日連続クリア中！`:'';
   $('shareText').value=`${line}\n${comment}${extra}\nポイントを貯めてごほうびと交換中！（いま${S.points}pt）\n#かんじクエスト #まなびのクエスト\n${SHARE_URL}`;
   updateShareLinks();
-  const sc=toScore(correct,total),isTest=mode!=='practice';
+  const sc=toScore(correct,total),isTest=mode!=='practice'&&mode!=='chpractice';
   shareBlob=null;$('shareImg').removeAttribute('src');
-  shareCard({sub:`${g}年生の漢字`+(mode==='free'?'・復習':mode==='practice'?'・書けるまで練習':''),
+  shareCard({sub:`${g}年生の漢字`+(mode==='free'?'・復習':mode==='practice'?'・書けるまで練習':mode==='chal'?'・チャレンジ':mode==='chpractice'?'・チャレンジの練習':''),
     big:isTest?`${sc}点`:`${correct}/${total}`,badge:comment.replace(/。$/,''),line2:st>=2?`${st}日連続クリア中！`:'',
     thumbs:written.map((w,i)=>({url:w.url,ok:!!(results[i]&&results[i].ok)}))}).then(b=>{shareBlob=b;if(b)$('shareImg').src=URL.createObjectURL(b)})}
 /* シェア画像（1080x1080）をつくる */
@@ -3103,7 +3152,7 @@ const OB=[
   {pic:()=>`<div class="ob-board"><span>漢</span></div>`,h:'毎日10問、指で書く',p:'文の中の［よみがな］を漢字で書きます。書く場所は大きく、ほかには何も置いていません。'},
   {pic:()=>`<div class="ob-mark">80点</div>`,h:'AIが採点',p:'10問書いたら、AIがまとめて丸つけ。80点以上で一発合格です。使えないときは自分で○×をつけます。'},
   {pic:()=>icon('star'),h:'書けるまで練習！',p:'まちがえた漢字は、答えを見て覚えて、書けるまでくり返します。書き直しが少ないほどポイントアップ。'},
-  {pic:()=>icon('gem'),h:'ポイントでごほうび',p:'ためたポイントで、自分で決めたごほうびと交換。合格のあとの復習（ふくしゅう）でも+'+linkPt(10)+'pt（1日4回）。'},
+  {pic:()=>icon('gem'),h:'ポイントでごほうび',p:'ためたポイントで、自分で決めたごほうびと交換。合格のあとの復習（ふくしゅう）でも+'+linkPt(10)+'pt（1日5回）。あたらしい漢字に チャレンジすると+'+linkPt(CH_PTS[0])+'pt。'},
 ];
 let obAdmin=false;
 const OB_PHONE=`<svg viewBox="0 0 120 120"><rect x="34" y="8" width="52" height="104" rx="10" fill="#fff" stroke="#1C2A5C" stroke-width="5"/><rect x="44" y="30" width="32" height="32" fill="#fff" stroke="#1C2A5C" stroke-width="3"/><rect x="48" y="34" width="9" height="9" fill="#1C2A5C"/><rect x="63" y="34" width="9" height="9" fill="#1C2A5C"/><rect x="48" y="49" width="9" height="9" fill="#1C2A5C"/><rect x="63" y="51" width="5" height="5" fill="#1C2A5C"/><rect x="68" y="56" width="4" height="4" fill="#1C2A5C"/><rect x="44" y="72" width="32" height="8" rx="4" fill="#FFCF1F"/><rect x="44" y="86" width="22" height="8" rx="4" fill="#C9DAF5"/></svg>`;
@@ -3350,7 +3399,8 @@ function rain(){for(let i=0;i<26;i++){const c=document.createElement('span');c.c
 $('startBtn').onclick=home;
 // ボタンを押したときの 効果音（ほかの音を出すボタンは そちらを優先）
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('button,.amz-links a');if(!t||t.disabled)return;sfx('tap')},true);
-$('learnGo').onclick=()=>startQuiz('practice');
+$('learnGo').onclick=()=>startQuiz(learnCh?'chpractice':'practice');
+$('chalBtn').onclick=()=>startQuiz('chal');
 $('learnHome').onclick=()=>{renderHome();show('home')};
 $('shopBtn').onclick=()=>{renderShop();show('shop')};
 $('backBtn').onclick=()=>{renderHome();show('home')};
