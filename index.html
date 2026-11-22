@@ -775,6 +775,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   </div>
   <div class="tools" id="toolsWrite">
     <button class="btn white small" id="undoBtn">もどす</button>
+    <button class="btn white small" id="redoBtn">すすむ</button>
     <button class="btn white small" id="clearBtn">けす</button>
     <button class="btn grow" id="nextBtn">つぎへ</button>
   </div>
@@ -2375,7 +2376,7 @@ function renderHome(){
 }
 
 /* ===== テスト ===== */
-let qs=[],qi=0,results=[],written=[],strokes=[],cur=null,box=0,horiz=true,dpr=1;
+let qs=[],qi=0,results=[],written=[],strokes=[],redoS=[],cur=null,box=0,horiz=true,dpr=1; // redoS：もどした線（「すすむ」で1本ずつもどす）
 const guide=$('guide'),ink=$('ink'),board=$('board'),stage=$('stage');
 const gctx=guide.getContext('2d'),ictx=ink.getContext('2d');
 
@@ -2398,7 +2399,7 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
   $('learnList').innerHTML=r.pending.map(id=>{const q=BANK[id];return `<div class="panel learn-card"><div class="k">${esc(q.ans)}</div><div class="q">${esc(q.pre)}<b>${esc(q.yomi)}</b>${esc(q.post)}</div></div>`}).join('');
   show('learn')}
 function showQ(){
-  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];
+  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];redoS=[];
   $('sentence').innerHTML=`${esc(cur.pre)}<span class="blank">${esc(cur.yomi)}</span>${esc(cur.post)}`;
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
@@ -2406,7 +2407,7 @@ function showQ(){
   layout();updateBtns();
 }
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-function updateBtns(){$('nextBtn').disabled=!strokes.length;$('undoBtn').disabled=!strokes.length;$('clearBtn').disabled=!strokes.length}
+function updateBtns(){$('nextBtn').disabled=!strokes.length;$('undoBtn').disabled=!strokes.length;$('redoBtn').disabled=!redoS.length;$('clearBtn').disabled=!strokes.length}
 
 function layout(){
   if(!cur||$('quiz').hidden)return;
@@ -2437,7 +2438,7 @@ function drawStroke(s){ictx.beginPath();const [x0,y0]=toPx(...s[0]);ictx.moveTo(
   for(let i=1;i<s.length;i++){const [x,y]=toPx(...s[i]);ictx.lineTo(x,y)}ictx.stroke()}
 let drawing=null;
 function pos(e){const r=ink.getBoundingClientRect();return toUnit(e.clientX-r.left,e.clientY-r.top)}
-ink.addEventListener('pointerdown',e=>{e.preventDefault();ink.setPointerCapture(e.pointerId);drawing=[pos(e)];strokes.push(drawing);penStyle();drawStroke(drawing);updateBtns()});
+ink.addEventListener('pointerdown',e=>{e.preventDefault();ink.setPointerCapture(e.pointerId);drawing=[pos(e)];strokes.push(drawing);redoS=[];penStyle();drawStroke(drawing);updateBtns()});
 ink.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   for(const ev of evs){const last=drawing[drawing.length-1];const p=pos(ev);const [ax,ay]=toPx(...last),[bx,by]=toPx(...p);
     drawing.push(p);ictx.beginPath();ictx.moveTo(ax,ay);ictx.lineTo(bx,by);ictx.stroke()}});
@@ -3404,8 +3405,9 @@ $('chalBtn').onclick=()=>startQuiz('chal');
 $('learnHome').onclick=()=>{renderHome();show('home')};
 $('shopBtn').onclick=()=>{renderShop();show('shop')};
 $('backBtn').onclick=()=>{renderHome();show('home')};
-$('undoBtn').onclick=()=>{strokes.pop();redraw();updateBtns()};
-$('clearBtn').onclick=()=>{strokes=[];redraw();updateBtns()};
+$('undoBtn').onclick=()=>{if(strokes.length)redoS.push(strokes.pop());redraw();updateBtns()};
+$('redoBtn').onclick=()=>{if(redoS.length)strokes.push(redoS.pop());redraw();updateBtns()}; // もどしすぎたときに 1つずつ すすむ
+$('clearBtn').onclick=()=>{strokes=[];redoS=[];redraw();updateBtns()};
 $('nextBtn').onclick=nextQ;
 $('quitBtn').onclick=()=>ask('テストをやめる？ 今回は記録されません。','やめる',()=>{renderHome();show('home')});
 new ResizeObserver(()=>layout()).observe(stage);

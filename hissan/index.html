@@ -582,7 +582,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   .work-side .tools .btn{width:100%}
   .work-side .tools #nextBtn{order:-2;font-size:24px;padding:22px 16px}
   .work-side .tools #eraseBtn{order:-1;width:100%;font-size:22px;padding:18px 12px}
-  .work-side .tools #undoBtn{order:0;width:100%}
+  .work-side .tools #undoBtn,.work-side .tools #redoBtn{order:0;width:auto;flex:1 1 40%}
   .work-side .tools #clearBtn{order:1;width:auto;margin:6px auto 0}
   .work-side .qbar .xbtn{display:none}
   .qtop{display:flex;margin-bottom:8px}
@@ -595,7 +595,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   .work-side .tools #nextBtn{font-size:18px;padding:14px 10px}
   .work-side .tools #eraseBtn{font-size:16px;padding:10px}
   .work-side .tools .btn.small{font-size:12px;padding:6px 10px;white-space:nowrap}
-  .work-side .tools #undoBtn{font-size:14px;padding:8px}
+  .work-side .tools #undoBtn,.work-side .tools #redoBtn{font-size:14px;padding:8px}
   .work-side .tools #clearBtn{margin-top:0}
   .qtop{margin-bottom:4px}.qtop .xbtn{width:34px;height:34px;font-size:18px}
   .dots .coin{font-size:14px}
@@ -823,6 +823,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
         <button class="btn white small" id="speakBtn" hidden>🔊 よむ</button>
         <button class="btn white small" id="clearBtn">ぜんぶけす</button>
         <button class="btn white small mid" id="undoBtn">もどす</button>
+        <button class="btn white small mid" id="redoBtn">すすむ</button>
         <button class="btn eraser" id="eraseBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5 13.5 5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L11 20.5H6.5z" fill="#FF8FA8" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 11 14 17.5M11 20.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>けしゴム</span></button>
         <button class="btn grow" id="nextBtn">つぎへ</button>
       </div>
@@ -1366,7 +1367,7 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
   $('learnList').innerHTML=r.pending.map(p=>`<div class="panel learn-card"><div class="q">${esc(UNIT[p.u]?.name||'')}${p.kind==='word'?'・文章題':''}</div><div class="k ${p.kind==='word'?'wordk':''}">${esc(probText(p))}</div><div class="ans">${esc(ansText(p))}</div>${p.read?`<div class="q">自分の答え：${esc(p.read)}</div>`:''}</div>`).join('');
   show('learn')}
 function showQ(){
-  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];hist=[];setEraser(false);hideToast();extra=written[qi]?written[qi].extra:0;
+  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];hist=[];redoH=[];redoKeep=null;setEraser(false);hideToast();extra=written[qi]?written[qi].extra:0;
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
   $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';
@@ -1374,7 +1375,7 @@ function showQ(){
   L=layoutOf(cur);layout();updateBtns();
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function updateBtns(){$('nextBtn').disabled=!strokes.length;$('undoBtn').disabled=!hist.length;$('clearBtn').disabled=!strokes.length}
+function updateBtns(){$('nextBtn').disabled=!strokes.length;$('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!redoH.length;$('clearBtn').disabled=!strokes.length}
 
 /* ---- 筆算のレイアウト（単位：マス） ---- */
 const digitsAt=(s,end)=>[...String(s)].map((ch,i)=>({c:end-String(s).length+1+i,t:ch}));
@@ -1514,7 +1515,8 @@ function drawFrac(x,U,ox,y,p,lw,rx){
 const penW=U=>Math.max(4,U*.065);
 function redraw(){ictx.clearRect(0,0,ink.width,ink.height);for(const s of strokes)drawStroke(ictx,s,u,OX)}
 /* けしゴム：さわった所の線だけ消す（線をとちゅうで切る）。もどすは 1回の操作ずつ */
-let erasing=false,hist=[],erLast=null;const ER=.32;
+let erasing=false,hist=[],redoH=[],redoKeep=null,erLast=null; // redoH：もどした操作（「すすむ」で1つずつもどす）。redoKeep：書きはじめで消した redoH（指2本・何も消えなかったときに戻す）
+const ER=.32;
 function setEraser(on){erasing=on;$('eraseBtn').setAttribute('aria-pressed',on);$('eraseBtn').querySelector('span').textContent=on?'けしゴム中':'けしゴム';board.classList.toggle('erasing',on)}
 function eraseAt(p){const r2=ER*ER;let hit=false;const out=[];
   for(const s of strokes){if(!s.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<=r2)){out.push(s);continue}
@@ -1532,10 +1534,10 @@ function pos(e){const b=ink.getBoundingClientRect();return[(e.clientX-b.left)/u-
 const mid=()=>{let X=0,Y=0;for(const p of touches.values()){X+=p.x;Y+=p.y}return{x:X/touches.size,y:Y/touches.size}};
 ink.addEventListener('pointerdown',e=>{e.preventDefault();ink.setPointerCapture(e.pointerId);
   if(e.pointerType==='touch')touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size>=2){if(drawing||erLast){strokes=hist.pop()||[];drawing=null;erLast=null;redraw();updateBtns()}scrolling=true;return}
+  if(touches.size>=2){if(drawing||erLast){strokes=hist.pop()||[];if(redoKeep)redoH=redoKeep;redoKeep=null;drawing=null;erLast=null;redraw();updateBtns()}scrolling=true;return}
   stopFling();
   if(scrolling)return;
-  hist.push(strokes.slice());hideToast();
+  hist.push(strokes.slice());redoKeep=redoH;redoH=[];hideToast();
   if(erasing){erLast=null;eraseTo(pos(e));updateBtns();return}
   drawing=[pos(e)];strokes.push(drawing);drawStroke(ictx,drawing,u);updateBtns()});
 ink.addEventListener('pointermove',e=>{
@@ -1547,8 +1549,8 @@ ink.addEventListener('pointermove',e=>{
     ictx.strokeStyle='#1C2A5C';ictx.lineWidth=penW(u);ictx.lineCap='round';ictx.beginPath();ictx.moveTo((a[0]+OX)*u,a[1]*u);ictx.lineTo((p[0]+OX)*u,p[1]*u);ictx.stroke()}});
 ['pointerup','pointercancel'].forEach(t=>ink.addEventListener(t,e=>{touches.delete(e.pointerId);
   if(scrolling){if(touches.size>=2)lastMid=mid();if(!touches.size)scrolling=false;return}
-  if(erasing&&!scrolling){erLast=null;redraw();if(hist.length&&hist[hist.length-1].length===strokes.length&&hist[hist.length-1].every((s,i)=>s===strokes[i]))hist.pop();else showToast();setEraser(false);updateBtns()} // けしゴムは 1回なぞったら（消えても消えなくても）書くモードにもどす
-  drawing=null}));
+  if(erasing&&!scrolling){erLast=null;redraw();if(hist.length&&hist[hist.length-1].length===strokes.length&&hist[hist.length-1].every((s,i)=>s===strokes[i])){hist.pop();if(redoKeep)redoH=redoKeep}else showToast();redoKeep=null;setEraser(false);updateBtns()} // けしゴムは 1回なぞったら（消えても消えなくても）書くモードにもどす
+  if(drawing)redoKeep=null;drawing=null}));
 /* 指2本のスクロール：2本の指の位置を同じタッチイベントから取り（指ごとの順番ずれでガタガタしない）、
    動きは 画面の書きかえ1回につき1回だけ反映。指を離したら その場で止まる */
 let tMid=null,scrollAcc=0,scrollRaf=0,vel=0,lastT=0,flingRaf=0;
@@ -2403,11 +2405,13 @@ $('chalBtn').onclick=()=>startQuiz('chal');
 $('learnHome').onclick=()=>{renderHome();show('home')};
 $('shopBtn').onclick=()=>{renderShop();show('shop')};
 $('backBtn').onclick=()=>{renderHome();show('home')};
-$('undoBtn').onclick=()=>{if(hist.length)strokes=hist.pop();redraw();updateBtns()};
+function undoOne(){if(!hist.length)return;redoH.push(strokes);strokes=hist.pop()}
+$('undoBtn').onclick=()=>{undoOne();redraw();updateBtns()};
+$('redoBtn').onclick=()=>{if(redoH.length){hist.push(strokes);strokes=redoH.pop()}hideToast();redraw();updateBtns()}; // もどしすぎたときに 1つずつ すすむ
 let toastT=0;const hideToast=()=>{clearTimeout(toastT);$('undoToast').hidden=true};
 function showToast(){$('undoToast').hidden=false;clearTimeout(toastT);toastT=setTimeout(hideToast,6000)}
-$('clearBtn').onclick=()=>{hist.push(strokes.slice());strokes=[];redraw();updateBtns();showToast()};
-$('undoToast').onclick=e=>{e.stopPropagation();if(hist.length)strokes=hist.pop();if(hist.length)showToast();else hideToast();redraw();updateBtns()}; // 続けて押すと もっと前に もどる
+$('clearBtn').onclick=()=>{hist.push(strokes.slice());redoH=[];strokes=[];redraw();updateBtns();showToast()};
+$('undoToast').onclick=e=>{e.stopPropagation();undoOne();if(hist.length)showToast();else hideToast();redraw();updateBtns()}; // 続けて押すと もっと前に もどる
 $('eraseBtn').onclick=()=>setEraser(!erasing);
 $('quitBtn2').onclick=()=>$('quitBtn').onclick();
 $('nextBtn').onclick=nextQ;
