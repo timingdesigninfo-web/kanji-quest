@@ -413,7 +413,6 @@ body{overflow-x:hidden;overflow-x:clip}
 .ticket .name{flex:1;min-width:0;font-size:16px}
 .ticket .name small{display:block;font-size:12px;font-weight:500}
 .ticket .btn{font-size:14px;padding:8px 12px;box-shadow:0 4px 0 var(--green-d)}
-.ticket.used{opacity:.45;border-style:solid}
 .empty{font-size:14px;font-weight:500}
 .parent{font-size:13px;font-weight:500;text-align:center;color:var(--ink)}
 .parent button{text-decoration:underline;font-weight:800}
@@ -922,7 +921,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   </div>
   <section class="panel reqs" id="reqBox" hidden></section>
   <div class="items" id="items"></div>
-  <section class="panel tickets"><h3>持っているチケット</h3><div id="ticketList" style="display:flex;flex-direction:column;gap:8px"></div></section>
+  <section class="panel tickets"><h3>使った ごほうび</h3><div id="ticketList" style="display:flex;flex-direction:column;gap:8px"></div></section>
   <button class="btn white" id="editShopBtn">ごほうびを編集</button>
   <section class="panel ed" id="shopEdit" hidden>
     <h3>ごほうびを編集</h3>
@@ -946,7 +945,6 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
     <p class="amz-note">※広告です。Amazonのアソシエイトとして、ひっさんクエストは適格販売により収入を得ています。</p>
   </section>
   <button class="btn white" id="backBtn">戻る</button>
-  <div class="parent">チケットは使ったら「使った」を押してください。</div>
 </main>
 
 <!-- ============ 管理メニュー ============ -->
@@ -1786,7 +1784,7 @@ function amzKw(it){if(it.amz&&it.amz.trim())return it.amz.trim();const n=String(
 // ごほうび（もっているチケット→ショップのごほうび）に合わせたリンクを、おすすめの上に出す
 function renderAmzRw(){const seen=new Set(),rows=[];
   const add=(it,sub)=>{const kw=amzKw(it);if(!kw||seen.has(kw))return;seen.add(kw);rows.push({kw,name:it.name,sub})};
-  S.tickets.filter(t=>!t.used).slice().reverse().forEach(t=>add({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz},'交換ずみ'));
+  S.tickets.slice(-10).reverse().forEach(t=>add({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz},'交換ずみ'));
   S.shop.forEach(it=>add(it,''));
   const h=rows.length?`<h3>ごほうびをさがす</h3><div class="amz-links">${rows.slice(0,6).map(r=>`<a class="rw" href="${amzURL(r.kw)}" target="_blank" rel="sponsored noopener">${esc(r.name)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</a>`).join('')}</div>`:'';
   document.querySelectorAll('.amz-rw').forEach(el=>el.innerHTML=h)}
@@ -1919,14 +1917,14 @@ function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).le
 {const _rhF=renderHome;renderHome=function(...a){const r=_rhF.apply(this,a);try{renderFixBox();checkDecisions()}catch(e){}return r}}
 const needOK=()=>!!S.pin||!!(S.share&&S.share.admin);
 function applyDecision(q,ok){if(q.st!=='wait')return;
-  if(ok){q.st='ok';S.tickets.push({id:Date.now()+Math.random(),name:q.name,cost:q.cost,date:todayKey(),used:false})}else{q.st='ng';S.points+=q.cost}}
+  if(ok){q.st='ok';S.tickets.push({id:Date.now()+Math.random(),name:q.name,cost:q.cost,date:todayKey(),ok:1})}else{q.st='ng';S.points+=q.cost}}
 function renderReqs(){if(!Array.isArray(S.reqs))S.reqs=[];const rs=S.reqs.filter(r=>r.st==='wait'||Date.now()-r.at<7*864e5).slice(-6).reverse();
   $('reqBox').hidden=!rs.length;
   $('reqBox').innerHTML=`<h3>おねがい</h3>`+rs.map(r=>`<div class="rq"><div class="t">${esc(r.name)}<small>${r.cost}pt・${dLabel(dkey(new Date(r.at)))}</small></div>
     ${r.st!=='wait'?`<span class="st ${r.st}">${r.st==='ok'?'OK！ チケットに':'ダメ（ポイントは戻りました）'}</span>`
       :S.pin?`<span class="who">管理する人</span><button class="btn white" data-lq="${r.rid}" data-ok="0">ダメ</button><button class="btn green" data-lq="${r.rid}" data-ok="1">OK</button>`
       :`<span class="st wait">OKまち</span>`}</div>`).join('')
-    +(S.reqs.some(r=>r.st==='wait')&&!S.pin?`<p class="meta" style="margin:0;font-size:12px">管理する人のスマホでOKが出ると、チケットになります。</p>`:'')}
+    +(S.reqs.some(r=>r.st==='wait')&&!S.pin?`<p class="meta" style="margin:0;font-size:12px">管理する人のスマホでOKが出ると、使えます。</p>`:'')}
 $('reqBox').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(!b)return;const q=S.reqs.find(r=>r.rid===b.dataset.lq);if(!q)return;const ok=b.dataset.ok==='1';
   withPin(`${q.name}（${q.cost}pt）を${ok?'OK':'ことわる'}には、管理する人のPINを入れてください`,()=>{applyDecision(q,ok);save();sfx(ok?'clear':'miss');renderShop()})});
 {const _rs2=renderShop;renderShop=function(...a){const r=_rs2.apply(this,a);try{renderReqs();checkDecisions()}catch(e){}return r}}
@@ -2259,19 +2257,17 @@ function goalItem(){return S.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null)}
 function renderShop(){
   $('pts2').textContent=S.points;
   $('items').innerHTML=S.shop.length?S.shop.map(it=>`<div class="panel item">${icon(it.icon)}<div><h3>${esc(it.name)}</h3><p>${esc(it.desc||'')}</p><div class="cost"><span class="coin"></span>${it.cost}pt</div></div>
-    <button class="btn ${S.points>=it.cost?'yellow':'white'}" data-buy="${it.id}" ${S.points>=it.cost?'':'disabled'}>${needOK()?'おねがい':'交換'}</button></div>`).join('')
+    <button class="btn ${S.points>=it.cost?'yellow':'white'}" data-buy="${it.id}" ${S.points>=it.cost?'':'disabled'}>使う</button></div>`).join('')
     :`<div class="panel item"><div></div><div><h3>ごほうびがありません</h3><p>「ごほうびを編集」で作れます</p></div><div></div></div>`;
-  const own=S.tickets.slice().reverse();
-  $('ticketList').innerHTML=own.length?own.map(t=>{return `<div class="ticket ${t.used?'used':''}"><div class="name">${esc(t.name||'ごほうび')}<small>${t.date}${t.used?' ・ 使った':''}</small></div>${t.used?'':`<button class="btn green" data-use="${t.id}">使った</button>`}</div>`}).join('')
+  const own=S.tickets.slice(-10).reverse(); // 使った ごほうび（最近10こ）。「使いますか？→OK」だけで、あとから「使った」は押さない
+  $('ticketList').innerHTML=own.length?own.map(t=>`<div class="ticket"><div class="name">${esc(t.name||'ごほうび')}<small>${t.date}</small></div></div>`).join('')
     :`<div class="empty">まだありません。ポイントをためて交換しよう！</div>`;
 }
 $('items').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const it=S.shop.find(s=>s.id===b.dataset.buy);if(!it)return;
-  const doIt=()=>{if(S.points<it.cost)return;S.points-=it.cost;S.tickets.push({id:Date.now(),name:it.name,cost:it.cost,date:todayKey(),used:false});save();sfx('clear');renderShop()};
-  if(needOK())ask(`${it.name}（${it.cost}pt）を、管理する人におねがいする？ OKが出たらチケットになります。`,'おねがい',()=>{if(S.points<it.cost)return;
+  const doIt=()=>{if(S.points<it.cost)return;S.points-=it.cost;S.tickets.push({id:Date.now(),name:it.name,cost:it.cost,date:todayKey()});save();sfx('clear');renderShop()};
+  if(needOK())ask(`${it.name}（${it.cost}pt）を使いますか？`,'OK',()=>{if(S.points<it.cost)return;
     S.points-=it.cost;S.reqs.push({rid:rid(10),name:it.name,cost:it.cost,at:Date.now(),st:'wait'});S.reqs=S.reqs.slice(-50);save();syncNow();sfx('coin');renderShop()});
-  else ask(`${it.name}と${it.cost}ptを交換する？`,'交換',doIt)});
-$('ticketList').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;const t=S.tickets.find(x=>String(x.id)===b.dataset.use);
-  ask('このチケットを使った？','使った',()=>{t.used=true;save();renderShop()})});
+  else ask(`${it.name}（${it.cost}pt）を使いますか？`,'OK',doIt)});
 function onWalletChange(){if(!$('home').hidden)renderHome();if(!$('shop').hidden)renderShop()}
 
 /* ===== ごほうび へんしゅう ===== */

@@ -507,7 +507,6 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .ticket .name{flex:1;min-width:0;font-size:16px}
 .ticket .name small{display:block;font-size:12px;font-weight:500}
 .ticket .btn{font-size:14px;padding:8px 12px;box-shadow:0 4px 0 var(--green-d)}
-.ticket.used{opacity:.45;border-style:solid}
 .empty{font-size:14px;font-weight:500}
 .shop-foot{font-size:13px;font-weight:500;text-align:center;color:var(--ink)}
 
@@ -976,7 +975,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   </div>
   <section class="panel reqs" id="reqBox" hidden></section>
   <div class="items" id="items"></div>
-  <section class="panel tickets"><h3>持っているチケット</h3><div id="ticketList" style="display:flex;flex-direction:column;gap:8px"></div></section>
+  <section class="panel tickets"><h3>使った ごほうび</h3><div id="ticketList" style="display:flex;flex-direction:column;gap:8px"></div></section>
   <button class="btn white" id="editShopBtn">ごほうびを編集</button>
   <div id="shopEdHost"></div>
   <section class="panel ed" id="shopEdit" hidden>
@@ -1001,7 +1000,6 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <p class="amz-note">※広告です。Amazonのアソシエイトとして、かんじクエストは適格販売により収入を得ています。</p>
   </section>
   <button class="btn white" id="backBtn">もどる</button>
-  <div class="shop-foot">チケットは使ったら「使った」を押してください。</div>
 </main>
 
 <div class="modal" id="pinModal" hidden><div class="panel"><p id="pinMsg"></p>
@@ -2924,13 +2922,13 @@ function stampsHTML(days){const row=[],now=new Date();
 // 交換したごほうび（チケット）と、ことわったおねがい
 function tkHTML(h){const md=k=>{const [,m,d]=String(k||'').split('-');return m?`${+m}/${+d}`:''};
   const dec=h.dec||{},old=!Array.isArray(h.tickets);
-  const rows=[...(h.tickets||[]).map(t=>({d:t.date,n:t.name,c:t.cost,u:t.used?'used':'no',ud:t.usedAt,t:+t.id||0})),
+  const rows=[...(h.tickets||[]).map(t=>({d:t.date,n:t.name,c:t.cost,u:t.ok?'ok':'ex',t:+t.id||0})),
     // 子どもの端末が古いときは、おねがいの結果から作る
     ...(h.reqs||[]).filter(q=>old&&(q.st==='ok'||dec[q.rid]==='1')).map(q=>({d:dkey(new Date(q.at)),n:q.name,c:q.cost,u:'ok',t:q.at})),
     ...(h.reqs||[]).filter(q=>q.st==='ng'||(dec[q.rid]==='0'&&q.st==='wait')).map(q=>({d:dkey(new Date(q.at)),n:q.name,c:q.cost,u:'ng',t:q.at}))]
     .sort((a,b)=>(b.d+String(b.t).padStart(15,'0'))<(a.d+String(a.t).padStart(15,'0'))?-1:1).slice(0,40);
-  const lab={used:r=>`使った${r.ud?' '+md(r.ud):''}`,no:()=>'まだ使ってない',ok:()=>'OKした',ng:()=>'ことわった'};
-  const row=r=>`<div class="tkr"><span class="d">${md(r.d)}</span><span class="n">${esc(r.n||'ごほうび')}${r.c?`<small style="font-weight:500;opacity:.7"> ${r.c}pt</small>`:''}${(()=>{if(r.u==='ng')return '';const kw=amzKw({name:r.n,amz:((h.shop||[]).find(x=>x.name===r.n)||{}).amz});return kw?`<br><a class="amz-mini" href="${amzURL(kw)}" target="_blank" rel="sponsored noopener">Amazonで見る（広告）</a>`:''})()}</span><span class="u ${r.u==='used'||r.u==='ok'?'':r.u}">${lab[r.u](r)}</span></div>`;
+  const lab={ok:()=>'OKした',ex:()=>'交換した',ng:()=>'ことわった'}; // 使った／まだ は記録しない
+  const row=r=>`<div class="tkr"><span class="d">${md(r.d)}</span><span class="n">${esc(r.n||'ごほうび')}${r.c?`<small style="font-weight:500;opacity:.7"> ${r.c}pt</small>`:''}${(()=>{if(r.u==='ng')return '';const kw=amzKw({name:r.n,amz:((h.shop||[]).find(x=>x.name===r.n)||{}).amz});return kw?`<br><a class="amz-mini" href="${amzURL(kw)}" target="_blank" rel="sponsored noopener">Amazonで見る（広告）</a>`:''})()}</span><span class="u ${r.u==='ng'?'ng':''}">${lab[r.u](r)}</span></div>`;
   return `<div class="tk-h">交換したごほうび</div>`+(rows.length?`<div class="tkl">${rows.slice(0,5).map(row).join('')}</div>`
       +(rows.length>5?`<details class="tk"><summary>もっと見る（あと${rows.length-5}件）</summary><div class="tkl">${rows.slice(5).map(row).join('')}</div></details>`:'')
     :`<div class="meta">まだありません。</div>`)
@@ -3271,7 +3269,7 @@ function amzKw(it){if(it.amz&&it.amz.trim())return it.amz.trim();const n=String(
 // ごほうび（もっているチケット→ショップのごほうび）に合わせたリンクを、おすすめの上に出す
 function renderAmzRw(){const seen=new Set(),rows=[];
   const add=(it,sub)=>{const kw=amzKw(it);if(!kw||seen.has(kw))return;seen.add(kw);rows.push({kw,name:it.name,sub})};
-  S.tickets.filter(t=>!t.used).slice().reverse().forEach(t=>add({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz},'交換ずみ'));
+  S.tickets.slice(-10).reverse().forEach(t=>add({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz},'交換ずみ'));
   S.shop.forEach(it=>add(it,''));
   const h=rows.length?`<h3>ごほうびをさがす</h3><div class="amz-links">${rows.slice(0,6).map(r=>`<a class="rw" href="${amzURL(r.kw)}" target="_blank" rel="sponsored noopener">${esc(r.name)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</a>`).join('')}</div>`:'';
   document.querySelectorAll('.amz-rw').forEach(el=>el.innerHTML=h)}
@@ -3346,14 +3344,14 @@ $('pinNo').onclick=()=>{$('pinModal').hidden=true;pinCb=null};
 function withPin(msg,cb){if(!S.pin){cb();return}pinAsk(msg,v=>pinHash(v)===S.pin||'PINがちがいます',cb)}
 const needOK=()=>!!S.pin||!!(S.share&&S.share.admin);
 function applyDecision(q,ok){if(q.st!=='wait')return;
-  if(ok){q.st='ok';S.tickets.push({id:Date.now()+Math.random(),name:q.name,cost:q.cost,date:todayKey(),used:false})}else{q.st='ng';S.points+=q.cost}}
+  if(ok){q.st='ok';S.tickets.push({id:Date.now()+Math.random(),name:q.name,cost:q.cost,date:todayKey(),ok:1})}else{q.st='ng';S.points+=q.cost}}
 function renderReqs(){const rs=S.reqs.filter(r=>r.st==='wait'||Date.now()-r.at<7*864e5).slice(-6).reverse();
   $('reqBox').hidden=!rs.length;
   $('reqBox').innerHTML=`<h3>おねがい</h3>`+rs.map(r=>`<div class="rq"><div class="t">${esc(r.name)}<small>${r.cost}pt・${dLabel(dkey(new Date(r.at)))}</small></div>
     ${r.st!=='wait'?`<span class="st ${r.st}">${r.st==='ok'?'OK！ チケットに':'ダメ（ポイントは戻りました）'}</span>`
       :S.pin?`<span class="who">管理する人</span><button class="btn white" data-lq="${r.rid}" data-ok="0">ダメ</button><button class="btn green" data-lq="${r.rid}" data-ok="1">OK</button>`
       :`<span class="st wait">OKまち</span>`}</div>`).join('')
-    +(S.reqs.some(r=>r.st==='wait')&&!S.pin?`<p class="meta" style="margin:0;font-size:12px">管理する人のスマホでOKが出ると、チケットになります。</p>`:'')}
+    +(S.reqs.some(r=>r.st==='wait')&&!S.pin?`<p class="meta" style="margin:0;font-size:12px">管理する人のスマホでOKが出ると、使えます。</p>`:'')}
 $('reqBox').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(!b)return;const q=S.reqs.find(r=>r.rid===b.dataset.lq);if(!q)return;const ok=b.dataset.ok==='1';
   withPin(`${q.name}（${q.cost}pt）を${ok?'OK':'ことわる'}には、管理する人のPINを入れてください`,()=>{applyDecision(q,ok);save();syncSoon();sfx(ok?'clear':'miss');renderShop()})});
 function renderParent(){const b=$('parentBox'),adm=!!(S.share&&S.share.admin);
@@ -3368,18 +3366,16 @@ function renderParent(){const b=$('parentBox'),adm=!!(S.share&&S.share.admin);
 function renderShop(){
   $('pts2').textContent=S.points;renderReqs();renderAmzRw();checkDecisions();
   $('items').innerHTML=S.shop.length?S.shop.map(it=>`<div class="panel item">${icon(it.icon)}<div><h3>${esc(it.name)}</h3><p>${esc(it.desc||'')}</p><div class="cost"><span class="coin"></span>${it.cost}pt</div></div>
-    <button class="btn ${S.points>=it.cost?'yellow':'white'}" data-buy="${it.id}" ${S.points>=it.cost?'':'disabled'}>${needOK()?'おねがい':'交換'}</button></div>`).join('')
+    <button class="btn ${S.points>=it.cost?'yellow':'white'}" data-buy="${it.id}" ${S.points>=it.cost?'':'disabled'}>使う</button></div>`).join('')
     :`<div class="panel item"><div></div><div><h3>ごほうびがありません</h3><p>「ごほうびを編集」で作れます</p></div><div></div></div>`;
-  const own=S.tickets.slice().reverse();
-  $('ticketList').innerHTML=own.length?own.map(t=>{return `<div class="ticket ${t.used?'used':''}"><div class="name">${esc(t.name||'ごほうび')}<small>${t.date}${t.used?' ・ 使った':''}</small>${(()=>{const kw=amzKw({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz});return kw&&!t.used?`<a class="amz-mini" href="${amzURL(kw)}" target="_blank" rel="sponsored noopener">Amazonで見る（広告）</a>`:''})()}</div>${t.used?'':`<button class="btn green" data-use="${t.id}">使った</button>`}</div>`}).join('')
+  const own=S.tickets.slice(-10).reverse(); // 使った ごほうび（最近10こ）。「使いますか？→OK」だけで、あとから「使った」は押さない
+  $('ticketList').innerHTML=own.length?own.map(t=>`<div class="ticket"><div class="name">${esc(t.name||'ごほうび')}<small>${t.date}</small>${(()=>{const kw=amzKw({name:t.name,amz:(S.shop.find(x=>x.name===t.name)||{}).amz});return kw?`<a class="amz-mini" href="${amzURL(kw)}" target="_blank" rel="sponsored noopener">Amazonで見る（広告）</a>`:''})()}</div></div>`).join('')
     :`<div class="empty">まだありません。ポイントをためて交換しよう！</div>`;
 }
 $('items').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const it=S.shop.find(s=>s.id===b.dataset.buy);if(!it)return;
-  if(needOK())ask(`${it.name}（${it.cost}pt）を、管理する人におねがいする？ OKが出たらチケットになります。`,'おねがい',()=>{if(S.points<it.cost)return;
+  if(needOK())ask(`${it.name}（${it.cost}pt）を使いますか？`,'OK',()=>{if(S.points<it.cost)return;
     S.points-=it.cost;S.reqs.push({rid:rid(10),name:it.name,cost:it.cost,at:Date.now(),st:'wait'});S.reqs=S.reqs.slice(-50);save();syncNow();sfx('coin');renderShop()});
-  else ask(`${it.name}と${it.cost}ptを交換する？`,'交換',()=>{if(S.points<it.cost)return;S.points-=it.cost;S.tickets.push({id:Date.now(),name:it.name,cost:it.cost,date:todayKey(),used:false});save();syncSoon();sfx('clear');renderShop()})});
-$('ticketList').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;const t=S.tickets.find(x=>String(x.id)===b.dataset.use);
-  ask('このチケットを使った？','使った',()=>{t.used=true;t.usedAt=todayKey();save();syncSoon();renderShop()})});
+  else ask(`${it.name}（${it.cost}pt）を使いますか？`,'OK',()=>{if(S.points<it.cost)return;S.points-=it.cost;S.tickets.push({id:Date.now(),name:it.name,cost:it.cost,date:todayKey()});save();syncSoon();sfx('clear');renderShop()})});
 $('resetBtn').onclick=()=>ask('ポイント・記録・チケットを全部消します。'+(linkN()>1?'連携しているほかの教科と共通のポイントも消えます。':'')+'元に戻せません。','消す',()=>ask('本当に消しますか？','全部消す',()=>{if(S.share)fetch(SYNC_URL,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.share.id,key:S.share.key})}).catch(()=>{});S=fresh();resetWallet();save();openWelcome()}));
 function onWalletChange(){if(!$('home').hidden)renderHome();if(!$('shop').hidden)renderShop()}
 
