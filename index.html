@@ -299,12 +299,14 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #quiz{height:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;box-sizing:border-box;padding-block:8px 20px;gap:8px;background:transparent;overflow:hidden}
 .qbar{display:flex;align-items:center;gap:10px}
 .xbtn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.55);font-size:22px;line-height:1;flex:none}
-.dots{flex:1;display:flex;gap:4px;justify-content:center}
+.dots{flex:1;display:flex;gap:4px;justify-content:center;min-width:0}
+@media(max-width:480px){.qbar{gap:8px}.dots{visibility:hidden}.prevq{padding:5px 10px;font-size:13px}.qnum{width:auto}} /* スマホ縦：点は出さず「2/10」だけ（まえへ ボタンの場所） */
 .dots .coin{font-size:18px;opacity:.25;filter:grayscale(1)}
 .dots .coin.done{opacity:1;filter:none}
 .dots .coin.miss{opacity:.9;filter:none;background:#fff;box-shadow:inset 0 0 0 .12em var(--red)}
 .dots .coin.now{opacity:1;filter:none;background:#fff;box-shadow:inset 0 0 0 .12em var(--ink)}
 .qnum{font-family:var(--f-pixel);font-size:18px;width:52px;text-align:right;flex:none}
+.prevq{flex:none;font:inherit;font-size:14px;font-weight:800;padding:6px 10px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}.prevq[hidden]{display:none}
 .sentence{padding:10px 14px;flex:none;font-size:clamp(19px,5.2vw,30px);line-height:1.7;font-weight:800;text-align:center;text-wrap:balance}
 .blank{display:inline-block;background:var(--yellow);border:3px solid var(--ink);border-radius:10px;padding:0 .3em;margin:0 .1em;line-height:1.35;color:var(--ink)}
 .stage{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;position:relative}
@@ -774,6 +776,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <main id="quiz" class="screen" hidden>
   <div class="qbar">
     <button class="xbtn" id="quitBtn" aria-label="やめる">×</button>
+    <button class="prevq" id="prevBtn" aria-label="まえの問題へ">◀ まえへ</button>
     <div class="dots" id="dots"></div>
     <div class="qnum" id="qnum">1/10</div>
   </div>
@@ -1067,7 +1070,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 すきな[きせつ]は 夏です|季節
 運動会で[こっき]をかざる|国旗
 音楽の時間に 楽[き]をひく|器
-[ひこうき]に 乗って旅行する|飛行機
+[ひこうき]に 乗って 出かける|飛行機
 学級[かいぎ]で 話し合う|会議
 問題の 答えを[もと]める|求
 ころんで[な]いてしまった|泣
@@ -1111,7 +1114,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 犬と公園を[さんぽ]する|散歩
 給食を[のこ]さない|残
 テストに[しめい]を書く|氏名
-全校集会の[しかい]をする|司会
+クラスの 話し合いで [しかい]をする|司会
 漢字の[しけん]を受ける|試験
 [じどう]会の あつまり|児童
 けがが すっかり[なお]る|治
@@ -1121,7 +1124,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [しっぱい]しても あきらめない|失敗
 図書館で 本を[か]りる|借
 花の[たね]をまく|種
-池の[しゅうい]を 一周する|周
+池の[しゅうい]を 歩く|周囲
 たんじょう日を[いわ]う|祝
 [じゅんばん]に ならぶ|順番
 [はじ]めて 自転車に乗れた|初
@@ -1188,7 +1191,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 作り方を[くふう]する|工夫
 ノートに シールを[つ]ける|付
 大阪[ふ]に すんでいる|府
-[とやま]県の 立山|富山
+[とやま]県に 行く|富山
 学級[ふく]委員になる|副
 おもちゃの[へいたい]|兵隊
 駅で 友だちと[わか]れる|別
@@ -1553,7 +1556,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [さぎょう]を する|作業
 すきな [きょく]を 歌う|曲
 テレビ[きょく]|局
-[ぎんこう]に 行く|銀行
+[ぎんこう]で お金を おろす|銀行
 [く]切りを 入れる|区
 [にが]い くすり|苦
 [どうぐ]を 使う|道具
@@ -1563,7 +1566,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [ち]が 出る|血
 しあいの日を [き]める|決
 [けん]の 名前|県
-[しゃこ]に 車を 入れる|車庫
+[しゃこ]の シャッターを しめる|車庫
 [みずうみ]で ボートに 乗る|湖
 前を [む]く|向
 [しあわ]せな 気もち|幸
@@ -1643,7 +1646,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [よてい]を 立てる|予定
 [にわ]で あそぶ|庭
 [ふえ]を ふく|笛
-[てつぼう]で あそぶ|鉄
+[てつ]ぼうで あそぶ|鉄
 石に つまずいて [ころ]ぶ|転
 [と]会の 町|都
 もう一[ど]|度
@@ -1708,7 +1711,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [れつ]に ならぶ|列
 [れんしゅう]する|練習
 [どうろ]を わたる|道路
-[わしょく]を 食べる|和食
+夕はんは [わしょく]だ|和食
 空気の [あつりょく]|圧力
 まわりを [かこ]む|囲
 となりの 席に [うつ]る|移
@@ -1720,7 +1723,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [りえき]を 出す|利益
 [えきたい]の 薬|液体
 げきに [しゅつえん]する|出演
-チームを [おうえん]する|応
+チームを [おう]えんする|応
 [おうふく]の きっぷ|往復
 [さくら]の 花|桜
 [かのう]な こと|可能
@@ -1853,7 +1856,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 日[てい]を 決める|程
 [てきとう]な 大きさ|適当
 [でんとう]行事|伝統
-[しょくどう]で 食べる|食堂
+[しょくどう]で 昼ごはんに する|食堂
 [どう]メダル|銅
 コーチが [しどう]する|指導
 [とく]意な 科目|得
@@ -2075,7 +2078,7 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [ゆうびんきょく]|郵便局
 [やさ]しい 人|優
 荷物を [あず]ける|預
-[ようちえん]に 通う|幼
+[よう]ちえんに 通う|幼
 [ほ]しい 物|欲
 [よくじつ]の 朝|翌日
 列が [みだ]れる|乱
@@ -2084,7 +2087,8 @@ const BANK_SRC = `ペットを[あい]する気もち|愛
 [ほうりつ]を 守る|法律
 [りんじ]休校|臨時
 教科書を [ろうどく]する|朗読
-[ぎろん]する|議論`;
+[ぎろん]する|議論
+池の[まわ]りを 歩く|周`;
 const DEFAULT_FOCUS='飛席機菜司順辞成訓印景群府岐季包帯付静城茨必要富井岡伝信建例法類典愛昨初栃奈埼潟梨量阜説試選';
 // 学年別漢字配当表（2020年度〜）と、光村図書の教科書で習う順・学期（5・6年の学期わけは目安）
 const GRADE_KANJI=["一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六", "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話", "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和", "愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録", "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴", "胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論"];
@@ -2417,7 +2421,7 @@ function showQ(){
   $('sentence').innerHTML=`${esc(cur.pre)}<span class="blank">${esc(cur.yomi)}</span>${esc(cur.post)}`;
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
-  $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';
+  $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';$('prevBtn').hidden=qi===0;
   layout();updateBtns();
 }
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
@@ -2467,6 +2471,8 @@ function snapshot(q,st){
   for(const s of st){x.beginPath();x.moveTo(s[0][0]*S2,s[0][1]*S2);if(s.length===1)x.lineTo(s[0][0]*S2+.1,s[0][1]*S2+.1);for(const p of s.slice(1))x.lineTo(p[0]*S2,p[1]*S2);x.stroke()}
   return {url:c.toDataURL('image/png'),blob:new Promise(r=>c.toBlob(r,'image/png'))};
 }
+// まえの問題へ もどる（まちがえて「つぎへ」を押したとき）。今の問題の書いたものも のこす
+function prevQ(){if(qi<=0)return;if(strokes.length)written[qi]={id:cur.id,strokes:strokes.slice(),...snapshot(cur,strokes)};else delete written[qi];qi--;showQ()}
 function nextQ(){
   written[qi]={id:cur.id,strokes:strokes.slice(),...snapshot(cur,strokes)};sfx('reveal');
   qi++;if(qi>=qs.length)toReview();else showQ();
@@ -3490,6 +3496,7 @@ $('undoBtn').onclick=()=>{if(strokes.length)redoS.push(strokes.pop());redraw();u
 $('redoBtn').onclick=()=>{if(redoS.length)strokes.push(redoS.pop());redraw();updateBtns()}; // もどしすぎたときに 1つずつ すすむ
 $('clearBtn').onclick=()=>{strokes=[];redoS=[];redraw();updateBtns()};
 $('nextBtn').onclick=nextQ;
+$('prevBtn').onclick=prevQ;
 $('quitBtn').onclick=()=>ask('テストをやめる？ 今回は記録されません。','やめる',()=>{renderHome();show('home')});
 new ResizeObserver(()=>layout()).observe(stage);
 // 書く画面では 長押しメニュー・選択・ドラッグを止める
