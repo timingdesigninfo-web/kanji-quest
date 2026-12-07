@@ -73,7 +73,7 @@ async function handle(req, res) {
       return send(res, 200, r.result || '{"imgs":[]}');
     }
     if (q.dec) {
-      const [a, h, sh, fx, gf] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id]]);
+      const [a, h, sh, fx, gf, sqr] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id], ['GET', 'kq:sq:' + id]]);
       const dec = {}; const arr = h.result || [];
       for (let i = 0; i + 1 < arr.length; i += 2) dec[arr[i]] = arr[i + 1];
       const fix = {}; const fa = fx.result || []; // 管理する人の「なおし」（○ を × に）
@@ -81,7 +81,8 @@ async function handle(req, res) {
       let shop = null; try { shop = sh.result ? JSON.parse(sh.result) : null; } catch {}
       const gift = {}; const ga = gf.result || []; // 管理する人からの ポイントのプレゼント
       for (let i = 0; i + 1 < ga.length; i += 2) gift[ga[i]] = ga[i + 1];
-      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift });
+      let sq = null; try { sq = sqr && sqr.result ? JSON.parse(sqr.result) : null; } catch {} // 特別クエスト（いちばん新しい1つ）
+      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq });
     }
     const [d, hs] = await db([['GET', 'kq:data:' + id], ['GET', 'kq:data:' + id + ':hissan']]);
     if (!d.result && !hs.result) return send(res, 404, { error: 'not_found' });
@@ -109,7 +110,7 @@ async function handle(req, res) {
   const id = String(b.id || ''), key = String(b.key || '');
   if (!ID_RE.test(id)) return send(res, 400, { error: 'bad_id' });
 
-  if (req.method === 'POST' && (b.act === 'claim' || b.act === 'decide' || b.act === 'shop' || b.act === 'fix' || b.act === 'gift')) {
+  if (req.method === 'POST' && (b.act === 'claim' || b.act === 'decide' || b.act === 'shop' || b.act === 'fix' || b.act === 'gift' || b.act === 'sq')) {
     const admin = String(b.admin || '');
     if (!KEY_RE.test(admin)) return send(res, 400, { error: 'bad_admin' });
     const [ex] = await db([['EXISTS', 'kq:data:' + id, 'kq:data:' + id + ':hissan']]);
@@ -140,6 +141,14 @@ async function handle(req, res) {
       if (!REQ_RE.test(gid) || !(pt >= 1 && pt <= 1000)) return send(res, 400, { error: 'bad_gift' });
       await db([['HSET', 'kq:gift:' + id, gid, JSON.stringify({ pt, msg, app, at: Date.now() })], ['EXPIRE', 'kq:gift:' + id, TTL]]);
       return send(res, 200, { ok: true });
+    }
+    if (b.act === 'sq') {
+      // 特別クエスト：管理する人が送る。子どもの端末が受けとって 漢字50問を出す（24時間）。新しく送ると前のものと入れかわる
+      const sid = String((b.sq || {}).sid || '');
+      if (!REQ_RE.test(sid)) return send(res, 400, { error: 'bad_sq' });
+      const at = Date.now();
+      await db([['SET', 'kq:sq:' + id, JSON.stringify({ sid, at, n: 50 }), 'EX', 3 * 86400]]);
+      return send(res, 200, { ok: true, at });
     }
     if (b.act === 'fix') {
       // なおし：管理する人が「この ○ は まちがい」と決めた問題。子どもの端末が読んで ×にし、なおしの練習に出す
@@ -184,7 +193,7 @@ async function handle(req, res) {
     if (cur.result && cur.result !== owner) return send(res, 403, { error: 'not_owner' });
     const [im] = await db([['SMEMBERS', 'kq:imgs:' + id]]);
     const ik = (im.result || []).filter(t => /^\d{10,14}$/.test(t)).map(t => 'kq:img:' + id + ':' + t);
-    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, 'kq:data:' + id + ':hissan', 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id]]);
+    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, 'kq:data:' + id + ':hissan', 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id]]);
     return send(res, 200, { ok: true });
   }
   return send(res, 405, { error: 'method' });

@@ -29,6 +29,8 @@
 .fixbox .fx-h{font-weight:800;font-size:20px;color:#D9381E;line-height:1.4}
 .fixbox .fx-s{font-size:14px;margin:4px 0 10px;line-height:1.6}
 .fixbox .fx-go{background:#FF6A3D;color:#fff;width:100%;display:block;text-decoration:none}
+.sqbox{background:#F3ECFF;border-color:#7C4DFF;box-shadow:0 0 0 4px #DCCBFF}.sqbox .fx-h{color:#5B2FD1}.sqbox .fx-go{background:#7C4DFF;box-shadow:0 4px 0 #4A23B0}
+.sq-st{font-size:13px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#F3ECFF;color:#3A2380;text-align:left;line-height:1.6}
 .fx-mk{margin-left:auto;font:inherit;font-size:12px;font-weight:700;color:#D9381E;background:#fff;border:2px solid #FF6A3D;border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap}
 .fx-tag{display:inline-block;font-size:12px;font-weight:700;color:#8A6D00;background:#FFF4CC;border-radius:999px;padding:2px 8px;margin-top:4px}.fx-tag.done{color:#D9381E;background:#FFE9E0}
 .gift-ic{width:72px;height:72px;margin:0 auto}.gift-ic svg,.gift-ic canvas,.gift-ic img{width:100%;height:100%}
@@ -634,6 +636,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <div class="home-main">
   <section class="panel quest">
     <div class="fixbox" id="fixBox" hidden></div>
+    <div class="fixbox sqbox" id="sqBox" hidden></div>
     <h2><span class="flag"></span><span id="qTitle">今日のクエスト</span></h2>
     <div class="status" id="status"></div>
     <div class="linkbox" id="linkBox" hidden></div>
@@ -2380,6 +2383,11 @@ const gctx=guide.getContext('2d'),ictx=ink.getContext('2d');
 
 let mode='test';
 function startQuiz(m){ensureToday();mode=m;const d=dayRec();
+  if(m==='sq'||m==='sqrev'){const q=sqTick();
+    if(!q||(m==='sq'&&q.pos>=SQ_N)||(m==='sqrev'&&(q.pos<SQ_N||!q.ng.length))){renderHome();show('home');return}
+    qs=(m==='sq'?q.ids.slice(q.pos,q.pos+SQ_CH):q.ng.slice(0,SQ_CH)).map(id=>BANK[id]).filter(Boolean);
+    if(!qs.length){renderHome();show('home');return}
+    qi=0;results=[];written=[];show('quiz');showQ();return}
   const fq=(S.fixQ||[]).filter(id=>BANK[id]);
   if(m==='chal'){if(!d.passed||d.pending.length||(d.ch&&d.ch.done)){renderHome();show('home');return}
     if(!d.ch||!Array.isArray(d.ch.ids)||!d.ch.ids.length){const ids=pickIds(qn(),new Set(S.today.ids),false);if(!ids.length){renderHome();show('home');return}
@@ -2514,14 +2522,15 @@ async function gradeWorkerPart(signal,part,careful){
   const d=await r.json();applyResults(d.results,part);
 }
 async function toReview(){
+  const sqm=mode==='sq'||mode==='sqrev'; // 特別クエストは 特別ルール：1日の回数に数えず、上限もなし（サイト全体の上限だけ）
   marks=written.map(()=>null);whys=written.map(()=>'');
-  const mode=aiMode();
-  if(!mode){aiState='manual';renderReview();show('review');return}
-  if(aiUsed()>=AI_PER_DAY){aiState='limit';renderReview();show('review');return}
+  const am=aiMode();
+  if(!am){aiState='manual';renderReview();show('review');return}
+  if(!sqm&&aiUsed()>=AI_PER_DAY){aiState='limit';renderReview();show('review');return}
   show('grading');aiCtl=new AbortController();const ctl=aiCtl;
   try{
-    const t=todayKey();S.days[t]=S.days[t]||{tries:0,passed:false,best:0,earned:0};S.days[t].ai=(S.days[t].ai||0)+1;save();
-    if(mode==='worker')await gradeWorker(ctl.signal);else await gradeClaude(ctl.signal);
+    if(sqm&&S.sq)S.sq.ai=(S.sq.ai||0)+1;else{const t=todayKey();S.days[t]=S.days[t]||{tries:0,passed:false,best:0,earned:0};S.days[t].ai=(S.days[t].ai||0)+1}save();
+    if(am==='worker')await gradeWorker(ctl.signal);else await gradeClaude(ctl.signal);
     if(ctl.signal.aborted)return;
     aiState=marks.some(m=>m===null)?'partial':'ai';
   }catch(e){
@@ -2612,6 +2621,20 @@ function finish(){
     body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">書き直し${c.rewrites}回で チャレンジ合格。合計 ${S.points}pt</div>`
       :!wrong.length?`<div class="sub">チャレンジ クリア！</div>`
       :`<div class="sub">もう一度覚えて書こう。${was?'':`<br>次で書ければ +${linkPt(CH_PTS[Math.min(c.rewrites+1,CH_PTS.length-1)])}pt`}</div>`;
+  }else if(mode==='sq'){
+    const q=S.sq;for(const r of results)(r.ok?q.ok:q.ng).push(r.id);q.pos+=total;
+    earned=correct*SQ_PT;sqAdd(earned);if(q.pos>=SQ_N)sqFinalize();
+    head=`<div class="badge">特別クエスト</div><div class="big">${correct}<small>/${total}</small></div>`;
+    body=`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`
+      +(q.pos<SQ_N?`<div class="sub">${q.pos}/${SQ_N}問 おわり。のこり${SQ_N-q.pos}問！</div>`
+        :`<div class="sub">${SQ_N}問 おわり！ 正解 ${q.ok.length}問</div>`
+          +(q.ng.length?`<div class="sub">まちがえた${q.ng.length}字は、特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby>で 書けたら1字 +${SQ_REV_PT}pt</div>`:'<div class="sub">ぜんぶ正解！ すごい！</div>'));
+  }else if(mode==='sqrev'){
+    const q=S.sq,okIds=results.filter(r=>r.ok).map(r=>r.id);q.ng=q.ng.filter(id=>!okIds.includes(id));q.rev=(q.rev||0)+okIds.length;
+    earned=okIds.length*SQ_REV_PT;sqAdd(earned);
+    head=`<div class="badge ${wrong.length?'ng':''}">特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby></div><div class="big">${correct}<small>/${total}</small></div>`;
+    body=(earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`:'')
+      +`<div class="sub">${q.ng.length?`のこり${q.ng.length}字。もう一度 書いてみよう。`:'まちがえた字、ぜんぶ書けた！'}</div>`;
   }else if(mode==='fix'){
     head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}字！`:'なおし できた！'}</div><div class="big">${correct}<small>/${total}</small></div>`;
     body=wrong.length?`<div class="sub">もう一度 よく見て 書こう。</div>`:`<div class="sub">おうちの人の なおし、ぜんぶ できたよ！</div>`;
@@ -2636,8 +2659,11 @@ function finish(){
   const miss=results.filter(r=>!r.ok);
   $('missBox').hidden=!miss.length;
   $('missBox').innerHTML=`<h3>まちがえた漢字</h3>`+miss.map(r=>{const b=BANK[r.id];return `<div class="miss"><span class="t">${esc(b.pre)}<b>［${esc(b.yomi)}］</b>${esc(b.post)}</span><span class="k">${esc(b.ans)}</span></div>`}).join('');
-  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&R.pending.length;
+  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&mode!=='sq'&&mode!=='sqrev'&&R.pending.length;
   $('resultBtns').innerHTML=(more?`<button class="btn" id="practiceBtn">書けるまで練習！</button>`:'')+`<button class="btn ${more?'white':'green'}" id="homeBtn">${more?'あとで':'ホームへ'}</button>`;
+  {const q=sqLive();const nx=q&&mode==='sq'&&q.pos<SQ_N?'sq':q&&(mode==='sq'||mode==='sqrev')&&q.pos>=SQ_N&&q.ng.length?'sqrev':'';
+    if(nx){$('resultBtns').innerHTML=`<button class="btn violet" id="sqNext">${nx==='sq'?`つぎの${Math.min(SQ_CH,SQ_N-q.pos)}問へ`:`<ruby>復習<rt>ふくしゅう</rt></ruby>する（${q.ng.length}字）`}</button><button class="btn white" id="homeBtn">あとで</button>`;
+      $('sqNext').onclick=()=>startQuiz(nx)}}
   $('homeBtn').onclick=()=>{renderHome();show('home')};
   if($('practiceBtn'))$('practiceBtn').onclick=()=>openLearn(isCh());
   makeShare(d,correct,total);
@@ -2667,7 +2693,7 @@ function dLabel(k){const [y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-
 const hhmm=t=>{const d=new Date(t);return `${d.getHours()}:${pad(d.getMinutes())}`};
 let hiFilter='all';
 function sTitle(s){const c=s.items.filter(i=>i.ok).length,n=s.items.length;
-  return s.mode==='fix'?`なおし ${c}/${n}`:s.mode==='test'?`テスト ${toScore(c,n)}点`:s.mode==='practice'?`書けるまで練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:s.mode==='chal'?`チャレンジ ${toScore(c,n)}点`:s.mode==='chpractice'?`チャレンジの練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:`復習 ${toScore(c,n)}点`}
+  return s.mode==='fix'?`なおし ${c}/${n}`:s.mode==='test'?`テスト ${toScore(c,n)}点`:s.mode==='practice'?`書けるまで練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:s.mode==='chal'?`チャレンジ ${toScore(c,n)}点`:s.mode==='chpractice'?`チャレンジの練習${s.rw?`（${s.rw}回目）`:''} ${c}/${n}`:s.mode==='sq'?`特別クエスト ${c}/${n}`:s.mode==='sqrev'?`特別クエストの復習 ${c}/${n}`:`復習 ${toScore(c,n)}点`}
 let HS=null; // ほかの端末の記録を見ているとき
 const hsrc=()=>HS?{log:HS.log||[],days:HS.days||{}}:{log:LOG,days:S.days};
 function dayTag(r){if(!r||!r.tries)return '';if(!r.passed)return '<span class="hi-tag">練習中</span>';
@@ -2677,12 +2703,12 @@ function openHistory(focus){HS=null;famStep='';syncErr='';renderHistory();show('
 function renderHissanLog(){const h=wvH(),LG=(h.log||[]).slice().reverse(),DY=h.days||{};
   $('hiTabs').querySelector('[data-f="ng"]').textContent='まちがえた問題だけ';
   const byDay={};LG.forEach(s=>{(byDay[s.date]=byDay[s.date]||[]).push(s)});Object.keys(DY).forEach(k=>{if(DY[k].tries&&!byDay[k])byDay[k]=[]});
-  const md={test:'テスト',practice:'とけるまで練習',free:'復習',fix:'なおし',chal:'チャレンジ',chpractice:'チャレンジの練習'};let html='';
+  const md={test:'テスト',practice:'とけるまで練習',free:'復習',fix:'なおし',chal:'チャレンジ',chpractice:'チャレンジの練習',sq:'特別クエスト',sqrev:'特別クエストの復習'};let html='';
   for(const k of Object.keys(byDay).sort().reverse()){const ss=byDay[k].filter(x=>hiFilter!=='ng'||x.items.some(it=>!it.ok));if(hiFilter==='ng'&&!ss.length)continue;
     html+=`<section class="panel hi-day"><div class="hi-dh"><b>${dLabel(k)}</b>${dayTag(DY[k])}</div>`
       +(ss.length?ss.map(x=>{const its=hiFilter==='ng'?x.items.filter(it=>!it.ok):x.items,ng=x.items.filter(it=>!it.ok).length;
         const im=(HS.imgs||{})[x.t]||[];
-        return `<details class="hi-s"${x.im&&!(HS.imgs||{})[x.t]?` data-imt="${x.t}"`:''}><summary>${md[x.mode]||''} ${x.mode==='practice'||x.mode==='chpractice'?`${x.items.length-ng}/${x.items.length}`:`${x.score}点`}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(x.t)}</span></summary>
+        return `<details class="hi-s"${x.im&&!(HS.imgs||{})[x.t]?` data-imt="${x.t}"`:''}><summary>${md[x.mode]||''} ${x.mode==='practice'||x.mode==='chpractice'||x.mode==='sq'||x.mode==='sqrev'?`${x.items.length-ng}/${x.items.length}`:`${x.score}点`}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(x.t)}</span></summary>
           <div class="hi-items">${its.map(it=>`<div class="hs-it ${it.ok?'ok':'ng'}"><span class="hs-mk">${it.ok?'○':'×'}</span><div class="hs-b"><div class="q">${esc(it.q)}</div>${hsImg(it.img||im[x.items.indexOf(it)])}<div class="a">答え：${esc(it.a)}${!it.ok&&it.rd?`<br>書いた答え：${esc(it.rd)}`:''}</div>${fixUI('hissan',x,it)}</div></div>`).join('')}</div></details>`}).join('')
       :`<div class="hi-old">${(DY[k]||{}).best||0}点</div>`)+`</section>`}
   $('hiList').innerHTML=html||`<div class="panel hi-empty">${hiFilter==='ng'?'まちがえた問題はありません。':'まだ ひっさんの記録がありません。'}</div>`}
@@ -2740,7 +2766,7 @@ function syncPayload(){
   for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
   const log=LOG.filter(s=>s.date>=cut).map(s=>({...s,items:s.items.map(it=>({...it}))}));
   const g=goalItem();
-  const out={v:1,at:Date.now(),name:S.share.name||'',grade:S.grade,points:S.points,reqs:S.reqs.slice(-30),tickets:S.tickets.slice(-50),shop:S.shop,shopV:S.shopV||0,streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log};
+  const out={v:1,at:Date.now(),name:S.share.name||'',grade:S.grade,points:S.points,reqs:S.reqs.slice(-30),tickets:S.tickets.slice(-50),shop:S.shop,shopV:S.shopV||0,streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log,sq:sqSum()};
   let j=JSON.stringify(out);
   for(let i=0;j.length>800000&&i<log.length;i+=5){log.slice(i,i+5).forEach(s=>s.items.forEach(it=>delete it.img));j=JSON.stringify(out)}
   while(j.length>800000&&log.length){log.splice(0,10);j=JSON.stringify(out)}
@@ -2818,7 +2844,7 @@ async function checkDecisions(){if(!S.share||Date.now()-decT<5000)return;decT=Da
     for(const q of S.reqs){if(q.st!=='wait')continue;const v=d.dec&&d.dec[q.rid];
       if(v==='1'||v==='0'){applyDecision(q,v==='1');ch=true;if(v==='1')sfx('clear')}}
     if(d.shop&&Array.isArray(d.shop.list)&&d.shop.v>(S.shopV||0)){S.shop=d.shop.list;S.shopV=d.shop.v;ch=true}
-    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(!$('home').hidden)renderFixBox();
+    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applySq(d.sq))ch=true;if(!$('home').hidden)renderFixBox();
     if(ch){save();syncSoon();if(!$('shop').hidden)renderShop();else if(!$('home').hidden)renderHome();if(!$('admin').hidden)renderFam()}}catch(e){}}
 setInterval(()=>{if(S.share&&S.reqs.some(q=>q.st==='wait')&&!document.hidden){decT=0;checkDecisions()}},60000);
 const FIX_UNIT='字';
@@ -2827,6 +2853,41 @@ const kanjiIdOf=it=>{if(it.id!=null&&BANK[it.id])return it.id;const b=BANK.find(
 function fixItem(f){const x=LOG.find(e=>e.t===f.t);if(!x)return null;const it=x.items[f.i];if(!it)return null;
   it.ok=false;it.fx=1;saveLog();return {q:kanjiIdOf(it),earned:x.earned||0,n:x.items.length}}
 function fixAdd(id){if(id==null||!BANK[id])return;if(!S.fixQ.includes(id))S.fixQ.push(id);S.weak=[id,...S.weak.filter(w=>w!==id)]} // にがての先頭へ（次のテスト・復習に先に出る）
+/* ===== 特別クエスト（管理する人から） =====
+   今の学年の、今の学期までに習った漢字から50問。10問ずつ。送ってから24時間。
+   正解1問 2pt（全部で100pt）。減らすことはしない。まちがえた字は 特別クエストの復習で 書けたら1字 1pt。
+   連携とは関係なし（半分にしない・連携ボーナスにも入れない）。届くのは 家族と共有をしている端末だけ。
+   AIまるつけは 特別ルール：1日の回数（AI_PER_DAY）に数えず、回数の上限もなし（サイト全体の上限だけ） */
+const SQ_N=50,SQ_CH=10,SQ_PT=2,SQ_REV_PT=1,SQ_MS=24*3600e3;
+function pickSq(){const t=TERMS[S.grade]||['','',''];let chars=t.slice(0,nowTerm()+1).join('');if(!chars)chars=t.join('')||GRADE_KANJI[S.grade-1]||'';
+  const by={};for(const b of BANK){if(!eligible(b,chars))continue;for(const c of new Set([...b.ans]))if(chars.includes(c))(by[c]=by[c]||[]).push(b.id)}
+  const ids=[],has=id=>ids.includes(id);
+  for(const w of S.weak){if(ids.length>=SQ_N)break;const b=BANK[w];if(b&&eligible(b,chars)&&[...b.ans].some(c=>by[c])&&!has(w))ids.push(w)} // にがてを先に
+  const cs=shuffle(Object.keys(by));for(let round=0;ids.length<SQ_N&&round<8;round++){let add=0;
+    for(const c of cs){if(ids.length>=SQ_N)break;const rest=by[c].filter(id=>!has(id));if(rest.length){ids.push(rest[Math.floor(Math.random()*rest.length)]);add++}}if(!add)break}
+  return shuffle(ids)}
+function sqAdd(pt){if(!pt)return;S.points+=pt;S.total=(S.total||0)+pt;S.sq.earned=(S.sq.earned||0)+pt}
+function sqFinalize(){const q=S.sq;if(!q||q.fin)return;q.fin=true;save()}
+// 期限が来ていたら おわりにする。生きている特別クエストを返す
+function sqTick(){const q=S.sq;if(!q)return null;if(Date.now()>=q.exp){if(!q.fin){sqFinalize();syncSoon()}return null}return q}
+const sqLive=()=>{const q=S.sq;return q&&Date.now()<q.exp?q:null};
+function applySq(x){if(!x||!x.sid||!S.grade)return false;S.sqSeen=S.sqSeen||{};if(S.sqSeen[x.sid]||(S.sq&&S.sq.sid===x.sid))return false;
+  const at=+x.at||Date.now();S.sqSeen[x.sid]=Date.now();
+  if(Date.now()>=at+SQ_MS){save();return true} // 期限が すぎていた
+  if(S.sq&&!S.sq.fin)sqFinalize(); // 前の特別クエストは おわり
+  const ids=pickSq();if(!ids.length){save();return true}
+  S.sq={sid:x.sid,at,exp:at+SQ_MS,ids,pos:0,ok:[],ng:[],earned:0,rev:0,fin:false};save();return true}
+function sqSum(){const q=S.sq;if(!q)return null;return {sid:q.sid,at:q.at,exp:q.exp,n:q.ids.length,pos:q.pos,ok:q.ok.length,ng:q.ng.length,rev:q.rev||0,earned:q.earned||0,fin:!!q.fin||Date.now()>=q.exp}}
+function sqLeft(q){const m=Math.max(0,Math.ceil((q.exp-Date.now())/60000));return m>=60?`あと${Math.ceil(m/60)}時間`:`あと${m}分`}
+function renderSqBox(){const b=$('sqBox');if(!b)return;const q=sqTick();if(!q){b.hidden=true;return}b.hidden=false;
+  if(q.pos<SQ_N){b.innerHTML=`<div class="fx-h">おうちの人から 特別クエスト！</div>
+    <div class="fx-s">漢字${SQ_N}問・1問 ${SQ_PT}pt（ぜんぶで${SQ_N*SQ_PT}pt）<br>${q.pos}/${SQ_N}問 おわり・+${q.earned}pt・<b>${sqLeft(q)}</b></div>
+    <button class="btn fx-go" id="sqGo">${q.pos?'つづきから':'はじめる'}（${q.pos+1}〜${Math.min(q.pos+SQ_CH,SQ_N)}問目）</button>`;$('sqGo').onclick=()=>startQuiz('sq');return}
+  b.innerHTML=`<div class="fx-h">特別クエスト ${q.ng.length?'おわり！':'ぜんぶ クリア！'}</div>
+    <div class="fx-s">正解 ${q.ok.length}/${SQ_N}問・+${q.earned}pt${q.ng.length?`<br>まちがえた字を書けたら 1字 +${SQ_REV_PT}pt・<b>${sqLeft(q)}</b>`:''}</div>
+    ${q.ng.length?`<button class="btn fx-go" id="sqGo">特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby>（${q.ng.length}字）</button>`:''}`;
+  if($('sqGo'))$('sqGo').onclick=()=>startQuiz('sqrev')}
+{const _rhS=renderHome;renderHome=function(...a){const r=_rhS.apply(this,a);try{renderSqBox()}catch(e){}return r}}
 /* ===== ポイントのプレゼント（管理する人から） =====
    連携中は 財布が1つなので、受けとった印も 財布（W.giftDone）に。連携していなければ この教科（S.giftDone）。2回もらわないよう 両方を見る */
 let giftShow=[];
@@ -2886,6 +2947,20 @@ async function sendGift(app,pt,msg){const w=S.watch.find(w=>w.id===HS.id);if(!w|
     if(!r.ok)throw 0;sfx('reveal');
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">+${pt}pt を送りました</p><p style="font-size:14px;font-weight:500;margin:0">子どもが次にアプリを開くと受けとれます。</p>`,[{t:'OK'}])}
   catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
+// 特別クエスト（管理する人だけ）：送ると 子どもに漢字50問。24時間
+function sqStatus(h){const s=h.sq,sent=HS&&HS.sqSent;const fmt=t=>`${dLabel(dkey(new Date(t)))} ${hhmm(t)}`;
+  if(sent&&(!s||s.sid!==sent.sid)){const live=Date.now()<sent.at+SQ_MS;return `<div class="sq-st">特別クエスト：${fmt(sent.at)}に送りました。${live?'まだ ひらいていません。':'ひらかないまま 期限が すぎました。'}</div>`}
+  if(!s)return '';const live=Date.now()<s.exp;
+  return `<div class="sq-st">特別クエスト（${fmt(s.at)}）：${s.pos}/${s.n}問・正解${s.ok}問${s.rev?`・復習で${s.rev}字`:''}・合計 +${s.earned}pt<br>${live?`のこり ${Math.max(0,Math.ceil((s.exp-Date.now())/3600e3))}時間${s.pos>=s.n?'（まちがえた字の復習ができます）':''}`:'おわり'}</div>`}
+function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const s=HS.sq,live=s&&Date.now()<s.exp;
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">特別クエストを送る</p>
+    <p style="font-size:14px;font-weight:500;margin:0;text-align:left;line-height:1.7">今の学年の、今の学期までに習った漢字から${SQ_N}問（にがてを先に）。<br>正解1問 ${SQ_PT}pt（ぜんぶで${SQ_N*SQ_PT}pt）。<br>まちがえた字は 復習で書けたら1字 ${SQ_REV_PT}pt。<br>送ってから24時間 ゆうこうです。${live?'<br><b>いまの特別クエストは おわりになります。</b>':''}</p>`,
+    [{t:'やめる',cls:'white'},{t:'送る',on:()=>sendSq()}])}
+async function sendSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const sid=rid(12);
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sq',id:HS.id,admin:w.admin,sq:{sid}})});
+    if(!r.ok)throw 0;const d=await r.json();HS.sqSent={sid,at:d.at||Date.now()};sfx('reveal');renderWatchHead();
+    linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを送りました</p><p style="font-size:14px;font-weight:500;margin:0">子どもが次にアプリを開くと出てきます（24時間）。</p>`,[{t:'OK'}])}
+  catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
 // なおし（管理する人だけ）：○ の問題を「まちがい」にして、子どもの端末に なおしを送る
 const fixesOf=()=>Object.entries((HS&&HS.fix)||{}).map(([fid,raw])=>{try{return {fid,...JSON.parse(raw)}}catch(e){return null}}).filter(Boolean);
 function fixUI(app,s,it){if(it.fx)return `<span class="fx-tag done">おうちの人が ×に（なおし）</span>`;if(!HS)return '';const i=s.items.indexOf(it);
@@ -2943,7 +3018,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvH(),sep=!!(H.hissan&&H
     ${isAdm?`<div class="adm">このスマホが「管理する人」です。ごほうびのOKと編集ができます。</div>`:''}
     ${pend.length?`<div class="reqs" style="padding:0"><h3>ごほうびのおねがい</h3>${pend.map((q,i)=>`<div class="rq"><div class="t">${esc(q.name)}<small>${q.cost}pt・${dLabel(dkey(new Date(q.at)))} ${hhmm(q.at)}</small></div>
       ${isAdm?`<button class="btn white" data-dq="${i}" data-ok="0">ダメ</button><button class="btn green" data-dq="${i}" data-ok="1">OK</button>`:`<span class="st wait">OKまち</span>`}</div>`).join('')}</div>`:''}
-    <div class="now-pt"><span class="now-l">今のポイント${sep?(hh?'（ひっさん）':'（かんじ）'):''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button>`:''}</div>
+    <div class="now-pt"><span class="now-l">今のポイント${sep?(hh?'（ひっさん）':'（かんじ）'):''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button><button class="btn white small gift-btn" id="wvSq">特別クエストを送る</button>`:''}${sqStatus(H)}</div>
     <div class="panel wv">${g?`<div class="goal-head"><span>${esc(g.name)} まで</span><span class="pixel">${left?`あと ${left}pt`:'交換できる！'}</span></div><div class="bar"><i style="width:${Math.min(100,(h.points||0)/g.cost*100)}%"></i><span>${h.points||0} / ${g.cost}</span></div>`:''}
     ${tkHTML(h)}
     <div class="wv-edhost"></div></div>`;
@@ -2956,7 +3031,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvH(),sep=!!(H.hissan&&H
   $('wvReload').onclick=()=>openWatch(h.id);
   $('wvSub').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{wvTab=b.dataset.wt;sfx('tap');renderHistory()});
   if(isAdm){const eb=document.createElement('button');eb.className='btn white';eb.textContent='ごほうびを編集';eb.onclick=()=>edOpen('remote',h.shop||[]);el.querySelector('.wv-edhost').appendChild(eb)}
-  if($('wvGift'))$('wvGift').onclick=openGift;
+  if($('wvGift'))$('wvGift').onclick=openGift;if($('wvSq'))$('wvSq').onclick=openSq;
   el.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{const q=pend[+b.dataset.dq],ok=b.dataset.ok==='1';
     if(ok)decide(q,true);else ask(`${q.name}のおねがいをことわる？ ポイントは戻ります。`,'ことわる',()=>decide(q,false))})}
 async function openWatch(id){
@@ -2968,7 +3043,7 @@ async function openWatch(id){
     if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw {detail:j.detail||('HTTP '+r.status)}}const d=await r.json();
     let w=S.watch.find(w=>w.id===id);if(w){w.name=d.name||'';w.grade=d.grade}else{w={id,name:d.name||'',grade:d.grade};S.watch.push(w)}
     let dd=await fetchDec(id);if(!dd.admin&&!w.admin&&await claimAdmin(w))dd=await fetchDec(id);
-    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{}};wvTab=HS.noKanji||(HS.hissan&&wvTab==='hissan')?'hissan':'kanji';if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
+    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{},sqSent:dd.sq||null};wvTab=HS.noKanji||(HS.hissan&&wvTab==='hissan')?'hissan':'kanji';if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
     renderHistory();
   }catch(e){$('hiList').innerHTML='<div class="panel hi-empty">読みこめませんでした。<br>電波のよいところで「最新にする」を押してください。'+(e&&e.detail?`<br><small>（${esc(e.detail)}）</small>`:'')+'</div>'}}
 
@@ -2984,13 +3059,15 @@ function makeShare(d,correct,total){
     comment=sc===100?'チャレンジも全問正解！':sc>=PASS?'チャレンジ合格！':`まちがえた${total-correct}字は、書けるまで練習します。`}
   else if(mode==='chpractice'){const c=d.ch||{};line=`${g}年生の漢字：チャレンジの練習 ${correct}/${total}`;
     comment=(c.pending||[]).length?`あと${c.pending.length}字、がんばります。`:'チャレンジ クリア！'}
+  else if(mode==='sq'||mode==='sqrev'){const q=S.sq||{};line=`${g}年生の漢字 特別クエスト${mode==='sqrev'?'の復習':''}：${correct}/${total}`;
+    comment=mode==='sq'?`${q.pos||0}/${SQ_N}問まで すすんだ！`:'まちがえた字も がんばった！'}
   else{line=`${g}年生の漢字 復習：${toScore(correct,total)}点`;comment='復習もがんばった！'}
   const extra=st>=2?` ${st}日連続クリア中！`:'';
   $('shareText').value=`${line}\n${comment}${extra}\nポイントを貯めてごほうびと交換中！（いま${S.points}pt）\n#かんじクエスト #まなびのクエスト\n${SHARE_URL}`;
   updateShareLinks();
-  const sc=toScore(correct,total),isTest=mode!=='practice'&&mode!=='chpractice';
+  const sc=toScore(correct,total),isTest=mode!=='practice'&&mode!=='chpractice'&&mode!=='sq'&&mode!=='sqrev';
   shareBlob=null;$('shareImg').removeAttribute('src');
-  shareCard({sub:`${g}年生の漢字`+(mode==='free'?'・復習':mode==='practice'?'・書けるまで練習':mode==='chal'?'・チャレンジ':mode==='chpractice'?'・チャレンジの練習':''),
+  shareCard({sub:`${g}年生の漢字`+(mode==='free'?'・復習':mode==='practice'?'・書けるまで練習':mode==='chal'?'・チャレンジ':mode==='chpractice'?'・チャレンジの練習':mode==='sq'?'・特別クエスト':mode==='sqrev'?'・特別クエストの復習':''),
     big:isTest?`${sc}点`:`${correct}/${total}`,badge:comment.replace(/。$/,''),line2:st>=2?`${st}日連続クリア中！`:'',
     thumbs:written.map((w,i)=>({url:w.url,ok:!!(results[i]&&results[i].ok)}))}).then(b=>{shareBlob=b;if(b)$('shareImg').src=URL.createObjectURL(b)})}
 /* シェア画像（1080x1080）をつくる */
