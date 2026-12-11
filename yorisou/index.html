@@ -59,44 +59,66 @@ a{color:var(--ind)}
 </div>
 
 <style>
-.ans{padding:8px 0 40px}
-.lamp{background:var(--lamp);border-radius:22px;padding:18px 20px;margin-bottom:18px}
+.ans{padding-top:8px;padding-bottom:40px}
+.lamp{background:var(--lamp);border-radius:22px;padding:18px 20px;margin-bottom:14px}
 .lamp .feel{display:inline-block;font-size:13px;color:var(--lamp-ink);font-weight:700;margin-bottom:4px}
 .lamp p{margin:0;font-size:18px;line-height:1.65;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
-.goal{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
-.goal b{color:var(--ink);font-weight:500}
-.goal button{border:0;background:none;color:var(--ind);cursor:pointer;font-size:13px;min-height:32px;padding:0}
-.ask{margin:4px 0 20px}
-.ask h2{font-size:20px;margin-bottom:10px}
-.ask .chip{font-size:15px;min-height:46px;padding:8px 18px}
-.filt{display:grid;gap:8px;margin:0 0 16px}
-.filt .row{margin:0}
-.note{font-size:13px;color:var(--mute);margin:0 0 10px}
-.res{display:grid;gap:12px}
-.res.explore{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:560px){.res.explore{grid-template-columns:minmax(0,1fr)}}
-.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--bg)}
-.card:hover{border-color:var(--ind)}
-.card h3{font-size:17px;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;margin:0 0 4px;color:var(--ind);overflow-wrap:anywhere}
-.card .site{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.card .why{margin:6px 0 0;font-size:15px}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.tags span{font-size:12px;background:var(--soft);border-radius:999px;padding:2px 10px;color:var(--mute)}
-.res.compare .card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:start}
-.res.compare .card .tags{grid-column:2;grid-row:1/span 3;margin:0;flex-direction:column;align-items:flex-end}
-.res.decide .card:first-child{border:2px solid var(--ind);padding:20px}
-.res.decide .card:first-child h3{font-size:21px}
-.pick{font-size:13px;font-weight:700;color:var(--ind);margin-bottom:6px;display:block}
-.more{margin-top:22px}
-.more h2{font-size:16px;margin-bottom:6px}
-.meta{margin-top:22px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
-.back{border:0;background:none;color:var(--ind);cursor:pointer;font-size:14px;min-height:40px;padding:0}
+.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 20px;font-size:14px;color:var(--mute)}
+.head .kind{font-size:13px;font-weight:700;color:var(--ind);border:1.5px solid var(--ind);border-radius:999px;padding:1px 10px}
+.head b{color:var(--ink);font-weight:500}
+.head button,.link{border:0;background:none;color:var(--ind);cursor:pointer;font-size:13px;min-height:32px;padding:0}
+.tool{border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.count{display:flex;align-items:baseline;gap:8px;margin:0 0 14px}
+.count b{font-size:40px;font-family:"Zen Maru Gothic",sans-serif;line-height:1;color:var(--ind)}
+.count span{color:var(--mute);font-size:14px}
+.ctl{display:grid;gap:14px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}
+.ctl output{color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+.ctl input[type=range]{width:100%;accent-color:var(--ind);height:36px}
+.ctl .row{margin:0}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}
+.list{display:grid;gap:10px}
+.it{border:1px solid var(--line);border-radius:16px;padding:14px 16px;transition:opacity .3s}
+.it h3{font-size:17px;font-family:"Zen Kaku Gothic New",sans-serif;margin:0 0 2px;overflow-wrap:anywhere}
+.it .site{font-size:13px;color:var(--mute)}
+.it .note{margin:6px 0 0;font-size:15px}
+.attrs{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
+.attrs span{color:var(--mute)}.attrs b{color:var(--ink);font-weight:700;margin-left:4px}
+.attrs .on b{color:var(--ind)}
+.acts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px}
+.pick{min-height:40px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ind);background:var(--bg);color:var(--ind);font-weight:700;cursor:pointer}
+.it.chosen{border:2px solid var(--ind);background:color-mix(in srgb,var(--ind) 6%,var(--bg))}
+.it.chosen .pick{background:var(--ind);color:#fff}
+.out{margin-top:14px;font-size:14px;color:var(--mute)}
+.out .it{opacity:.55}
+.decided{background:var(--ind);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:16px}
+.decided small{opacity:.85}
+.decided h3{font-size:20px;margin:2px 0 8px}
+.decided a,.decided button{color:#fff}
+.qbox{text-align:left}
+.dots{display:flex;gap:6px;margin-bottom:12px}
+.dots i{width:28px;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--ind)}
+.qbox h2{font-size:clamp(21px,3.4vw,26px);margin-bottom:14px}
+.qbox .chip{font-size:16px;min-height:50px;padding:8px 20px}
+.calm{display:grid;gap:12px}
+.soft{display:block;width:100%;text-align:left;border:0;border-radius:18px;background:var(--soft);padding:16px 18px;font-size:17px;cursor:pointer;min-height:56px}
+.soft small{display:block;color:var(--mute);font-size:13px}
+.breathe{display:grid;place-items:center;gap:12px;padding:20px 0}
+.breathe .orb{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7f1,var(--lamp) 60%,color-mix(in srgb,var(--lamp-ink) 30%,var(--lamp)));transform:scale(.6);transition:transform 4s ease-in-out}
+.breathe .orb.in{transform:scale(1)}
+.breathe .orb.out{transform:scale(.6);transition-duration:6s}
+.big{font-size:clamp(34px,7vw,56px);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.15;margin:4px 0 10px;color:var(--ind)}
+.grp h3{font-size:15px;color:var(--mute);margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.meta{margin-top:18px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
+.back{border:0;background:none;color:var(--ind);cursor:pointer;font-size:14px;min-height:40px;padding:0;margin-top:6px}
 .wait{display:flex;gap:10px;align-items:center;color:var(--mute);padding:20px 4px}
 .wait i{width:9px;height:9px;border-radius:50%;background:var(--lamp-ink);opacity:.25;animation:p 1.2s infinite}
 .wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
 @keyframes p{50%{opacity:1}}
-.err{background:var(--soft);border-radius:16px;padding:14px 16px}
-.empty{color:var(--mute)}
+.err{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:16px}
 </style>
 <main class="wrap ans" id="ans" aria-live="polite"></main>
 
@@ -109,10 +131,10 @@ a{color:var(--ind)}
 <section class="how"><div class="wrap">
 <h2>この検索のしくみ</h2>
 <ul>
-<li>入力と「いまの状態」から、AIが目的と段階（眺めたい・比べたい・決めたい）を読み取り、答えの形を変えます。</li>
-<li>あいまいなときは、検索する前に選ぶだけの質問を1つだけ出します。</li>
-<li>AIへの問い合わせは1回の検索につき1回、ウェブ検索は最大2回です。絞り込みと「前の結果に戻る」ではAIを使いません。</li>
-<li>同じ検索は24時間、保存した結果を使い回します。結果は実際に検索で見つかったページだけを表示します。</li>
+<li>返すのはリンクの一覧ではなく、目的を片づけるための「道具」です。決める・絞り込む・落ち着く・答え一つ・人につなぐ・眺める、の6種類から、AIがいまのあなたに合うものを選びます。</li>
+<li>AIへの問い合わせは1回の検索につき1回だけ。ウェブ検索は最大1回で、見つけた情報を、比べられる形（料金・時間・対象など）に揃えて渡します。</li>
+<li>スライダーを動かす、質問に答える、候補を選ぶ、前の結果に戻る。こうした操作ではAIを使いません。何度迷っても費用は増えません。</li>
+<li>同じ言葉の検索は24時間、保存した結果を使い回します。表示するリンクは、実際の検索で見つかったページだけです。</li>
 </ul>
 <p>テスト版のため、1日に使える回数に上限があります。入力した言葉は、結果の使い回しのために24時間だけ保存されます。</p>
 </div></section>
@@ -120,69 +142,144 @@ a{color:var(--ind)}
 <script>
 {
 const STATES=["急いでいる","ゆっくり見たい","疲れている","迷っている"];
-const EXAMPLES=["なんだか疲れた","雨の日に子どもと行ける所","集中できる音楽","プレゼントで迷ってる"];
+const EXAMPLES=["なんだか疲れた","雨の日に子どもと行ける所","プレゼントで迷ってる","明日の東京 雨降る？"];
+const KIND={decide:"決める道具",narrow:"絞り込む道具",calm:"落ち着く道具",answer:"答え一つ",connect:"人につなぐ",browse:"眺める道具"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const st={state:"",goal:"",cur:null,hist:[],filt:{},busy:false};
+const href=u=>/^https:\/\//.test(u||"")?u:"";
+const st={state:"",goal:"",cur:null,hist:[],busy:false,ui:{}};
 const WD="日月火水木金土";
+let breathTimer=null;
 
 $("states").insertAdjacentHTML("beforeend",STATES.map(s=>`<button type="button" class="chip" data-s="${esc(s)}" aria-pressed="false">${esc(s)}</button>`).join(""));
 $("examples").insertAdjacentHTML("beforeend",EXAMPLES.map(s=>`<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join(""));
-
 $("states").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;st.state=st.state===b.dataset.s?"":b.dataset.s;for(const c of $("states").querySelectorAll("[data-s]"))c.setAttribute("aria-pressed",c.dataset.s===st.state)});
 $("examples").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)search(b.dataset.q)});
 $("form").addEventListener("submit",e=>{e.preventDefault();search($("q").value)});
 
 async function search(q){
   q=String(q||"").trim();if(!q||st.busy)return;
-  $("q").value=q;st.busy=true;$("go").disabled=true;
+  $("q").value=q;st.busy=true;$("go").disabled=true;stopBreath();
   const pushed=!!st.cur;if(pushed)st.hist.push(st.cur);
-  $("ans").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>${st.state==="急いでいる"?"すぐ探します":"ゆっくり探しています"}…</span></div>`;
+  $("ans").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>${st.state==="急いでいる"?"すぐ用意します":"ゆっくり用意しています"}…</span></div>`;
   const d=new Date();
   try{
     const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,state:st.state,goal:st.goal,hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
     const j=await r.json().catch(()=>({error:"うまく受け取れませんでした。"}));
     if(!r.ok||j.error){if(pushed)st.hist.pop();showErr(j.error||"いまは探せませんでした。");return}
-    st.cur={q,state:st.state,data:j};st.goal=j.goal||st.goal;st.filt={};
-    render();
+    st.cur={q,data:j};st.goal=j.goal||st.goal;resetUi();render();
+    $("ans").scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){if(pushed)st.hist.pop();showErr("通信がうまくいきませんでした。少しあとでもう一度どうぞ。")}
   finally{st.busy=false;$("go").disabled=false}
 }
 
-function showErr(m){if(st.cur){render();$("ans").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:16px">${esc(m)}</div>`)}else $("ans").innerHTML=`<div class="err">${esc(m)}</div>`}
-function backBtn(){return st.hist.length?`<button class="back" data-act="back">← 前の結果に戻る（AIは使いません）</button>`:""}
-
-function card(r,i,stage){
-  const tags=r.tags.length?`<div class="tags">${r.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:"";
-  const safe=/^https:\/\//.test(r.url)?r.url:"#";
-  return `<a class="card" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${stage==="decide"&&i===0?'<span class="pick">まずはこれ</span>':""}<h3>${esc(r.title)}</h3><span class="site">${esc(r.site)}${r.age?" ・ "+esc(r.age):""}</span>${r.why?`<p class="why">${esc(r.why)}</p>`:""}${tags}</a>`;
+function resetUi(){
+  const j=st.cur.data,ctl={};
+  for(const c of j.controls)ctl[c.key]=c.type==="range"?(c.dir==="min"?c.min:c.max):"";
+  st.ui={ctl,ans:{},pick:"",breath:false,rest:false};
 }
+function showErr(m){if(st.cur){render();$("ans").insertAdjacentHTML("afterbegin",`<div class="err">${esc(m)}</div>`)}else $("ans").innerHTML=`<div class="err">${esc(m)}</div>`}
+
+/* ---- 共通の部品 ---- */
+function fmt(v){return typeof v==="number"?v.toLocaleString("ja-JP"):v}
+function itemCard(it,opt={}){
+  const attrs=Object.entries(it.attrs||{});
+  const link=href(it.url)?`<a class="link" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">くわしく見る ↗</a>`:"";
+  return `<div class="it ${opt.chosen?"chosen":""}"><h3>${esc(it.name)}</h3>${it.site?`<span class="site">${esc(it.site)}${it.age?" ・ "+esc(it.age):""}</span>`:""}${it.note?`<p class="note">${esc(it.note)}</p>`:""}${attrs.length?`<div class="attrs">${attrs.map(([k,v])=>`<div class="${opt.keys&&opt.keys.includes(k)?"on":""}"><span>${esc(k)}</span><b>${esc(fmt(v))}</b></div>`).join("")}</div>`:""}${opt.pick||link?`<div class="acts">${opt.pick?`<button class="pick" data-pick="${esc(it.id)}">${opt.chosen?"これにしました":"これにする"}</button>`:""}${link}</div>`:""}</div>`;
+}
+
+/* ---- 決める道具：条件で残していく ---- */
+function passes(it,j){
+  for(const c of j.controls){
+    const v=it.attrs[c.key],x=st.ui.ctl[c.key];
+    if(v==null||x===""||x==null)continue;
+    if(c.type==="range"&&(c.dir==="max"?v>x:v<x))return false;
+    if(c.type==="chips"&&v!==x)return false;
+  }
+  return true;
+}
+function decide(j){
+  const keys=j.controls.map(c=>c.key);
+  const ok=j.items.filter(it=>passes(it,j)),ng=j.items.filter(it=>!passes(it,j));
+  const r=j.controls.find(c=>c.type==="range");
+  if(r)ok.sort((a,b)=>((a.attrs[r.key]??1e9)-(b.attrs[r.key]??1e9))*(r.dir==="min"?-1:1));
+  const chosen=j.items.find(it=>it.id===st.ui.pick);
+  let h=chosen?`<div class="decided"><small>決まりました</small><h3>${esc(chosen.name)}</h3>${href(chosen.url)?`<a href="${esc(chosen.url)}" target="_blank" rel="noopener noreferrer">くわしく見る ↗</a>　`:""}<button class="link" data-act="unpick">選び直す</button></div>`:"";
+  h+=`<div class="tool"><div class="ctl">${j.controls.map(c=>{
+    if(c.type==="range"){const step=niceStep(c.max-c.min);const v=st.ui.ctl[c.key];return `<div><label for="c-${esc(c.key)}">${esc(c.label)}<output id="o-${esc(c.key)}">${rangeText(c,v)}</output></label><input type="range" id="c-${esc(c.key)}" data-ctl="${esc(c.key)}" min="${c.min}" max="${c.max}" step="${step}" value="${v}"></div>`}
+    return `<div><label>${esc(c.label)}</label><div class="row">${["",...c.options].map(o=>`<button class="chip" data-chip="${esc(c.key)}" data-v="${esc(o)}" aria-pressed="${st.ui.ctl[c.key]===o}">${o?esc(o):"こだわらない"}</button>`).join("")}</div></div>`;
+  }).join("")}</div>
+  <div class="count"><b>${ok.length}</b><span>/ ${j.items.length} 件が条件に合っています</span></div>
+  <div class="list">${ok.map(it=>itemCard(it,{keys,pick:true,chosen:it.id===st.ui.pick})).join("")||'<p class="out">条件を少しゆるめてみてください。</p>'}</div>
+  ${ng.length?`<details class="out"><summary>条件から外れた ${ng.length} 件</summary><div class="list" style="margin-top:10px">${ng.map(it=>itemCard(it,{keys})).join("")}</div></details>`:""}</div>`;
+  return h;
+}
+function niceStep(span){const raw=span/20;const p=10**Math.floor(Math.log10(raw||1));for(const m of[1,2,5,10])if(raw<=m*p)return m*p;return 10*p}
+function rangeText(c,v){return c.dir==="max"?(v>=c.max?"こだわらない":`${fmt(Number(v))}${esc(c.unit)}まで`):(v<=c.min?"こだわらない":`${fmt(Number(v))}${esc(c.unit)}以上`)}
+
+/* ---- 絞り込む道具：1問ずつ、候補が減っていく ---- */
+function score(it,j){let s=0,n=0;for(const q of j.questions){const a=st.ui.ans[q.id];if(!a||a==="*")continue;n++;const f=it.fit[q.id];if(!f||!f.length||f.includes(a))s++}return[s,n]}
+function narrow(j){
+  const qs=j.questions,idx=qs.findIndex(q=>!st.ui.ans[q.id]);
+  const ranked=j.items.map(it=>({it,s:score(it,j)})).sort((a,b)=>b.s[0]-a.s[0]);
+  const full=ranked.filter(x=>x.s[0]===x.s[1]).map(x=>x.it);
+  const done=idx<0||full.length<=3;
+  const left=full.length?full:ranked.slice(0,3).map(x=>x.it);
+  let h=`<div class="tool"><div class="dots">${qs.map((q,k)=>`<i class="${st.ui.ans[q.id]?"on":""}"></i>`).join("")}</div>`;
+  if(!done){const q=qs[idx];h+=`<div class="qbox"><h2>${esc(q.label)}</h2><div class="row">${q.options.map(o=>`<button class="chip" data-ans="${esc(q.id)}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<button class="chip" data-ans="${esc(q.id)}" data-v="*">どれでもいい</button></div></div>`}
+  h+=`<div class="count" style="margin-top:20px"><b>${left.length}</b><span>${done?(full.length?"つに絞れました":"つ、近いものを残しました"):"つの候補が残っています"}</span></div>`;
+  h+=`<div class="list">${left.map(it=>itemCard(it,{pick:done,chosen:it.id===st.ui.pick})).join("")}</div>`;
+  if(Object.keys(st.ui.ans).length)h+=`<button class="back" data-act="undo">← ひとつ前の質問に戻る</button>`;
+  return h+`</div>`;
+}
+
+/* ---- 落ち着く道具：検索しない ---- */
+function calm(j){
+  if(st.ui.rest)return `<div class="tool"><p class="note" style="font-size:17px;margin:0">今日はここまでにしましょう。また来たくなったら、いつでもどうぞ。</p></div>`;
+  const ch=j.choices.length?j.choices:[{label:"少し休める方法",q:"短い時間で休まる方法"},{label:"気分を変えたい",q:"気分転換 すぐできること"},{label:"何もしない",q:""}];
+  let h=`<div class="tool calm">`;
+  h+=st.ui.breath?`<div class="breathe"><div class="orb" id="orb"></div><p id="btext" style="margin:0;font-size:18px">吸って</p><button class="link" data-act="breath">やめる</button></div>`:`<button class="soft" data-act="breath">1分だけ、息を整える<small>画面の丸に合わせて呼吸します</small></button>`;
+  h+=ch.map(c=>c.q?`<button class="soft" data-q="${esc(c.q)}">${esc(c.label)}<small>選ぶと探します</small></button>`:"").join("");
+  h+=`<button class="soft" data-act="rest">今日はここまでにする</button></div>`;
+  return h;
+}
+function startBreath(){stopBreath();let k=0;const tick=()=>{const o=$("orb"),t=$("btext");if(!o){stopBreath();return}const inn=k%2===0;o.className="orb "+(inn?"in":"out");t.textContent=inn?"吸って":"ゆっくり吐いて";k++;if(k>=12){stopBreath();st.ui.breath=false;render();return}breathTimer=setTimeout(tick,inn?4000:6000)};breathTimer=setTimeout(tick,50)}
+function stopBreath(){if(breathTimer)clearTimeout(breathTimer);breathTimer=null}
+
+/* ---- 答え一つ・人につなぐ・眺める ---- */
+function answer(j){const src=j.items[0];return `<div class="tool"><p class="big">${esc(j.value)}</p>${j.sub?`<p style="margin:0">${esc(j.sub)}</p>`:""}${src&&href(src.url)?`<p class="out">出典：<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.name)}</a></p>`:""}</div>`}
+function connect(j){return `<div class="tool"><p style="margin:0 0 12px">ひとりで抱えなくて大丈夫です。話を聞いてくれる場所があります。</p><div class="list">${j.items.map(it=>itemCard(it)).join("")}</div></div>`}
+function browse(j){const g={};for(const it of j.items)(g[it.group||"いろいろ"]=g[it.group||"いろいろ"]||[]).push(it);return `<div class="tool">${Object.entries(g).map(([k,v])=>`<div class="grp"><h3>${esc(k)}</h3><div class="grid">${v.map(it=>itemCard(it)).join("")}</div></div>`).join("")}</div>`}
 
 function render(){
   const j=st.cur.data;
-  const sel=Object.values(st.filt).filter(Boolean);
-  const list=j.results.filter(r=>sel.every(t=>r.tags.includes(t)));
   let h=`<div class="lamp">${j.feel?`<span class="feel">${esc(j.feel)}</span>`:""}<p>${esc(j.reply)}</p></div>`;
-  if(j.goal)h+=`<div class="goal" style="margin:-6px 0 18px"><span>目的　<b>${esc(j.goal)}</b></span><button data-act="reset">目的をリセット</button></div>`;
-  if(j.ask)h+=`<div class="ask"><h2>${esc(j.ask.label)}</h2><div class="row">${j.ask.options.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
-  if(j.facets.length){
-    h+=`<div class="filt"><p class="note">絞り込み（AIは使いません）</p>${j.facets.map((f,k)=>`<div class="row"><span class="lb">${esc(f.label)}</span>${f.options.map(o=>`<button class="chip" data-f="${k}" data-v="${esc(o)}" aria-pressed="${st.filt[k]===o}">${esc(o)}</button>`).join("")}</div>`).join("")}</div>`;
-  }
-  if(j.results.length){
-    h+=list.length?`<div class="res ${esc(j.stage)}">${list.map((r,i)=>card(r,i,j.stage)).join("")}</div>`:`<p class="empty">この組み合わせに合う結果はありません。絞り込みを外してみてください。</p>`;
-  }
-  if(j.next.length)h+=`<div class="more"><h2>言い換えて探す</h2><div class="row">${j.next.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+  h+=`<div class="head"><span class="kind">${esc(KIND[j.tool]||"")}</span>${j.goal?`<span>目的　<b>${esc(j.goal)}</b></span><button data-act="reset">目的をリセット</button>`:""}</div>`;
+  h+=({decide,narrow,calm,answer,connect,browse}[j.tool]||browse)(j);
   const used=j.cached?"保存した結果を表示（AIは使っていません）":`AI 1回・ウェブ検索 ${Number(j.searches)||0}回`;
-  h+=`<div class="meta"><span>${used}</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>${backBtn()}`;
+  h+=`<div class="meta"><span>${used}</span><span>この画面での操作にAIは使いません</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>`;
+  if(st.hist.length)h+=`<button class="back" data-act="back">← 前の結果に戻る</button>`;
   $("ans").innerHTML=h;
+  if(st.ui.breath)startBreath();
 }
 
+$("ans").addEventListener("input",e=>{const r=e.target.closest("[data-ctl]");if(!r)return;const c=st.cur.data.controls.find(c=>c.key===r.dataset.ctl);st.ui.ctl[c.key]=Number(r.value);const o=document.getElementById("o-"+c.key);if(o)o.textContent=rangeText(c,Number(r.value))});
+$("ans").addEventListener("change",e=>{if(e.target.closest("[data-ctl]")){const y=scrollY;render();scrollTo(0,y)}});
 $("ans").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.q)search(b.dataset.q);
-  else if(b.dataset.f!=null){const k=b.dataset.f;st.filt[k]=st.filt[k]===b.dataset.v?"":b.dataset.v;render()}
-  else if(b.dataset.act==="back"){st.cur=st.hist.pop();if(st.cur){st.goal=st.cur.data.goal||"";$("q").value=st.cur.q;st.filt={};render()}else $("ans").innerHTML=""}
-  else if(b.dataset.act==="reset"){st.goal="";b.closest(".goal").remove()}
+  const d=b.dataset,y=scrollY;
+  if(d.q){search(d.q);return}
+  if(d.chip!=null){st.ui.ctl[d.chip]=st.ui.ctl[d.chip]===d.v?"":d.v}
+  else if(d.pick){st.ui.pick=st.ui.pick===d.pick?"":d.pick}
+  else if(d.ans){st.ui.ans[d.ans]=d.v}
+  else if(d.act==="undo"){const ks=st.cur.data.questions.map(q=>q.id).filter(k=>st.ui.ans[k]);delete st.ui.ans[ks[ks.length-1]];st.ui.pick=""}
+  else if(d.act==="unpick"){st.ui.pick=""}
+  else if(d.act==="breath"){st.ui.breath=!st.ui.breath;if(!st.ui.breath)stopBreath()}
+  else if(d.act==="rest"){st.ui.rest=true;stopBreath()}
+  else if(d.act==="reset"){st.goal="";st.cur.data={...st.cur.data,goal:""}}
+  else if(d.act==="back"){stopBreath();st.cur=st.hist.pop();if(!st.cur){$("ans").innerHTML="";return}st.goal=st.cur.data.goal||"";$("q").value=st.cur.q;resetUi()}
+  else return;
+  render();scrollTo(0,y);
 });
 }
 </script>
