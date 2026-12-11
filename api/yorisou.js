@@ -60,7 +60,7 @@ const SYSTEM = `あなたは「寄り添うサーチ」です。検索結果の�
 - reply: なぜこの形にしたかを、相手に話しかける調子で（50字以内）。急かさない、押しつけない、説教しない。
 - url は検索結果のものをそのまま。作り話をしない。
 
-答えは最後に、次のJSONだけ（前置き・説明・コードブロック記号なし）:
+短く書くこと: items は多くても6個、note は20字以内、name は店名・施設名だけ（地名は attrs へ）。id は省いてよい。JSONの前に文章を書かない。\n答えは最後に、次のJSONだけ（前置き・説明・コードブロック記号なし）:
 {"tool":"decide|narrow|calm|answer|connect|browse","feel":"…","goal":"…","reply":"…",
  "items":[{"id":"a","name":"…","url":"…","note":"この人に合う理由（30字以内）","attrs":{"…":0},"fit":{"q1":["…"]},"group":"…"}],
  "controls":[{"key":"attrsのキー","label":"…","type":"range|chips","unit":"…","dir":"max|min"}],
@@ -94,8 +94,23 @@ function parseOut(text) {
   const starts = [...t.matchAll(/\{\s*"tool"\s*:/g)].map(m => m.index).reverse();
   if (!starts.length) { const i = t.indexOf('{'); if (i >= 0) starts.push(i); }
   for (const a of starts) {
-    for (let b = t.lastIndexOf('}'); b > a; b = t.lastIndexOf('}', b - 1)) {
+    for (let b = t.lastIndexOf('}'), n = 0; b > a && n < 60; b = t.lastIndexOf('}', b - 1), n++) {
       try { const o = JSON.parse(t.slice(a, b + 1)); if (o && typeof o === 'object') return o; } catch {}
+    }
+  }
+  // 途中で切れていたら、最後に閉じた } までを残して括弧を閉じる（そこまでの候補を使う）
+  for (const a of starts) {
+    for (let b = t.lastIndexOf('}'), n = 0; b > a && n < 200; b = t.lastIndexOf('}', b - 1), n++) {
+      const part = t.slice(a, b + 1);
+      const stack = [];
+      let inStr = false, esc = false;
+      for (const ch of part) {
+        if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true; else if (ch === '{' || ch === '[') stack.push(ch); else if (ch === '}' || ch === ']') stack.pop();
+      }
+      if (inStr) continue;
+      const close = stack.reverse().map(c => (c === '{' ? '}' : ']')).join('');
+      try { const o = JSON.parse(part + close); if (o && typeof o === 'object' && o.tool) { o._cut = true; return o; } } catch {}
     }
   }
   return null;
@@ -238,7 +253,7 @@ module.exports = async (req, res) => {
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 2500,
+        max_tokens: 4000,
         system: SYSTEM,
         tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 1, user_location: { type: 'approximate', country: 'JP', timezone: 'Asia/Tokyo' } }],
         messages,
