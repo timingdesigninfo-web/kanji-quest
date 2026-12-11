@@ -71,6 +71,20 @@ async function db(cmds) {
   } catch { return null; }
 }
 
+// 返答の中から {"mode": … } のJSONを取り出す（コードブロック記号や前後の文があっても読む）
+function parseOut(text) {
+  const t = String(text || '').replace(/```(?:json)?/g, '');
+  const starts = [...t.matchAll(/\{\s*"mode"\s*:/g)].map(m => m.index).reverse();
+  if (!starts.length) { const i = t.indexOf('{'); if (i >= 0) starts.push(i); }
+  for (const a of starts) {
+    // 終わりの } を後ろから試す
+    for (let b = t.lastIndexOf('}'); b > a; b = t.lastIndexOf('}', b - 1)) {
+      try { const o = JSON.parse(t.slice(a, b + 1)); if (o && typeof o === 'object') return o; } catch {}
+    }
+  }
+  return null;
+}
+
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const arr = v => (Array.isArray(v) ? v : []);
 
@@ -105,7 +119,11 @@ function shape(o, found) {
 
 module.exports = async (req, res) => {
   const key = process.env.ANTHROPIC_API_KEY;
-  if (req.method === 'GET') return send(res, 200, { ok: true, key_set: !!key, model: MODEL, per_day: PER_DAY, per_ip: PER_IP, db: !!(DB_URL && DB_TOKEN) });
+  if (req.method === 'GET') {
+    const q = req.query || {};
+    if (q.diag) { const d = await db([['GET', 'yorisou:lastfail'], ['GET', 'yorisou:day:' + jstDay()]]); return send(res, 200, { lastfail: d && d[0] ? JSON.parse(d[0]) : null, today: Number(d && d[1]) || 0 }); }
+    return send(res, 200, { ok: true, key_set: !!key, model: MODEL, per_day: PER_DAY, per_ip: PER_IP, db: !!(DB_URL && DB_TOKEN) });
+  }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
 
   const origin = req.headers.origin;
@@ -147,22 +165,33 @@ module.exports = async (req, res) => {
   ].filter(Boolean).join('\n');
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const call = messages => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 1800,
+        max_tokens: 2500,
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2, user_location: { type: 'approximate', country: 'JP', timezone: 'Asia/Tokyo' } }],
-        messages: [{ role: 'user', content: ctx }],
+        messages,
       }),
     });
-    if (!r.ok) {
-      console.error('anthropic', r.status, (await r.text()).slice(0, 300));
-      return send(res, 502, { error: 'いまは探せませんでした。少しあとでもう一度どうぞ。' });
+    const messages = [{ role: 'user', content: ctx }];
+    const content = [];
+    let data = null;
+    // ウェブ検索の途中で区切られたら（pause_turn）、1回だけ続きを頼む
+    for (let turn = 0; turn < 2; turn++) {
+      const r = await call(messages);
+      if (!r.ok) {
+        console.error('anthropic', r.status, (await r.text()).slice(0, 300));
+        return send(res, 502, { error: 'いまは探せませんでした。少しあとでもう一度どうぞ。' });
+      }
+      data = await r.json();
+      content.push(...(data.content || []));
+      if (data.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: data.content });
     }
-    const data = await r.json();
+    data = { ...data, content };
     // 実際に見つかったページ
     const found = new Map();
     let searches = 0;
@@ -173,11 +202,12 @@ module.exports = async (req, res) => {
       }
     }
     const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    const a = text.lastIndexOf('{"mode"') >= 0 ? text.lastIndexOf('{"mode"') : text.indexOf('{');
-    const b = text.lastIndexOf('}');
-    let o = null;
-    if (a >= 0 && b > a) { try { o = JSON.parse(text.slice(a, b + 1)); } catch {} }
-    if (!o) { console.error('parse_failed', data.stop_reason, text.slice(0, 300)); return send(res, 502, { error: 'うまくまとめられませんでした。言い方を少し変えて、もう一度どうぞ。' }); }
+    const o = parseOut(text);
+    if (!o) {
+      console.error('parse_failed', data.stop_reason, text.slice(-400));
+      await db([['SET', 'yorisou:lastfail', JSON.stringify({ t: Date.now(), stop: data.stop_reason, searches, len: text.length, head: text.slice(0, 300), tail: text.slice(-500) }), 'EX', 604800]]);
+      return send(res, 502, { error: 'うまくまとめられませんでした。言い方を少し変えて、もう一度どうぞ。' });
+    }
     const out = { ...shape(o, found), searches };
     const u = data.usage || {};
     console.log('yorisou', JSON.stringify({ searches, in: u.input_tokens, out: u.output_tokens, cache_read: u.cache_read_input_tokens, cache_write: u.cache_creation_input_tokens }));
