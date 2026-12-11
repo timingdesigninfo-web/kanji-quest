@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寄り添うサーチ</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="気分でも、探したいものでも。うまく言葉にしなくても、いまの状態に合わせて答えの形を変える検索のテスト版です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, quiet and kind: a search box that listens before it answers
+   IDEA a reading lamp on a desk: one warm pool of light where the conversation happens
+   PICTURE the answer itself, whose layout changes with the person's state
+   COLOUR night-indigo ink, white ground, one warm lamp colour for what the AI says
+   TYPE Zen Maru Gothic headings + Zen Kaku Gothic New body
+   LAYOUT one centred column (max 760px); search, state chips, then the answer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12141b);--ink:light-dark(#1b1f33,#e9eaf2);--mute:light-dark(#5d6278,#a0a4b8);--line:light-dark(#e4e5ee,#2a2e3d);--soft:light-dark(#f4f5fa,#1a1d27);--ind:light-dark(#3242a6,#9aa8ff);--lamp:light-dark(#fff1e6,#2d2420);--lamp-ink:light-dark(#8a3d12,#ffc59c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Maru Gothic","Zen Kaku Gothic New",sans-serif;font-weight:700;line-height:1.25;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ind);outline-offset:2px}
+a{color:var(--ind)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.brand{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:17px}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.hero{padding:clamp(20px,6vw,56px) 0 18px}
+.hero h1{font-size:clamp(30px,5.2vw,44px);letter-spacing:-.01em;margin-bottom:22px;text-wrap:balance}
+.box{display:flex;gap:8px;background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:6px 6px 6px 18px;box-shadow:0 10px 30px -18px rgba(27,31,51,.45)}
+.box input{flex:1;border:0;background:transparent;font-size:18px;min-height:52px;outline:none}
+.box button{border:0;border-radius:14px;background:var(--ink);color:var(--bg);padding:0 20px;min-height:52px;font-weight:700;cursor:pointer}
+.box button:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.lb{font-size:13px;color:var(--mute);margin-right:4px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}
+.ex .chip{background:var(--soft);border-color:transparent}
+</style>
+<div class="wrap">
+<header class="top"><span class="brand">寄り添うサーチ</span><span class="tag">テスト版</span></header>
+<section class="hero">
+<h1>いまの気持ちでも、<br>探したいものでも。</h1>
+<form class="box" id="form" role="search">
+<input id="q" maxlength="120" autocomplete="off" placeholder="うまく言えなくても大丈夫です" aria-label="検索">
+<button id="go" type="submit">さがす</button>
+</form>
+<div class="row" id="states" role="group" aria-label="いまの状態"><span class="lb">いまの状態（選ばなくても大丈夫）</span></div>
+<div class="row ex" id="examples"><span class="lb">たとえば</span></div>
+</section>
+</div>
+
+<style>
+.ans{padding:8px 0 40px}
+.lamp{background:var(--lamp);border-radius:22px;padding:18px 20px;margin-bottom:18px}
+.lamp .feel{display:inline-block;font-size:13px;color:var(--lamp-ink);font-weight:700;margin-bottom:4px}
+.lamp p{margin:0;font-size:18px;line-height:1.65;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.goal{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.goal b{color:var(--ink);font-weight:500}
+.goal button{border:0;background:none;color:var(--ind);cursor:pointer;font-size:13px;min-height:32px;padding:0}
+.ask{margin:4px 0 20px}
+.ask h2{font-size:20px;margin-bottom:10px}
+.ask .chip{font-size:15px;min-height:46px;padding:8px 18px}
+.filt{display:grid;gap:8px;margin:0 0 16px}
+.filt .row{margin:0}
+.note{font-size:13px;color:var(--mute);margin:0 0 10px}
+.res{display:grid;gap:12px}
+.res.explore{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){.res.explore{grid-template-columns:minmax(0,1fr)}}
+.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--bg)}
+.card:hover{border-color:var(--ind)}
+.card h3{font-size:17px;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;margin:0 0 4px;color:var(--ind);overflow-wrap:anywhere}
+.card .site{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.card .why{margin:6px 0 0;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:12px;background:var(--soft);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.res.compare .card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:start}
+.res.compare .card .tags{grid-column:2;grid-row:1/span 3;margin:0;flex-direction:column;align-items:flex-end}
+.res.decide .card:first-child{border:2px solid var(--ind);padding:20px}
+.res.decide .card:first-child h3{font-size:21px}
+.pick{font-size:13px;font-weight:700;color:var(--ind);margin-bottom:6px;display:block}
+.more{margin-top:22px}
+.more h2{font-size:16px;margin-bottom:6px}
+.meta{margin-top:22px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
+.back{border:0;background:none;color:var(--ind);cursor:pointer;font-size:14px;min-height:40px;padding:0}
+.wait{display:flex;gap:10px;align-items:center;color:var(--mute);padding:20px 4px}
+.wait i{width:9px;height:9px;border-radius:50%;background:var(--lamp-ink);opacity:.25;animation:p 1.2s infinite}
+.wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
+@keyframes p{50%{opacity:1}}
+.err{background:var(--soft);border-radius:16px;padding:14px 16px}
+.empty{color:var(--mute)}
+</style>
+<main class="wrap ans" id="ans" aria-live="polite"></main>
+
+<style>
+.how{background:var(--soft);padding:clamp(28px,5vw,48px) 0}
+.how h2{font-size:22px;margin-bottom:12px}
+.how ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.how p{color:var(--mute);font-size:14px;margin:14px 0 0}
+</style>
+<section class="how"><div class="wrap">
+<h2>この検索のしくみ</h2>
+<ul>
+<li>入力と「いまの状態」から、AIが目的と段階（眺めたい・比べたい・決めたい）を読み取り、答えの形を変えます。</li>
+<li>あいまいなときは、検索する前に選ぶだけの質問を1つだけ出します。</li>
+<li>AIへの問い合わせは1回の検索につき1回、ウェブ検索は最大2回です。絞り込みと「前の結果に戻る」ではAIを使いません。</li>
+<li>同じ検索は24時間、保存した結果を使い回します。結果は実際に検索で見つかったページだけを表示します。</li>
+</ul>
+<p>テスト版のため、1日に使える回数に上限があります。入力した言葉は、結果の使い回しのために24時間だけ保存されます。</p>
+</div></section>
+
+<script>
+{
+const STATES=["急いでいる","ゆっくり見たい","疲れている","迷っている"];
+const EXAMPLES=["なんだか疲れた","雨の日に子どもと行ける所","集中できる音楽","プレゼントで迷ってる"];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st={state:"",goal:"",cur:null,hist:[],filt:{},busy:false};
+const WD="日月火水木金土";
+
+$("states").insertAdjacentHTML("beforeend",STATES.map(s=>`<button type="button" class="chip" data-s="${esc(s)}" aria-pressed="false">${esc(s)}</button>`).join(""));
+$("examples").insertAdjacentHTML("beforeend",EXAMPLES.map(s=>`<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join(""));
+
+$("states").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;st.state=st.state===b.dataset.s?"":b.dataset.s;for(const c of $("states").querySelectorAll("[data-s]"))c.setAttribute("aria-pressed",c.dataset.s===st.state)});
+$("examples").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)search(b.dataset.q)});
+$("form").addEventListener("submit",e=>{e.preventDefault();search($("q").value)});
+
+async function search(q){
+  q=String(q||"").trim();if(!q||st.busy)return;
+  $("q").value=q;st.busy=true;$("go").disabled=true;
+  const pushed=!!st.cur;if(pushed)st.hist.push(st.cur);
+  $("ans").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>${st.state==="急いでいる"?"すぐ探します":"ゆっくり探しています"}…</span></div>`;
+  const d=new Date();
+  try{
+    const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,state:st.state,goal:st.goal,hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
+    const j=await r.json().catch(()=>({error:"うまく受け取れませんでした。"}));
+    if(!r.ok||j.error){if(pushed)st.hist.pop();showErr(j.error||"いまは探せませんでした。");return}
+    st.cur={q,state:st.state,data:j};st.goal=j.goal||st.goal;st.filt={};
+    render();
+  }catch(e){if(pushed)st.hist.pop();showErr("通信がうまくいきませんでした。少しあとでもう一度どうぞ。")}
+  finally{st.busy=false;$("go").disabled=false}
+}
+
+function showErr(m){if(st.cur){render();$("ans").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:16px">${esc(m)}</div>`)}else $("ans").innerHTML=`<div class="err">${esc(m)}</div>`}
+function backBtn(){return st.hist.length?`<button class="back" data-act="back">← 前の結果に戻る（AIは使いません）</button>`:""}
+
+function card(r,i,stage){
+  const tags=r.tags.length?`<div class="tags">${r.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:"";
+  const safe=/^https:\/\//.test(r.url)?r.url:"#";
+  return `<a class="card" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${stage==="decide"&&i===0?'<span class="pick">まずはこれ</span>':""}<h3>${esc(r.title)}</h3><span class="site">${esc(r.site)}${r.age?" ・ "+esc(r.age):""}</span>${r.why?`<p class="why">${esc(r.why)}</p>`:""}${tags}</a>`;
+}
+
+function render(){
+  const j=st.cur.data;
+  const sel=Object.values(st.filt).filter(Boolean);
+  const list=j.results.filter(r=>sel.every(t=>r.tags.includes(t)));
+  let h=`<div class="lamp">${j.feel?`<span class="feel">${esc(j.feel)}</span>`:""}<p>${esc(j.reply)}</p></div>`;
+  if(j.goal)h+=`<div class="goal" style="margin:-6px 0 18px"><span>目的　<b>${esc(j.goal)}</b></span><button data-act="reset">目的をリセット</button></div>`;
+  if(j.ask)h+=`<div class="ask"><h2>${esc(j.ask.label)}</h2><div class="row">${j.ask.options.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+  if(j.facets.length){
+    h+=`<div class="filt"><p class="note">絞り込み（AIは使いません）</p>${j.facets.map((f,k)=>`<div class="row"><span class="lb">${esc(f.label)}</span>${f.options.map(o=>`<button class="chip" data-f="${k}" data-v="${esc(o)}" aria-pressed="${st.filt[k]===o}">${esc(o)}</button>`).join("")}</div>`).join("")}</div>`;
+  }
+  if(j.results.length){
+    h+=list.length?`<div class="res ${esc(j.stage)}">${list.map((r,i)=>card(r,i,j.stage)).join("")}</div>`:`<p class="empty">この組み合わせに合う結果はありません。絞り込みを外してみてください。</p>`;
+  }
+  if(j.next.length)h+=`<div class="more"><h2>言い換えて探す</h2><div class="row">${j.next.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+  const used=j.cached?"保存した結果を表示（AIは使っていません）":`AI 1回・ウェブ検索 ${Number(j.searches)||0}回`;
+  h+=`<div class="meta"><span>${used}</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>${backBtn()}`;
+  $("ans").innerHTML=h;
+}
+
+$("ans").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.q)search(b.dataset.q);
+  else if(b.dataset.f!=null){const k=b.dataset.f;st.filt[k]=st.filt[k]===b.dataset.v?"":b.dataset.v;render()}
+  else if(b.dataset.act==="back"){st.cur=st.hist.pop();if(st.cur){st.goal=st.cur.data.goal||"";$("q").value=st.cur.q;st.filt={};render()}else $("ans").innerHTML=""}
+  else if(b.dataset.act==="reset"){st.goal="";b.closest(".goal").remove()}
+});
+}
+</script>
+</body>
+</html>

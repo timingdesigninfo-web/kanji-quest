@@ -1,7 +1,8 @@
 {
   "functions": {
     "api/kanji.js": { "maxDuration": 60 },
-    "api/hissan.js": { "maxDuration": 60 }
+    "api/hissan.js": { "maxDuration": 60 },
+    "api/yorisou.js": { "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/r/:id", "destination": "/api/card?r=:id" },
