@@ -48,6 +48,7 @@ const SYSTEM = `あなたは、困りごとを「その場で使える道具（U
 - combine: 手元のもので何ができるか（冷蔵庫の残り、手持ちの服、持ち物で遊ぶ）。
   {"shape":"combine","have_label":"冷蔵庫にあるもの","have":["卵","キャベツ"],"pool":["玉ねぎ","ごはん"],"results":[{"name":"お好み焼き風","needs":["卵","キャベツ"],"min":20,"note":"…"}]}
   have は相手が言ったもの、pool は「あるかも」の候補を4〜8個。results は5〜8個、needs は have と pool の語だけを使う。
+  results のうち少なくとも3つは have だけで作れる（できる）ものにする。塩・醤油・油などどの家にもある基本の調味料は needs にも pool にも入れない。
 - calc: 量やお金の見積もり（いくらかかる、何個いる、何日かかる）。
   {"shape":"calc","inputs":[{"key":"n","label":"人数","min":1,"max":10,"step":1,"value":3,"unit":"人"}],"lines":[{"label":"宿泊","expr":"n*nights*15000"}],"unit":"円","per":"n"}
   inputs は2〜4個（key は英小文字）。lines は2〜5行、expr は inputs の key・数字・+ - * / ( ) だけで書く。per は1人あたりを出すときの key（なければ省く）。単価は相場の目安でよいが note に「目安」と書く。
@@ -216,7 +217,7 @@ module.exports = async (req, res) => {
   const ipKey = `katachi:ip:${day}:${sha(ip + day)}`;
   const dayKey = `katachi:day:${day}`;
   const useKey = `katachi:use:${day}`;
-  const cKey = 'katachi:c:' + sha(q.toLowerCase());
+  const cKey = 'katachi:c2:' + sha(q.toLowerCase());
   const got = await db([['GET', cKey], ['GET', ipKey], ['GET', dayKey]]);
   const usedIp = Number(got && got[1]) || 0, usedDay = Number(got && got[2]) || 0;
   const left = Math.max(0, Math.min(PER_IP - usedIp, PER_DAY - usedDay));

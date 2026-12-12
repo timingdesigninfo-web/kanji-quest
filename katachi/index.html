@@ -206,7 +206,7 @@ function timeline(s){
   const band=s.steps.map((x,k)=>`<div style="flex-grow:${st.u.steps[k]};background:color-mix(in srgb,var(--ac) ${90-k*12}%,#000 ${k*4}%)">${st.u.steps[k]>=12?esc(x.label):""}</div>`).join("")+(st.u.buffer?`<div class="buf" style="flex-grow:${st.u.buffer}">${st.u.buffer>=8?"余裕":""}</div>`:"");
   return `<div class="tool"><div class="big">${hm(start)}</div><div style="margin-top:6px">${esc(s.steps[0].label)}を始める時刻</div>
   <div class="band">${band}</div>
-  <div class="tl">${rows}<div class="row"><time>${hm(arr-st.u.buffer)}</time><span>余裕を残して ${esc(s.arrive.label)}へ</span><span></span></div><div class="row end"><time>${esc(s.arrive.time)}</time><b>${esc(s.arrive.label)}</b><span></span></div></div>
+  <div class="tl">${rows}<div class="row"><time>${hm(arr-st.u.buffer)}</time><span>ここで着く（${st.u.buffer}分の余裕）</span><span></span></div><div class="row end"><time>${esc(s.arrive.time)}</time><b>${esc(s.arrive.label)}</b><span></span></div></div>
   <div class="sl" style="margin-top:16px"><label for="buf">余裕<output id="bufo">${st.u.buffer}分</output></label><input type="range" id="buf" min="0" max="60" step="5" value="${st.u.buffer}"></div></div>`;
 }
 
@@ -216,7 +216,7 @@ function combine(s){
   const ok=rs.filter(x=>!x.miss.length).length;
   return `<div class="tool"><div style="font-size:15px;color:var(--mute)">${esc(s.have_label)}（押して足したり外したり）</div>
   <div class="pool">${[...s.have,...s.pool].map(n=>`<button data-cb="${esc(n)}" aria-pressed="${on.has(n)}">${esc(n)}</button>`).join("")}</div>
-  <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px"><span class="big" style="font-size:48px">${ok}</span><span>品、いま作れます</span></div>
+  <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">${ok?`<span class="big" style="font-size:48px">${ok}</span><span>品、いま作れます</span>`:`<span>あと少しで作れるものから並べました</span>`}</div>
   <div class="res">${rs.map(({r,miss})=>`<div class="r ${miss.length?"no":"ok"}"><b>${esc(r.name)}</b><em>${r.min?r.min+"分":""}</em><small>${miss.length?"あと："+esc(miss.join("・")):esc(r.note||"作れます")}</small></div>`).join("")}</div></div>`;
 }
 
