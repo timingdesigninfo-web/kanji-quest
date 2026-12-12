@@ -66,6 +66,16 @@ body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme
 .wait i{width:9px;height:9px;border-radius:50%;background:var(--ink);opacity:.2;animation:p 1.2s infinite}
 .wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
 @keyframes p{50%{opacity:.9}}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px;font-size:13px;color:var(--mute)}
+.trail button{min-height:34px;padding:2px 12px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:13px}
+.trail button[aria-current=true]{border-color:var(--ink);font-weight:700;color:var(--ink)}
+.next{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.next h3{font-size:17px;margin:0 0 10px}
+.next .ex{margin-top:0}
+.next .ex button{border-color:var(--ink);font-weight:500}
+.box.small{margin-top:12px;border-width:1.5px;border-radius:16px}
+.box.small input{min-height:46px;font-size:16px}
+.box.small button{min-height:46px;border-radius:12px;padding:0 16px}
 .err{border:1.5px solid var(--alert);color:var(--alert);border-radius:16px;padding:14px 16px}
 .pm{display:inline-flex;align-items:center;gap:2px}
 .pm button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
@@ -136,7 +146,8 @@ body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme
 <h2>検索ではなく、その場の道具を</h2>
 <p>言葉から、困りごとの「形」を見立てます。時間の問題なら時間の帯、量の問題なら計算機、取りかかれないなら手順のカード。同じ画面に結果を並べるのではなく、毎回ちがう道具が組み上がります。</p>
 <div class="shapes" id="shapes"></div>
-<p>AIが動くのは最初の1回だけです。ずらす・選ぶ・動かす・めくる・書き直す、はすべて画面の中で動き、AIは使いません。試作のため、1日に使える回数に上限があります。入力した言葉は、同じ言葉の使い回しのために24時間だけ保存されます。</p>
+<p>道具の下の「つづける」で、次の一歩の道具に進めます。前の道具でしたこと（ずらした時間、外した材料、終えたカードなど）を踏まえて、次の形が組み上がります。</p>
+<p>AIが動くのは、相談するときと「つづける」を押したときに1回ずつだけです。ずらす・選ぶ・動かす・めくる・書き直す、はすべて画面の中で動き、AIは使いません。試作のため、1日に使える回数に上限があります。入力した言葉は、同じ言葉の使い回しのために24時間だけ保存されます。</p>
 </div></section>
 
 <script>
@@ -154,7 +165,7 @@ const EX=["明日9時に新宿、何時に家を出ればいい？","冷蔵庫�
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WD="日月火水木金土";
-const st={cur:null,hist:[],busy:false,u:{}};
+const st={cur:null,trail:[],busy:false,u:{}};
 let timers=[];
 const clearTimers=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
 
@@ -163,21 +174,40 @@ $("shapes").innerHTML=Object.values(SH).filter(s=>s.n!=="答え").map(s=>`<div><
 $("ex").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)ask(b.dataset.q)});
 $("form").addEventListener("submit",e=>{e.preventDefault();ask($("q").value)});
 
-async function ask(q){
+async function ask(q,cont){
   q=String(q||"").trim();if(!q||st.busy)return;
-  $("q").value=q;st.busy=true;$("go").disabled=true;clearTimers();
-  if(st.cur)st.hist.push(st.cur);
-  setLook(null);
-  $("stage").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>形を考えています…</span></div>`;
+  if(!cont)$("q").value=q;
+  st.busy=true;$("go").disabled=true;clearTimers();
+  const prev=st.cur,base=cont&&prev?st.trail.slice(0,st.trail.indexOf(prev)+1):[];
+  const thread=base.map(x=>({q:x.q,shape:x.data.shape,title:x.data.title,did:did(x)}));
+  if(!cont)setLook(null);
+  const waitHtml=`<div class="wait"><i></i><i></i><i></i><span>${cont?"つづきを考えています":"形を考えています"}…</span></div>`;
+  if(cont){const n=document.querySelector(".next");if(n)n.innerHTML=waitHtml}else $("stage").innerHTML=waitHtml;
   const d=new Date();
   try{
-    const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
+    const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,thread,hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
     const j=await r.json().catch(()=>({error:"うまく受け取れませんでした。"}));
-    if(!r.ok||j.error){st.cur=st.hist.pop()||null;$("stage").innerHTML=`<div class="err">${esc(j.error||"いまは形にできませんでした。")}</div>`;if(st.cur){render();$("stage").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:14px">${esc(j.error||"")}</div>`)}return}
-    st.cur={q,data:j};init();render();
+    if(!r.ok||j.error){fail(prev,j.error||"いまは形にできませんでした。");return}
+    const step={q,data:j,u:{}};
+    st.trail=[...base,step];st.cur=step;init();render();
     $("stage").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(e){st.cur=st.hist.pop()||null;$("stage").innerHTML=`<div class="err">通信がうまくいきませんでした。少しあとでもう一度どうぞ。</div>`}
+  }catch(e){fail(prev,"通信がうまくいきませんでした。少しあとでもう一度どうぞ。")}
   finally{st.busy=false;$("go").disabled=false}
+}
+function fail(prev,m){st.cur=prev;if(prev){st.u=prev.u;render();$("stage").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:14px">${esc(m)}</div>`)}else $("stage").innerHTML=`<div class="err">${esc(m)}</div>`}
+
+/* 道具の上でしたこと（次の相談でAIに渡す） */
+function did(x){
+  const j=x.data,u=x.u||{},sp=j.spec;
+  try{switch(j.shape){
+    case"timeline":{const sum=u.steps.reduce((a,b)=>a+b,0);return `始める時刻 ${hm(toMin(sp.arrive.time)-sum-u.buffer)}、余裕${u.buffer}分、`+sp.steps.map((y,k)=>y.label+u.steps[k]+"分").join("・")}
+    case"combine":return `手元にあるとした物：${[...u.on].join("・")}`;
+    case"calc":return sp.inputs.map(i=>i.label+" "+u.v[i.key]+i.unit).join("、")+`、合計 ${yen(sp.lines.reduce((a,l)=>a+evalExpr(l.expr,u.v),0))}${sp.unit}`;
+    case"steps":return `${sp.cards.length}枚中${u.done.size}枚できた${u.later.length?"、あとで"+u.later.length+"枚":""}`;
+    case"draft":return `温度「${sp.tones[u.t]}」を選んだ。本文：${(u.texts[u.t]||"").slice(0,80)}`;
+    case"calm":return "静かな画面でしばらく過ごした";
+    default:return "";
+  }}catch(e){return ""}
 }
 
 function setLook(j){
@@ -188,12 +218,12 @@ function setLook(j){
 /* 形ごとの手元の状態（AIは呼ばない） */
 function init(){
   const j=st.cur.data,s=j.spec;
-  if(j.shape==="timeline")st.u={steps:s.steps.map(x=>x.min),buffer:s.buffer};
-  else if(j.shape==="combine")st.u={on:new Set(s.have)};
-  else if(j.shape==="calc")st.u={v:Object.fromEntries(s.inputs.map(i=>[i.key,i.value]))};
-  else if(j.shape==="steps")st.u={i:0,done:new Set(),later:[],left:s.minutes*60,run:false};
-  else if(j.shape==="draft")st.u={t:Math.min(1,s.texts.length-1),texts:[...s.texts]};
-  else st.u={};
+  st.cur.u=st.u={};
+  if(j.shape==="timeline")Object.assign(st.u,{steps:s.steps.map(x=>x.min),buffer:s.buffer});
+  else if(j.shape==="combine")Object.assign(st.u,{on:new Set(s.have)});
+  else if(j.shape==="calc")Object.assign(st.u,{v:Object.fromEntries(s.inputs.map(i=>[i.key,i.value]))});
+  else if(j.shape==="steps")Object.assign(st.u,{i:0,done:new Set(),later:[],left:s.minutes*60,run:false});
+  else if(j.shape==="draft")Object.assign(st.u,{t:Math.min(1,s.texts.length-1),texts:[...s.texts]});
 }
 
 const hm=m=>{m=((m%1440)+1440)%1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`};
@@ -274,11 +304,12 @@ function render(){
   clearTimers();
   const j=st.cur.data,s=j.spec,k=SH[j.shape]||SH.answer;
   setLook(j);
-  let h=`<div class="why"><span class="kind">${k.n}</span><span>${esc(j.why)}</span></div><h2>${esc(j.title||st.cur.q)}</h2>`;
+  let h=st.trail.length>1?`<nav class="trail" aria-label="これまで">${st.trail.map((x,k)=>`<button data-go="${k}" aria-current="${x===st.cur}">${esc((SH[x.data.shape]||SH.answer).n)}</button>`).join("<span>→</span>")}</nav>`:"";
+  h+=`<div class="why"><span class="kind">${k.n}</span><span>${esc(j.why)}</span></div><h2>${esc(j.title||st.cur.q)}</h2>`;
   h+=({timeline,combine,calc,steps,draft,calm,answer}[j.shape]||answer)(s);
   if(j.note)h+=`<p class="note">${esc(j.note)}</p>`;
   h+=`<div class="meta"><span>${j.cached?"保存した形を表示（AIは使っていません）":`AI 1回${j.searches?"・検索 "+j.searches+"回":""}`}</span><span>この画面の操作にAIは使いません</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>`;
-  if(st.hist.length)h+=`<button class="link" data-act="back">← ひとつ前の形に戻る</button>`;
+  h+=`<section class="next"><h3>つづける</h3>${(j.next||[]).length?`<div class="ex">${j.next.map(n=>`<button type="button" data-next="${esc(n.q)}">${esc(n.label)}</button>`).join("")}</div>`:""}<form class="box small" id="more"><input id="mq" maxlength="140" autocomplete="off" placeholder="ほかに気になることがあれば" aria-label="続けて相談する"><button>つづける</button></form></section>`;
   $("stage").innerHTML=h;
   if(j.shape==="calm")calmRun(s);
   if(j.shape==="steps")timers.push(setInterval(tick,1000));
@@ -287,7 +318,8 @@ function render(){
 $("stage").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const d=b.dataset,u=st.u,s=st.cur&&st.cur.data.spec;
-  if(d.act==="back"){st.cur=st.hist.pop();if(st.cur){init();render();$("q").value=st.cur.q}return}
+  if(d.go!=null){clearTimers();st.cur=st.trail[Number(d.go)];st.u=st.cur.u;render();return}
+  if(d.next){ask(d.next,true);return}
   if(d.tl!=null){u.steps[d.tl]=Math.max(0,u.steps[d.tl]+Number(d.d));render();return}
   if(d.cb!=null){u.on.has(d.cb)?u.on.delete(d.cb):u.on.add(d.cb);render();return}
   if(d.st==="run"){u.run=!u.run;render();return}
@@ -295,6 +327,7 @@ $("stage").addEventListener("click",e=>{
   if(d.st==="again"){u.i=u.later.shift();u.later=u.later.filter(x=>x!==u.i);render();return}
   if(d.dr==="copy"){const t=$("paper").value;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("copied").textContent="写しました"}).catch(()=>{$("paper").select();$("copied").textContent="選んだので、コピーしてください"});return}
 });
+$("stage").addEventListener("submit",e=>{if(e.target.id!=="more")return;e.preventDefault();ask($("mq").value,true)});
 $("stage").addEventListener("input",e=>{
   const t=e.target,u=st.u,j=st.cur&&st.cur.data;if(!j)return;
   if(t.id==="buf"){u.buffer=Number(t.value);render();$("buf").focus()}

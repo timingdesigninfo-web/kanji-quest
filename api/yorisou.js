@@ -63,6 +63,10 @@ const SYSTEM = `あなたは、困りごとを「その場で使える道具（U
   lines はゆっくり1行ずつ見せる短い言葉を3〜5個（各20字以内）。助言や説教をしない。
 - answer: どれにも当てはまらない、短い答えで済むもの。{"shape":"answer","value":"…","sub":"…"}
 
+続きのやり取り:
+- 「これまでの流れ」が渡されたら、それは同じ人との続きです。前の道具で何をしたか（操作した結果）を踏まえ、一歩先に進める道具を返す。同じ形をくり返すのは、中身を直すときだけ。
+- next: この道具のあとに自然に続く次の一歩を2〜3個。{"label":"ボタンの文字（12字以内）","q":"それを選んだときの相談の言葉"}。たいていは別の形になる一歩（例: 時間の帯 → 前の晩の準備の手順カード、計算機 → 予算を抑える組み合わせ、静かな場所 → 頭の中を書き出す下書き）。
+
 共通:
 - title: 画面の見出し（20字以内、相手の言葉に寄せる）
 - why: なぜこの形にしたか（30字以内、話しかける調子）
@@ -179,7 +183,8 @@ function shape(o) {
     if (sh !== 'answer') sh = 'answer';
     spec = { value: clip(o.value || base.title || 'うまく形にできませんでした', 60), sub: clip(o.sub || base.why, 120) };
   }
-  return { shape: sh, ...base, spec };
+  const next = arr(o.next).slice(0, 3).map(n => ({ label: clip(obj(n).label, 16), q: clip(obj(n).q, 60) })).filter(n => n.label && n.q);
+  return { shape: sh, ...base, spec, next };
 }
 
 module.exports = async (req, res) => {
@@ -217,7 +222,7 @@ module.exports = async (req, res) => {
   const ipKey = `yorisou:k:ip:${day}:${sha(ip + day)}`;
   const dayKey = `yorisou:k:day:${day}`;
   const useKey = `yorisou:k:use:${day}`;
-  const cKey = 'yorisou:k:c2:' + sha(q.toLowerCase());
+  const cKey = 'yorisou:k:c3:' + sha(q.toLowerCase() + '|' + JSON.stringify(arr(body.thread).slice(-4)));
   const got = await db([['GET', cKey], ['GET', ipKey], ['GET', dayKey]]);
   const usedIp = Number(got && got[1]) || 0, usedDay = Number(got && got[2]) || 0;
   const left = Math.max(0, Math.min(PER_IP - usedIp, PER_DAY - usedDay));
@@ -228,7 +233,12 @@ module.exports = async (req, res) => {
   if (got && left <= 0) return send(res, 429, { error: 'きょう使える回数は おしまいです。また明日どうぞ。', left: 0 });
   await db([['INCR', ipKey], ['EXPIRE', ipKey, 172800], ['INCR', dayKey], ['EXPIRE', dayKey, 172800]]);
 
-  const ctx = `困りごと: ${q}\nいま: ${wd ? wd + '曜 ' : ''}${hour}時ごろ（日本） / 端末: ${touch ? 'スマホ' : 'PC'}`;
+  const thread = arr(body.thread).slice(-4).map(t => ({ q: clip(obj(t).q, 80), shape: SHAPES.includes(obj(t).shape) ? obj(t).shape : '', title: clip(obj(t).title, 30), did: clip(obj(t).did, 160) })).filter(t => t.q);
+  const ctx = [
+    thread.length ? 'これまでの流れ（古い順）:\n' + thread.map((t, k) => `${k + 1}. 相談「${t.q}」→ ${t.shape}「${t.title}」${t.did ? ' / した操作: ' + t.did : ''}`).join('\n') : '',
+    `${thread.length ? '続けての' : ''}困りごと: ${q}`,
+    `いま: ${wd ? wd + '曜 ' : ''}${hour}時ごろ（日本） / 端末: ${touch ? 'スマホ' : 'PC'}`,
+  ].filter(Boolean).join('\n');
   const usage = { calls: 0, in: 0, out: 0, searches: 0 };
   try {
     const call = messages => fetch('https://api.anthropic.com/v1/messages', {
