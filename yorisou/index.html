@@ -124,6 +124,16 @@ body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme
 /* draft */
 .tones{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:2px}
 .paper{width:100%;min-height:190px;margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);font-size:17px;line-height:1.9;resize:vertical}
+/* camera */
+.camrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.camrow small{color:var(--mute);font-size:13px;flex:1 1 200px}
+.cam{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));width:190px;background:var(--bg);border:1.5px solid var(--ink);border-radius:16px;padding:8px;z-index:20;font-size:12px;box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
+.cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;transform:scaleX(-1);background:#000}
+.cam p{margin:6px 2px;color:var(--mute);line-height:1.4}
+.cam ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.cam li{display:flex;justify-content:space-between;gap:6px;padding:3px 6px;border-radius:6px;transition:background .2s,color .2s}
+.cam li.hit{background:var(--ink);color:var(--bg)}
+.cam .rec{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--alert);margin-right:4px}
 /* calm */
 .calm{display:grid;place-items:center;gap:22px;padding:30px 0;text-align:center;background:none;border:0}
 .orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#9a9a9a 60%,#3a3a3a);transform:scale(.6);transition:transform 4s ease-in-out;box-shadow:0 0 80px -20px #ffffff}
@@ -147,9 +157,14 @@ body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme
 <p>言葉から、困りごとの「形」を見立てます。時間の問題なら時間の帯、量の問題なら計算機、取りかかれないなら手順のカード。同じ画面に結果を並べるのではなく、毎回ちがう道具が組み上がります。</p>
 <div class="shapes" id="shapes"></div>
 <p>道具の下の「つづける」で、次の一歩の道具に進めます。前の道具でしたこと（ずらした時間、外した材料、終えたカードなど）を踏まえて、次の形が組み上がります。</p>
-<p>AIが動くのは、相談するときと「つづける」を押したときに1回ずつだけです。ずらす・選ぶ・動かす・めくる・書き直す、はすべて画面の中で動き、AIは使いません。試作のため、1日に使える回数に上限があります。入力した言葉は、同じ言葉の使い回しのために24時間だけ保存されます。</p>
+<p>AIが動くのは、相談するときと「つづける」を押したときに1回ずつだけです。ずらす・選ぶ・動かす・めくる・書き直す、はすべて画面の中で動き、AIは使いません。手順カードでは、カメラで手の合図（親指・手のひら・ピース）を読み取って操作することもできます。映像はその端末の中だけで処理し、保存も送信もしません。試作のため、1日に使える回数に上限があります。入力した言葉は、同じ言葉の使い回しのために24時間だけ保存されます。</p>
 </div></section>
 
+<aside class="cam" id="cam" hidden aria-live="polite">
+<video id="camv" playsinline muted></video>
+<p id="camst"><span class="rec"></span>準備しています…</p>
+<ul><li data-g="done">親指を立てる<b>できた</b></li><li data-g="later">手のひらを見せる<b>あとで</b></li><li data-g="run">ピース<b>タイマー</b></li></ul>
+</aside>
 <script>
 {
 const SH={
@@ -276,7 +291,16 @@ function steps(s){
   return `<div class="tool"><div class="timer"><span class="big ${u.left?"":"warn"}" id="clock">${mm}:${String(ss).padStart(2,"0")}</span><button class="btn ${u.run?"ghost":""}" data-st="run">${u.run?"とめる":"はじめる"}</button><span style="color:var(--mute);font-size:14px">${s.minutes}分だけ</span></div>
   <div class="dots">${s.cards.map((c,k)=>`<i class="${u.done.has(k)?"on":""}"></i>`).join("")}</div>
   <div class="card"><small>${u.done.size+1} / ${n}</small><p>${esc(cur.text)}</p>${cur.hint?`<small>${esc(cur.hint)}</small>`:""}</div>
-  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-st="done">できた</button><button class="btn ghost" data-st="later">あとで</button></div></div>`;
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-st="done">できた</button><button class="btn ghost" data-st="later">あとで</button></div>
+  <div class="camrow"><button class="btn ghost" data-st="cam">${cam.on||cam.loading?"カメラをやめる":"手の合図で操作する"}</button><small>カメラの映像はこの端末の中だけで使い、保存も送信もしません。</small></div></div>`;
+}
+function stepAct(k){
+  const u=st.u,s=st.cur&&st.cur.data.spec;if(!s||st.cur.data.shape!=="steps")return;
+  if(k==="run"){u.run=!u.run;cam.autoPaused=false}
+  else if(k==="done"||k==="later"){if(!s.cards[u.i])return;if(k==="done")u.done.add(u.i);else u.later.push(u.i);let n=u.i+1;while(n<s.cards.length&&(u.done.has(n)||u.later.includes(n)))n++;u.i=n}
+  else if(k==="again"){if(!u.later.length)return;u.i=u.later.shift();u.later=u.later.filter(x=>x!==u.i)}
+  else return;
+  render();
 }
 function tick(){const u=st.u;if(!u.run)return;u.left=Math.max(0,u.left-1);const c=$("clock");if(c)c.textContent=`${Math.floor(u.left/60)}:${String(u.left%60).padStart(2,"0")}`;if(!u.left){u.run=false;render()}}
 
@@ -313,6 +337,7 @@ function render(){
   $("stage").innerHTML=h;
   if(j.shape==="calm")calmRun(s);
   if(j.shape==="steps")timers.push(setInterval(tick,1000));
+  else if(cam.on||cam.loading)camStop();
 }
 
 $("stage").addEventListener("click",e=>{
@@ -322,9 +347,8 @@ $("stage").addEventListener("click",e=>{
   if(d.next){ask(d.next,true);return}
   if(d.tl!=null){u.steps[d.tl]=Math.max(0,u.steps[d.tl]+Number(d.d));render();return}
   if(d.cb!=null){u.on.has(d.cb)?u.on.delete(d.cb):u.on.add(d.cb);render();return}
-  if(d.st==="run"){u.run=!u.run;render();return}
-  if(d.st==="done"||d.st==="later"){if(d.st==="done")u.done.add(u.i);else u.later.push(u.i);let n=u.i+1;while(n<s.cards.length&&(u.done.has(n)||u.later.includes(n)))n++;u.i=n;render();return}
-  if(d.st==="again"){u.i=u.later.shift();u.later=u.later.filter(x=>x!==u.i);render();return}
+  if(d.st==="cam"){cam.on||cam.loading?camStop():camStart();return}
+  if(d.st){stepAct(d.st);return}
   if(d.dr==="copy"){const t=$("paper").value;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("copied").textContent="写しました"}).catch(()=>{$("paper").select();$("copied").textContent="選んだので、コピーしてください"});return}
 });
 $("stage").addEventListener("submit",e=>{if(e.target.id!=="more")return;e.preventDefault();ask($("mq").value,true)});
@@ -335,6 +359,69 @@ $("stage").addEventListener("input",e=>{
   else if(t.id==="tone"){u.texts[u.t]=$("paper").value;u.t=Number(t.value);render();$("tone").focus()}
   else if(t.id==="paper"){u.texts[u.t]=t.value}
 });
+
+/* ---- カメラ：手の合図と、顔があるかどうか。映像は端末の中だけで処理し、どこにも送らない ---- */
+const MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3";
+const GEST="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
+const FACE="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+const GMAP={Thumb_Up:"done",Open_Palm:"later",Victory:"run"};
+const cam={on:false,loading:false,stream:null,rec:null,face:null,raf:0,last:"",cnt:0,cool:0,lastSeen:0,lastFace:0,lastT:0,autoPaused:false};
+const camSt=t=>{$("camst").innerHTML=`<span class="rec"></span>${esc(t)}`};
+async function make(vision,fs,Cls,path,opt){
+  try{return await Cls.createFromOptions(fs,{baseOptions:{modelAssetPath:path,delegate:"GPU"},runningMode:"VIDEO",...opt})}
+  catch(e){return await Cls.createFromOptions(fs,{baseOptions:{modelAssetPath:path,delegate:"CPU"},runningMode:"VIDEO",...opt})}
+}
+async function camStart(){
+  if(cam.on||cam.loading)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showCamErr("この端末・ブラウザではカメラを使えません。");return}
+  cam.loading=true;$("cam").hidden=false;camSt("カメラの許可を待っています…");render();
+  try{
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240}},audio:false});
+    const v=$("camv");v.srcObject=cam.stream;await v.play();
+    if(!cam.rec){
+      camSt("手の見分け方を読み込んでいます…");
+      const vision=await import(MP+"/vision_bundle.mjs");
+      const fs=await vision.FilesetResolver.forVisionTasks(MP+"/wasm");
+      cam.rec=await make(vision,fs,vision.GestureRecognizer,GEST,{numHands:1});
+      cam.face=await make(vision,fs,vision.FaceDetector,FACE,{});
+    }
+    if(!cam.loading){camStop();return}
+    cam.on=true;cam.loading=false;cam.lastSeen=performance.now();camSt("手を画面に向けてください");
+    render();loop();
+  }catch(e){
+    const denied=e&&(e.name==="NotAllowedError"||e.name==="SecurityError");
+    camStop();showCamErr(denied?"カメラが許可されませんでした。ボタンでの操作はそのまま使えます。":"カメラを準備できませんでした。ボタンでの操作はそのまま使えます。");
+  }
+}
+function showCamErr(m){const r=document.querySelector(".camrow small");if(r)r.textContent=m}
+function camStop(){
+  cam.on=false;cam.loading=false;cancelAnimationFrame(cam.raf);
+  if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}
+  const v=$("camv");if(v)v.srcObject=null;
+  $("cam").hidden=true;cam.autoPaused=false;
+  if(st.cur&&st.cur.data.shape==="steps"){const b=document.querySelector('[data-st="cam"]');if(b)b.textContent="手の合図で操作する"}
+}
+function hit(k){for(const li of document.querySelectorAll("#cam li"))li.classList.toggle("hit",li.dataset.g===k);setTimeout(()=>{for(const li of document.querySelectorAll("#cam li"))li.classList.remove("hit")},700)}
+function loop(){
+  if(!cam.on)return;
+  cam.raf=requestAnimationFrame(loop);
+  const now=performance.now(),v=$("camv");
+  if(now-cam.lastT<70||v.readyState<2)return;
+  cam.lastT=now;
+  let name="None";
+  try{const r=cam.rec.recognizeForVideo(v,now);const g=r.gestures&&r.gestures[0]&&r.gestures[0][0];if(g&&g.score>0.65)name=g.categoryName}catch(e){}
+  if(name===cam.last)cam.cnt++;else{cam.last=name;cam.cnt=1}
+  if(GMAP[name]&&cam.cnt>=5&&now>cam.cool){cam.cool=now+1600;cam.cnt=0;const k=GMAP[name];hit(k);stepAct(k)}
+  // 顔：0.5秒ごと。4秒いなければタイマーを止め、戻ったら再開する
+  if(now-cam.lastFace>500){
+    cam.lastFace=now;
+    let seen=false;try{seen=cam.face.detectForVideo(v,now).detections.length>0}catch(e){seen=true}
+    const u=st.u;
+    if(seen){cam.lastSeen=now;if(cam.autoPaused&&u&&!u.run){cam.autoPaused=false;u.run=true;camSt("おかえりなさい。タイマーを再開しました");render()}}
+    else if(now-cam.lastSeen>4000&&u&&u.run){u.run=false;cam.autoPaused=true;camSt("離れたので、タイマーを止めました");render()}
+  }
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&cam.on)camStop()});
 }
 </script>
 </body>
