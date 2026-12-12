@@ -11,12 +11,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday and quiet: a workbench that hands you the right tool
-   IDEA a pegboard of tools: each need takes down a different one, each with its own colour
+   IDEA a pegboard of tools: each need takes down a different one
    PICTURE the tool itself, large, working at once
-   COLOUR white ground, ink; each shape owns one colour; calm turns the whole page to night
+   COLOUR monochrome: white and ink only; one red for warnings; calm turns the page to night
    TYPE Zen Maru Gothic for numbers and titles + Zen Kaku Gothic New
    LAYOUT one column up to 820px: the question, then the tool filling the width */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121418);--ink:light-dark(#1b1f33,#e9eaf2);--mute:light-dark(#5d6278,#a0a4b8);--line:light-dark(#e3e5ee,#2a2e3d);--soft:light-dark(#f4f5fa,#1b1e28);--ac:#2f5bd3}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666666,#a3a3a3);--line:light-dark(#dddddd,#333333);--alert:light-dark(#d4351c,#ff6b57);--ac:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;transition:background .8s,color .8s}
@@ -25,7 +25,7 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .wrap{max-width:820px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
 body.slow{font-size:18px}
-body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c30;color-scheme:dark}
+body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -41,7 +41,8 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 .box button{border:0;border-radius:14px;background:var(--ink);color:var(--bg);padding:0 20px;min-height:52px;font-weight:700;cursor:pointer}
 .box button:disabled{opacity:.4}
 .ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.ex button{min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:var(--soft);cursor:pointer;font-size:14px}
+.ex button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+.ex button:hover{border-color:var(--ink)}
 </style>
 <div class="wrap">
 <header class="top"><span class="brand">かたちになる</span><span class="tag">試作</span></header>
@@ -55,9 +56,9 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 <style>
 .stage{padding-top:18px;padding-bottom:40px}
 .why{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px;color:var(--mute);font-size:14px}
-.why .kind{font-weight:700;color:#fff;background:var(--ac);border-radius:999px;padding:2px 12px;font-size:13px}
+.why .kind{font-weight:700;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:1px 12px;font-size:13px}
 .stage h2{font-size:clamp(24px,4vw,32px);margin:0 0 18px}
-.tool{border-radius:24px;background:color-mix(in srgb,var(--ac) 7%,var(--bg));padding:clamp(18px,4vw,32px);border:1px solid color-mix(in srgb,var(--ac) 25%,var(--line))}
+.tool{border-radius:20px;background:var(--bg);padding:clamp(18px,4vw,32px);border:1.5px solid var(--ink)}
 .note{font-size:14px;color:var(--mute);margin:14px 0 0}
 .meta{margin-top:18px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
 .link{border:0;background:none;color:var(--ac);cursor:pointer;font-size:14px;min-height:40px;padding:0}
@@ -65,7 +66,7 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 .wait i{width:9px;height:9px;border-radius:50%;background:var(--ink);opacity:.2;animation:p 1.2s infinite}
 .wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
 @keyframes p{50%{opacity:.9}}
-.err{background:var(--soft);border-radius:16px;padding:14px 16px}
+.err{border:1.5px solid var(--alert);color:var(--alert);border-radius:16px;padding:14px 16px}
 .pm{display:inline-flex;align-items:center;gap:2px}
 .pm button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
 .big{font-size:clamp(40px,9vw,72px);color:var(--ac);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1;white-space:nowrap}
@@ -75,21 +76,23 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 .sl input{width:100%;accent-color:var(--ac);height:36px}
 /* timeline */
 .band{display:flex;height:56px;border-radius:14px;overflow:hidden;margin:20px 0 6px;background:var(--bg)}
-.band div{display:grid;place-items:center;font-size:13px;color:#fff;overflow:hidden;white-space:nowrap;transition:flex-grow .3s;border-right:2px solid var(--bg)}
-.band .buf{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ac) 25%,var(--bg)) 0 6px,var(--bg) 6px 12px);color:var(--ac)}
+.band div{display:grid;place-items:center;font-size:13px;color:var(--bg);overflow:hidden;white-space:nowrap;transition:flex-grow .3s;border-right:2px solid var(--bg)}
+.band .buf{background:repeating-linear-gradient(45deg,var(--line) 0 2px,var(--bg) 2px 8px);color:var(--ink)}
+.band .buf.zero{display:none}
+.warn{color:var(--alert);font-weight:700}
 .tl{display:grid;gap:4px;margin-top:16px}
 .tl .row{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .tl time{font-weight:700;font-size:18px;white-space:nowrap}
-.tl .end time{color:var(--ac)}
+.tl .end b,.tl .end time{font-weight:700}
 /* combine */
 .pool{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
-.pool button{min-height:44px;padding:6px 16px;border-radius:12px;border:1.5px dashed var(--line);background:var(--bg);cursor:pointer}
-.pool button[aria-pressed=true]{border:1.5px solid var(--ac);background:var(--ac);color:#fff}
+.pool button{min-height:44px;padding:6px 16px;border-radius:12px;border:1.5px dashed var(--mute);background:var(--bg);cursor:pointer}
+.pool button[aria-pressed=true]{border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)}
 .res{display:grid;gap:8px}
 .res .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);transition:opacity .3s}
-.res .r.ok{border:2px solid var(--ac)}
+.res .r.ok{border:2px solid var(--ink)}
 .res .r.no{opacity:.55}
-.res b{font-size:17px}.res small{color:var(--mute);grid-column:1}.res em{font-style:normal;color:var(--ac);font-size:14px;white-space:nowrap;grid-row:1;grid-column:2}
+.res b{font-size:17px}.res small{color:var(--mute);grid-column:1}.res em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;grid-row:1;grid-column:2}
 /* calc */
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:620px){.calc{grid-template-columns:minmax(0,1fr)}}
@@ -100,9 +103,9 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 /* steps */
 .timer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
 .timer .big{font-variant-numeric:tabular-nums}
-.btn{min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
-.btn.ghost{background:var(--bg);color:var(--ac);border:1.5px solid var(--ac)}
-.card{background:var(--bg);border-radius:20px;padding:28px 22px;box-shadow:0 14px 30px -20px rgba(20,20,60,.5);min-height:150px;display:grid;align-content:center;gap:8px}
+.btn{min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1.5px solid var(--ink)}
+.card{background:var(--bg);border-radius:16px;padding:28px 22px;border:1px solid var(--line);min-height:150px;display:grid;align-content:center;gap:8px}
 .card p{margin:0;font-size:clamp(21px,4vw,26px);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.45}
 .card small{color:var(--mute)}
 .dots{display:flex;gap:6px;margin:14px 0}
@@ -113,7 +116,7 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 .paper{width:100%;min-height:190px;margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);font-size:17px;line-height:1.9;resize:vertical}
 /* calm */
 .calm{display:grid;place-items:center;gap:22px;padding:30px 0;text-align:center;background:none;border:0}
-.orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c9d3ff,#5767b8 60%,#26305e);transform:scale(.6);transition:transform 4s ease-in-out;box-shadow:0 0 80px -10px #5767b8}
+.orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#9a9a9a 60%,#3a3a3a);transform:scale(.6);transition:transform 4s ease-in-out;box-shadow:0 0 80px -20px #ffffff}
 .orb.in{transform:scale(1)}.orb.out{transform:scale(.6);transition-duration:6s}
 .calm p{margin:0;font-size:clamp(20px,4vw,26px);font-family:"Zen Maru Gothic",sans-serif;min-height:2.4em;transition:opacity 1.2s}
 /* answer */
@@ -122,11 +125,11 @@ body.night{--bg:#0e1220;--ink:#e6e8f5;--mute:#9aa0bd;--line:#252b42;--soft:#171c
 <main class="wrap stage" id="stage" aria-live="polite"></main>
 
 <style>
-.how{background:var(--soft);padding:clamp(28px,5vw,48px) 0}
+.how{border-top:1px solid var(--line);padding:clamp(28px,5vw,48px) 0}
 .how h2{font-size:21px;margin-bottom:10px}
 .how p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
-.shapes div{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14px;border-left:5px solid var(--c)}
+.shapes div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .shapes b{display:block;font-size:15px}
 </style>
 <section class="how"><div class="wrap">
@@ -156,7 +159,7 @@ let timers=[];
 const clearTimers=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
 
 $("ex").innerHTML=EX.map(s=>`<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
-$("shapes").innerHTML=Object.values(SH).filter(s=>s.n!=="答え").map(s=>`<div style="--c:${s.c}"><b>${s.n}</b>${s.d}</div>`).join("");
+$("shapes").innerHTML=Object.values(SH).filter(s=>s.n!=="答え").map(s=>`<div><b>${s.n}</b>${s.d}</div>`).join("");
 $("ex").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)ask(b.dataset.q)});
 $("form").addEventListener("submit",e=>{e.preventDefault();ask($("q").value)});
 
@@ -180,8 +183,6 @@ async function ask(q){
 function setLook(j){
   document.body.classList.toggle("slow",!!j&&j.pace==="slow");
   document.body.classList.toggle("night",!!j&&j.shape==="calm");
-  document.documentElement.style.setProperty("--ac",j?(SH[j.shape]||SH.answer).c:"#2f5bd3");
-  if(j&&j.shape==="draft")document.documentElement.style.setProperty("--ac","light-dark(#1b1f33,#e9eaf2)");
 }
 
 /* 形ごとの手元の状態（AIは呼ばない） */
@@ -203,10 +204,10 @@ function timeline(s){
   const arr=toMin(s.arrive.time),sum=st.u.steps.reduce((a,b)=>a+b,0),start=arr-sum-st.u.buffer;
   let t=start;
   const rows=s.steps.map((x,k)=>{const r=`<div class="row"><time>${hm(t)}</time><span>${esc(x.label)}　<small style="color:var(--mute)">${st.u.steps[k]}分</small></span><span class="pm"><button data-tl="${k}" data-d="-5" aria-label="${esc(x.label)}を5分へらす">−</button><button data-tl="${k}" data-d="5" aria-label="${esc(x.label)}を5分ふやす">＋</button></span></div>`;t+=st.u.steps[k];return r}).join("");
-  const band=s.steps.map((x,k)=>`<div style="flex-grow:${st.u.steps[k]};background:color-mix(in srgb,var(--ac) ${90-k*12}%,#000 ${k*4}%)">${st.u.steps[k]>=12?esc(x.label):""}</div>`).join("")+(st.u.buffer?`<div class="buf" style="flex-grow:${st.u.buffer}">${st.u.buffer>=8?"余裕":""}</div>`:"");
+  const band=s.steps.map((x,k)=>`<div style="flex-grow:${st.u.steps[k]};background:color-mix(in srgb,var(--ink) ${100-k*18}%,var(--bg))">${st.u.steps[k]>=12?esc(x.label):""}</div>`).join("")+`<div class="buf ${st.u.buffer?"":"zero"}" style="flex-grow:${st.u.buffer}">${st.u.buffer>=8?"余裕":""}</div>`;
   return `<div class="tool"><div class="big">${hm(start)}</div><div style="margin-top:6px">${esc(s.steps[0].label)}を始める時刻</div>
   <div class="band">${band}</div>
-  <div class="tl">${rows}<div class="row"><time>${hm(arr-st.u.buffer)}</time><span>ここで着く（${st.u.buffer}分の余裕）</span><span></span></div><div class="row end"><time>${esc(s.arrive.time)}</time><b>${esc(s.arrive.label)}</b><span></span></div></div>
+  <div class="tl">${rows}<div class="row"><time>${hm(arr-st.u.buffer)}</time><span class="${st.u.buffer?"":"warn"}">${st.u.buffer?`ここで着く（${st.u.buffer}分の余裕）`:"余裕なし。遅れると間に合いません"}</span><span></span></div><div class="row end"><time>${esc(s.arrive.time)}</time><b>${esc(s.arrive.label)}</b><span></span></div></div>
   <div class="sl" style="margin-top:16px"><label for="buf">余裕<output id="bufo">${st.u.buffer}分</output></label><input type="range" id="buf" min="0" max="60" step="5" value="${st.u.buffer}"></div></div>`;
 }
 
@@ -242,7 +243,7 @@ function steps(s){
   const u=st.u,n=s.cards.length,cur=s.cards[u.i];
   const mm=Math.floor(u.left/60),ss=u.left%60;
   if(!cur)return `<div class="tool"><div class="card"><p>おわりました。</p><small>${u.done.size}枚 できました${u.later.length?`。あとで、が ${u.later.length}枚 あります`:""}</small></div>${u.later.length?`<div style="margin-top:14px"><button class="btn ghost" data-st="again">あとでのカードをもう一度</button></div>`:""}</div>`;
-  return `<div class="tool"><div class="timer"><span class="big" id="clock">${mm}:${String(ss).padStart(2,"0")}</span><button class="btn ${u.run?"ghost":""}" data-st="run">${u.run?"とめる":"はじめる"}</button><span style="color:var(--mute);font-size:14px">${s.minutes}分だけ</span></div>
+  return `<div class="tool"><div class="timer"><span class="big ${u.left?"":"warn"}" id="clock">${mm}:${String(ss).padStart(2,"0")}</span><button class="btn ${u.run?"ghost":""}" data-st="run">${u.run?"とめる":"はじめる"}</button><span style="color:var(--mute);font-size:14px">${s.minutes}分だけ</span></div>
   <div class="dots">${s.cards.map((c,k)=>`<i class="${u.done.has(k)?"on":""}"></i>`).join("")}</div>
   <div class="card"><small>${u.done.size+1} / ${n}</small><p>${esc(cur.text)}</p>${cur.hint?`<small>${esc(cur.hint)}</small>`:""}</div>
   <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-st="done">できた</button><button class="btn ghost" data-st="later">あとで</button></div></div>`;
