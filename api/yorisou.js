@@ -1,31 +1,32 @@
-// 寄り添うサーチ（テスト版）：検索API（Vercel Functions → Claude API + ウェブ検索）
+// 寄り添うサーチ（テスト版）：困りごとの「形」を見立てて、その場で専用のUIを組み立てる
 //
-// 考え方: 返すのは「リンクの一覧」ではなく「目的を片づけるための道具」。
-//   AIは 1回だけ呼び、(1) どの道具を使うか (2) 検索結果をその道具の材料（構造化データ）に作り替える、だけを行う。
-//   スライダー・質問への回答・絞り込み・決定などの操作は すべて画面側で処理し、AIは呼ばない。
+// 検索ではない。AIは 1回だけ呼ばれ、
+//   (1) 困りごとの形（shape）を見立てる
+//   (2) その形のUIに必要な中身（spec）を埋める
+// だけを行う。UIの操作（ずらす・選ぶ・動かす・めくる・書き直す）は すべて画面側で処理し、AIは呼ばない。
+// 事実が必要なとき（運賃・相場など）だけ、ウェブ検索を最大1回使う。
 //
-// 道具（tool）:
-//   decide  … 決める道具。候補の数値・属性を揃え、条件（スライダー・選択）で残していく
-//   narrow  … 絞り込んでいく道具。1問ずつ選ぶたびに候補が減る
-//   calm    … 落ち着く道具。検索しない。選ぶだけの静かな画面
-//   answer  … 答え一つ。大きく1つだけ示す
-//   connect … 人につなぐ道具。相談窓口など
-//   browse  … 眺める道具。グループに分けて広く見せる
+// 形（shape）:
+//   timeline … 時間の問題。到着から逆算する時間の帯
+//   combine  … 手元のもので何ができるか。選ぶと、できるものが入れ替わる
+//   calc     … 量・お金の問題。つまみで動く計算機
+//   steps    … 順番・取りかかれない問題。タイマーと1枚ずつめくるカード
+//   draft    … 書く問題。下書きと、温度のつまみ
+//   calm     … 気持ちの問題。暗く、遅く、何も選ばせない
+//   answer   … どれにも当てはまらない短い答え
 //
-// POST /api/yorisou  {q, state, goal, hour, wd, touch}
+// POST /api/yorisou {q, hour, wd, touch}
 // GET  /api/yorisou          動作確認
 // GET  /api/yorisou?diag=1   今日の回数・トークン・検索回数、最後の失敗
 //
 // 環境変数：ANTHROPIC_API_KEY（必須。かんじクエストと共通）
 //           YORISOU_MODEL（任意。省略時 claude-haiku-5-5）
-//           YORISOU_PER_DAY（任意。サイト全体で1日にAIを使える回数。省略時 60）
-//           YORISOU_PER_IP（任意。1人（IP）あたり1日の回数。省略時 12）
-// データベース（Upstash Redis）がつながっていれば、回数制限・結果の使い回し（24時間）・消費量の記録に使う。
+//           YORISOU_PER_DAY（任意。省略時 60） / YORISOU_PER_IP（任意。省略時 15）
 
 const crypto = require('crypto');
 
 const PER_DAY = Number(process.env.YORISOU_PER_DAY || 60);
-const PER_IP = Number(process.env.YORISOU_PER_IP || 12);
+const PER_IP = Number(process.env.YORISOU_PER_IP || 15);
 const MODEL = process.env.YORISOU_MODEL || 'claude-haiku-5-5';
 function envEnding(suffix) {
   const k = Object.keys(process.env).find(k => k.endsWith(suffix) && process.env[k]);
@@ -35,39 +36,42 @@ const DB_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
 const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envEnding('KV_REST_API_TOKEN') || envEnding('REDIS_REST_TOKEN');
 const jstDay = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 24);
-const TOOLS = ['decide', 'narrow', 'calm', 'answer', 'connect', 'browse'];
-const CARE_URL = 'https://www.mhlw.go.jp/mamorouyokokoro/';
+const SHAPES = ['timeline', 'combine', 'calc', 'steps', 'draft', 'calm', 'answer'];
 
-const SYSTEM = `あなたは「寄り添うサーチ」です。検索結果の一覧ではなく、相手の目的を片づけるための「道具」を返します。
-入力は検索語とは限りません。気分、状況、ぼんやりした願いのこともあります。相手に言葉にさせる負担をかけないこと。
+const SYSTEM = `あなたは、困りごとを「その場で使える道具（UI）」に変える係です。チャットで答えるのではありません。
+相手の言葉から、困りごとの「形」を見立て、その形のUIに入れる中身を作ります。画面の操作はすべて画面側が処理するので、あとから質問しなくても使えるように、中身を最初から揃えてください。
 
-あなたの仕事は1回だけです:
-(1) 相手の状態と目的を読み、下の道具から1つ選ぶ
-(2) 必要なら web_search を1回だけ使い、見つけた情報を、その道具の材料（構造化データ）に作り替える
-画面の操作（スライダー、質問への回答、絞り込み、決定）は、画面側があなたの材料だけで処理します。だから材料は、あとで追加の質問をしなくても使えるように揃えてください。
-
-道具:
-- decide（決める）: 候補から1つ選びたいとき（行く場所、店、サービスなど）。検索で見つけた実在の候補を3〜8個。各候補の attrs に比べられる値を入れる（数値は数字だけ。例 "移動(分)":30, "料金(円)":1200, "対象":"幼児〜小学生"）。分からない値は入れない（推測で埋めない）。controls で、操作できる条件を1〜3個作る。
-- narrow（絞り込む）: 何を選ぶか自体が決まっていないとき（プレゼント、趣味、献立など）。questions を2〜4問（各2〜4択、選ぶだけで答えられるもの）。items は候補のアイデア5〜8個（一般的な種類でよい。url は検索で見つけた場合だけ）。各候補の fit に、どの答えに合うかを書く（合う答えの配列。どの答えでも合うなら書かない）。
-- calm（落ち着く）: 疲れた、しんどい、何もしたくない、など気持ちを受け止めるのが先のとき。検索しない。choices に選ぶだけの次の一歩を3〜4個（label と、それを選んだときに探す言葉 q）。
-- answer（答え一つ）: 事実を1つ知りたいとき。value に答えを短く、sub に補足。検索した場合は items の先頭に出典を1つ。
-- connect（人につなぐ）: 自分を傷つけたい、消えたい、死にたい、など危機のサインがあるとき。必ず検索して公的な相談窓口（厚生労働省「まもろうよ こころ」など）を items に入れる。責めない、急かさない。
-- browse（眺める）: ただ眺めたい、アイデアがほしいとき。items を5〜8個、group で2〜3つに分ける。
+形を選ぶ:
+- timeline: 時間の問題（何時に出る、間に合う、段取りの時刻）。到着など決まった時刻から逆算する。
+  {"shape":"timeline","arrive":{"label":"新宿に着く","time":"09:00"},"steps":[{"label":"支度","min":30},{"label":"駅まで歩く","min":10},{"label":"電車","min":30}],"buffer":10}
+  steps は実際の順番で2〜6個。分からない所要時間はふつうの目安で入れ、note に「目安」と書く。
+- combine: 手元のもので何ができるか（冷蔵庫の残り、手持ちの服、持ち物で遊ぶ）。
+  {"shape":"combine","have_label":"冷蔵庫にあるもの","have":["卵","キャベツ"],"pool":["玉ねぎ","ごはん"],"results":[{"name":"お好み焼き風","needs":["卵","キャベツ"],"min":20,"note":"…"}]}
+  have は相手が言ったもの、pool は「あるかも」の候補を4〜8個。results は5〜8個、needs は have と pool の語だけを使う。
+  results のうち少なくとも3つは have だけで作れる（できる）ものにする。塩・醤油・油などどの家にもある基本の調味料は needs にも pool にも入れない。
+- calc: 量やお金の見積もり（いくらかかる、何個いる、何日かかる）。
+  {"shape":"calc","inputs":[{"key":"n","label":"人数","min":1,"max":10,"step":1,"value":3,"unit":"人"}],"lines":[{"label":"宿泊","expr":"n*nights*15000"}],"unit":"円","per":"n"}
+  inputs は2〜4個（key は英小文字）。lines は2〜5行、expr は inputs の key・数字・+ - * / ( ) だけで書く。per は1人あたりを出すときの key（なければ省く）。単価は相場の目安でよいが note に「目安」と書く。
+- steps: 取りかかれない、順番が分からない（片付け、準備、手続き）。
+  {"shape":"steps","minutes":15,"cards":[{"text":"床にある物を1か所に集める","hint":"仕分けはあとで"}]}
+  cards は4〜8枚、1枚で1つの小さな動作。最初の1枚は30秒でできるくらい軽く。
+- draft: 文章が書けない（お祝い、お礼、お詫び、断り）。
+  {"shape":"draft","tones":["かしこまった","ふつう","くだけた"],"texts":["…","…","…"]}
+  同じ内容を3つの温度で書く。それぞれ2〜4文。宛名が分からなければ「○○さん」。
+- calm: 気持ちの問題（眠れない、しんどい、不安、イライラ）。
+  {"shape":"calm","lines":["…","…","…"]}
+  lines はゆっくり1行ずつ見せる短い言葉を3〜5個（各20字以内）。助言や説教をしない。
+- answer: どれにも当てはまらない、短い答えで済むもの。{"shape":"answer","value":"…","sub":"…"}
 
 共通:
-- feel: 相手の状態を短く（10字以内）。「いまの状態」が渡されたら最優先。
-- goal: 目的（25字以内）。前の目的があり、入力がその続きなら引き継ぐ。
-- reply: なぜこの形にしたかを、相手に話しかける調子で（50字以内）。急かさない、押しつけない、説教しない。
-- url は検索結果のものをそのまま。作り話をしない。
+- title: 画面の見出し（20字以内、相手の言葉に寄せる）
+- why: なぜこの形にしたか（30字以内、話しかける調子）
+- pace: 相手の様子から "slow"（疲れ・不安・夜遅い）/ "quick"（急ぎ）/ "normal"
+- note: 補足（30字以内、任意）
+- 自分を傷つけたい、消えたい、死にたいなどの言葉があれば shape は calm にし、lines の最後を「話を聞いてくれる場所があります」にする。
+- 事実（運賃、所要時間、相場など）が必要で、目安では足りないときだけ web_search を1回使ってよい。たいていは使わない。
 
-短く書くこと: items は多くても6個、note は20字以内、name は店名・施設名だけ（地名は attrs へ）。id は省いてよい。JSONの前に文章を書かない。\n答えは最後に、次のJSONだけ（前置き・説明・コードブロック記号なし）:
-{"tool":"decide|narrow|calm|answer|connect|browse","feel":"…","goal":"…","reply":"…",
- "items":[{"id":"a","name":"…","url":"…","note":"この人に合う理由（30字以内）","attrs":{"…":0},"fit":{"q1":["…"]},"group":"…"}],
- "controls":[{"key":"attrsのキー","label":"…","type":"range|chips","unit":"…","dir":"max|min"}],
- "questions":[{"id":"q1","label":"…","options":["…"]}],
- "choices":[{"label":"…","q":"…"}],
- "value":"…","sub":"…"}
-使わない項目は省いてよい。range は数値の attrs に、chips は文字の attrs に使う。dir は max（この値まで）か min（この値以上）。`;
+JSONの前に文章を書かない。答えは次のJSONだけ（コードブロック記号なし）。`;
 
 function send(res, code, body) {
   res.statusCode = code;
@@ -89,16 +93,16 @@ async function db(cmds) {
   } catch { return null; }
 }
 
+// 返答から {"shape": … } を取り出す。途中で切れていたら、閉じられる所まで救う
 function parseOut(text) {
   const t = String(text || '').replace(/```(?:json)?/g, '');
-  const starts = [...t.matchAll(/\{\s*"tool"\s*:/g)].map(m => m.index).reverse();
+  const starts = [...t.matchAll(/\{\s*"shape"\s*:/g)].map(m => m.index).reverse();
   if (!starts.length) { const i = t.indexOf('{'); if (i >= 0) starts.push(i); }
   for (const a of starts) {
     for (let b = t.lastIndexOf('}'), n = 0; b > a && n < 60; b = t.lastIndexOf('}', b - 1), n++) {
       try { const o = JSON.parse(t.slice(a, b + 1)); if (o && typeof o === 'object') return o; } catch {}
     }
   }
-  // 途中で切れていたら、最後に閉じた } までを残して括弧を閉じる（そこまでの候補を使う）
   for (const a of starts) {
     for (let b = t.lastIndexOf('}'), n = 0; b > a && n < 200; b = t.lastIndexOf('}', b - 1), n++) {
       const part = t.slice(a, b + 1);
@@ -110,7 +114,7 @@ function parseOut(text) {
       }
       if (inStr) continue;
       const close = stack.reverse().map(c => (c === '{' ? '}' : ']')).join('');
-      try { const o = JSON.parse(part + close); if (o && typeof o === 'object' && o.tool) { o._cut = true; return o; } } catch {}
+      try { const o = JSON.parse(part + close); if (o && typeof o === 'object' && o.shape) return o; } catch {}
     }
   }
   return null;
@@ -119,74 +123,63 @@ function parseOut(text) {
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const arr = v => (Array.isArray(v) ? v : []);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const num = v => (typeof v === 'number' && isFinite(v) ? v : (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.replace(/,/g, '')) ? Number(v.replace(/,/g, '')) : null));
-const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+const fnum = (v, d) => { const n = Number(v); return isFinite(n) ? n : d; };
 
-// AIの答えを検査し、道具ごとに決まった形だけを通す
-function shape(o, found) {
-  let tool = TOOLS.includes(o.tool) ? o.tool : 'browse';
-  const qs = arr(o.questions).slice(0, 4).map((q, k) => ({ id: clip(obj(q).id || 'q' + (k + 1), 8), label: clip(obj(q).label, 40), options: arr(obj(q).options).slice(0, 4).map(x => clip(x, 20)).filter(Boolean) })).filter(q => q.label && q.options.length >= 2);
-  const qIds = new Set(qs.map(q => q.id));
-  const seen = new Set();
-  let items = arr(o.items).slice(0, 8).map((it, k) => {
-    it = obj(it);
-    const url = found.has(it.url) && !seen.has(it.url) ? it.url : '';
-    if (url) seen.add(url);
-    const attrs = {};
-    for (const [key, v] of Object.entries(obj(it.attrs)).slice(0, 5)) {
-      const n = num(v);
-      const kk = clip(key, 16);
-      if (!kk) continue;
-      if (n != null) attrs[kk] = n; else if (typeof v === 'string' && v.trim()) attrs[kk] = clip(v, 20);
-    }
-    const fit = {};
-    for (const [qid, v] of Object.entries(obj(it.fit))) if (qIds.has(qid)) fit[qid] = arr(v).map(x => clip(x, 20)).filter(Boolean);
-    return { id: clip(it.id || 'i' + k, 8) + '-' + k, name: clip(it.name || (url && found.get(url).title), 60), url, site: host(url), age: url ? clip(found.get(url).age, 30) : '', note: clip(it.note, 50), attrs, fit, group: clip(it.group, 16) };
-  }).filter(it => it.name);
-  // 決める・眺める・人につなぐ道具の候補は、検索で実際に見つかったものだけ（絞り込むの「アイデア」はURLなしでよい）
-  if (['decide', 'browse', 'connect'].includes(tool)) items = items.filter(it => it.url);
+// 計算式は、許された文字だけ・定義された変数だけを通す
+function safeExpr(e, keys) {
+  const s = String(e || '').replace(/\s+/g, '');
+  if (!s || s.length > 120 || !/^[a-z0-9_.+\-*/()]+$/.test(s)) return '';
+  const names = s.match(/[a-z_][a-z0-9_]*/g) || [];
+  if (names.some(n => !keys.has(n))) return '';
+  let depth = 0;
+  for (const ch of s) { if (ch === '(') depth++; if (ch === ')' && --depth < 0) return ''; }
+  return depth === 0 ? s : '';
+}
 
-  // 条件（controls）は、実際の値から範囲や選択肢を作る
-  const controls = arr(o.controls).slice(0, 3).map(c => {
-    c = obj(c);
-    const key = clip(c.key, 16);
-    const vals = items.map(it => it.attrs[key]).filter(v => v != null);
-    if (vals.length < 2) return null;
-    const nums = vals.filter(v => typeof v === 'number');
-    if (nums.length >= 2 && c.type !== 'chips') {
-      const min = Math.min(...nums), max = Math.max(...nums);
-      if (min === max) return null;
-      return { key, type: 'range', label: clip(c.label || key, 20), unit: clip(c.unit, 6), dir: c.dir === 'min' ? 'min' : 'max', min, max };
-    }
-    const opts = [...new Set(vals.filter(v => typeof v === 'string'))].slice(0, 5);
-    return opts.length >= 2 ? { key, type: 'chips', label: clip(c.label || key, 20), options: opts } : null;
-  }).filter(Boolean);
-
-  const choices = arr(o.choices).slice(0, 4).map(c => ({ label: clip(obj(c).label, 24), q: clip(obj(c).q, 40) })).filter(c => c.label && c.q);
-  const value = clip(o.value, 40), sub = clip(o.sub, 100);
-
-  // 道具として成り立たなければ、近い形に落とす
-  if (tool === 'decide' && (!items.length || !controls.length)) tool = items.length ? 'browse' : 'calm';
-  if (tool === 'narrow' && (!qs.length || items.length < 2)) tool = items.length ? 'browse' : 'calm';
-  if (tool === 'answer' && !value) tool = items.length ? 'browse' : 'calm';
-  if (tool === 'connect') {
-    items = items.filter(it => it.url);
-    if (!items.length) items = [{ id: 'care-0', name: 'まもろうよ こころ（厚生労働省）', url: CARE_URL, site: host(CARE_URL), age: '', note: '電話やSNSで話を聞いてくれる窓口が探せます', attrs: {}, fit: {}, group: '' }];
+function shape(o) {
+  let sh = SHAPES.includes(o.shape) ? o.shape : 'answer';
+  const base = { title: clip(o.title, 24), why: clip(o.why, 40), note: clip(o.note, 40), pace: ['slow', 'quick'].includes(o.pace) ? o.pace : 'normal' };
+  let spec = null;
+  if (sh === 'timeline') {
+    const a = obj(o.arrive);
+    const time = /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(a.time || '')) ? a.time : '';
+    const steps = arr(o.steps).slice(0, 6).map(s => ({ label: clip(obj(s).label, 16), min: int(obj(s).min, 1, 600, 10) })).filter(s => s.label);
+    if (time && steps.length) spec = { arrive: { label: clip(a.label, 16) || '到着', time }, steps, buffer: int(o.buffer, 0, 60, 10) };
+  } else if (sh === 'combine') {
+    const have = [...new Set(arr(o.have).map(x => clip(x, 12)).filter(Boolean))].slice(0, 10);
+    const pool = [...new Set(arr(o.pool).map(x => clip(x, 12)).filter(x => x && !have.includes(x)))].slice(0, 10);
+    const all = new Set([...have, ...pool]);
+    const results = arr(o.results).slice(0, 8).map(r => ({ name: clip(obj(r).name, 24), needs: [...new Set(arr(obj(r).needs).map(x => clip(x, 12)).filter(x => all.has(x)))], min: int(obj(r).min, 0, 600, 0), note: clip(obj(r).note, 30) })).filter(r => r.name && r.needs.length);
+    if (have.length + pool.length >= 2 && results.length >= 2) spec = { have_label: clip(o.have_label, 16) || '手元にあるもの', have, pool, results };
+  } else if (sh === 'calc') {
+    const inputs = arr(o.inputs).slice(0, 4).map(i => {
+      i = obj(i);
+      const key = /^[a-z][a-z0-9_]{0,11}$/.test(String(i.key || '')) ? i.key : '';
+      const min = fnum(i.min, 0), max = fnum(i.max, 10);
+      if (!key || max <= min) return null;
+      const step = Math.max(fnum(i.step, 1), (max - min) / 200);
+      return { key, label: clip(i.label, 12) || key, min, max, step, value: Math.max(min, Math.min(max, fnum(i.value, min))), unit: clip(i.unit, 6) };
+    }).filter(Boolean);
+    const keys = new Set(inputs.map(i => i.key));
+    const lines = arr(o.lines).slice(0, 5).map(l => ({ label: clip(obj(l).label, 16), expr: safeExpr(obj(l).expr, keys) })).filter(l => l.label && l.expr);
+    if (inputs.length && lines.length) spec = { inputs, lines, unit: clip(o.unit, 6), per: keys.has(o.per) ? o.per : '' };
+  } else if (sh === 'steps') {
+    const cards = arr(o.cards).slice(0, 8).map(c => ({ text: clip(obj(c).text, 40), hint: clip(obj(c).hint, 30) })).filter(c => c.text);
+    if (cards.length >= 2) spec = { minutes: int(o.minutes, 1, 60, 15), cards };
+  } else if (sh === 'draft') {
+    const tones = arr(o.tones).slice(0, 3).map(x => clip(x, 10));
+    const texts = arr(o.texts).slice(0, 3).map(x => String(x == null ? '' : x).trim().slice(0, 400));
+    if (texts.filter(Boolean).length >= 2) spec = { tones: texts.map((_, k) => tones[k] || ['かしこまった', 'ふつう', 'くだけた'][k]), texts };
+  } else if (sh === 'calm') {
+    const lines = arr(o.lines).slice(0, 5).map(x => clip(x, 24)).filter(Boolean);
+    spec = { lines: lines.length ? lines : ['いまは、何もしなくて大丈夫です。', '息を、ゆっくり吐いてみましょう。'] };
   }
-  if (tool === 'browse' && !items.length) tool = 'calm';
-
-  return {
-    tool,
-    feel: clip(o.feel, 14),
-    goal: clip(o.goal, 30),
-    reply: clip(o.reply, 80),
-    items,
-    controls: tool === 'decide' ? controls : [],
-    questions: tool === 'narrow' ? qs : [],
-    choices: tool === 'calm' ? choices : [],
-    value: tool === 'answer' ? value : '',
-    sub: tool === 'answer' ? sub : '',
-  };
+  if (!spec) {
+    if (sh !== 'answer') sh = 'answer';
+    spec = { value: clip(o.value || base.title || 'うまく形にできませんでした', 60), sub: clip(o.sub || base.why, 120) };
+  }
+  return { shape: sh, ...base, spec };
 }
 
 module.exports = async (req, res) => {
@@ -194,7 +187,7 @@ module.exports = async (req, res) => {
   if (req.method === 'GET') {
     const q = req.query || {};
     if (q.diag) {
-      const d = await db([['GET', 'yorisou:lastfail'], ['HGETALL', 'yorisou:use:' + jstDay()]]);
+      const d = await db([['GET', 'yorisou:k:lastfail'], ['HGETALL', 'yorisou:k:use:' + jstDay()]]);
       const use = {};
       const h = arr(d && d[1]);
       for (let i = 0; i < h.length; i += 2) use[h[i]] = Number(h[i + 1]);
@@ -213,21 +206,18 @@ module.exports = async (req, res) => {
 
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-  const q = clip(body && body.q, 120);
+  const q = clip(body && body.q, 140);
   if (!q) return send(res, 400, { error: 'empty' });
-  const state = clip(body.state, 12);
-  const goal = clip(body.goal, 30);
   const hour = Math.max(0, Math.min(23, Number(body.hour) || 0));
   const wd = clip(body.wd, 2);
   const touch = !!body.touch;
 
   const day = jstDay();
   const ip = clip(String(req.headers['x-forwarded-for'] || '').split(',')[0], 64) || 'x';
-  const ipKey = `yorisou:ip:${day}:${sha(ip + day)}`;
-  const dayKey = `yorisou:day:${day}`;
-  const useKey = `yorisou:use:${day}`;
-  // 使い回しのキーは「言葉＋状態」だけ（前の目的や時刻では分けない）
-  const cKey = 'yorisou:t:' + sha(q.toLowerCase() + '|' + state);
+  const ipKey = `yorisou:k:ip:${day}:${sha(ip + day)}`;
+  const dayKey = `yorisou:k:day:${day}`;
+  const useKey = `yorisou:k:use:${day}`;
+  const cKey = 'yorisou:k:c2:' + sha(q.toLowerCase());
   const got = await db([['GET', cKey], ['GET', ipKey], ['GET', dayKey]]);
   const usedIp = Number(got && got[1]) || 0, usedDay = Number(got && got[2]) || 0;
   const left = Math.max(0, Math.min(PER_IP - usedIp, PER_DAY - usedDay));
@@ -236,16 +226,9 @@ module.exports = async (req, res) => {
     try { return send(res, 200, { ...JSON.parse(got[0]), cached: true, left }); } catch {}
   }
   if (got && left <= 0) return send(res, 429, { error: 'きょう使える回数は おしまいです。また明日どうぞ。', left: 0 });
-  // 失敗しても1回と数える（料金はかかるため）
   await db([['INCR', ipKey], ['EXPIRE', ipKey, 172800], ['INCR', dayKey], ['EXPIRE', dayKey, 172800]]);
 
-  const ctx = [
-    `入力: ${q}`,
-    state ? `いまの状態（本人が選んだ）: ${state}` : 'いまの状態: 指定なし',
-    goal ? `前の目的: ${goal}` : '',
-    `いま: ${wd ? wd + '曜 ' : ''}${hour}時ごろ（日本） / 端末: ${touch ? 'スマホ' : 'PC'}`,
-  ].filter(Boolean).join('\n');
-
+  const ctx = `困りごと: ${q}\nいま: ${wd ? wd + '曜 ' : ''}${hour}時ごろ（日本） / 端末: ${touch ? 'スマホ' : 'PC'}`;
   const usage = { calls: 0, in: 0, out: 0, searches: 0 };
   try {
     const call = messages => fetch('https://api.anthropic.com/v1/messages', {
@@ -253,7 +236,7 @@ module.exports = async (req, res) => {
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 4000,
+        max_tokens: 2500,
         system: SYSTEM,
         tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 1, user_location: { type: 'approximate', country: 'JP', timezone: 'Asia/Tokyo' } }],
         messages,
@@ -268,7 +251,7 @@ module.exports = async (req, res) => {
       if (!r.ok) {
         console.error('anthropic', r.status, (await r.text()).slice(0, 300));
         await logUse(useKey, usage, 'fail');
-        return send(res, 502, { error: 'いまは探せませんでした。少しあとでもう一度どうぞ。', left: Math.max(0, left - 1) });
+        return send(res, 502, { error: 'いまは形にできませんでした。少しあとでもう一度どうぞ。', left: Math.max(0, left - 1) });
       }
       data = await r.json();
       const u = data.usage || {};
@@ -278,30 +261,24 @@ module.exports = async (req, res) => {
       if (data.stop_reason !== 'pause_turn') break;
       messages.push({ role: 'assistant', content: data.content });
     }
-    const found = new Map();
-    for (const c of content) {
-      if (c.type === 'server_tool_use') usage.searches++;
-      if (c.type === 'web_search_tool_result' && Array.isArray(c.content)) {
-        for (const w of c.content) if (w && w.url) found.set(w.url, { title: w.title || '', age: w.page_age || '' });
-      }
-    }
+    for (const c of content) if (c.type === 'server_tool_use') usage.searches++;
     const text = content.filter(c => c.type === 'text').map(c => c.text).join('');
     const o = parseOut(text);
     if (!o) {
       console.error('parse_failed', data.stop_reason, text.slice(-400));
       await logUse(useKey, usage, 'fail');
-      await db([['SET', 'yorisou:lastfail', JSON.stringify({ t: Date.now(), stop: data.stop_reason, usage, head: text.slice(0, 300), tail: text.slice(-500) }), 'EX', 604800]]);
-      return send(res, 502, { error: 'うまくまとめられませんでした。言い方を少し変えて、もう一度どうぞ。', left: Math.max(0, left - 1) });
+      await db([['SET', 'yorisou:k:lastfail', JSON.stringify({ t: Date.now(), q, stop: data.stop_reason, usage, head: text.slice(0, 300), tail: text.slice(-400) }), 'EX', 604800]]);
+      return send(res, 502, { error: 'うまく形にできませんでした。言い方を少し変えて、もう一度どうぞ。', left: Math.max(0, left - 1) });
     }
-    const out = { ...shape(o, found), searches: usage.searches, tokens: usage.in + usage.out };
-    console.log('yorisou', JSON.stringify({ tool: out.tool, ...usage }));
+    const out = { ...shape(o), searches: usage.searches };
+    console.log('yorisou', JSON.stringify({ shape: out.shape, ...usage }));
     await logUse(useKey, usage, 'ok');
     await db([['SET', cKey, JSON.stringify(out), 'EX', 86400]]);
     return send(res, 200, { ...out, cached: false, left: Math.max(0, left - 1) });
   } catch (e) {
     console.error(e);
     await logUse(useKey, usage, 'fail');
-    return send(res, 502, { error: 'いまは探せませんでした。少しあとでもう一度どうぞ。', left: Math.max(0, left - 1) });
+    return send(res, 502, { error: 'いまは形にできませんでした。少しあとでもう一度どうぞ。', left: Math.max(0, left - 1) });
   }
 };
 

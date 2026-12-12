@@ -5,26 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>寄り添うサーチ</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="気分でも、探したいものでも。うまく言葉にしなくても、いまの状態に合わせて答えの形を変える検索のテスト版です。">
+<meta name="description" content="困りごとを、その場で使える道具に。言葉から困りごとの形を見立てて、時間の帯・計算機・手順カード・下書きなど、毎回ちがうUIを組み立てる試作です。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, quiet and kind: a search box that listens before it answers
-   IDEA a reading lamp on a desk: one warm pool of light where the conversation happens
-   PICTURE the answer itself, whose layout changes with the person's state
-   COLOUR night-indigo ink, white ground, one warm lamp colour for what the AI says
-   TYPE Zen Maru Gothic headings + Zen Kaku Gothic New body
-   LAYOUT one centred column (max 760px); search, state chips, then the answer */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12141b);--ink:light-dark(#1b1f33,#e9eaf2);--mute:light-dark(#5d6278,#a0a4b8);--line:light-dark(#e4e5ee,#2a2e3d);--soft:light-dark(#f4f5fa,#1a1d27);--ind:light-dark(#3242a6,#9aa8ff);--lamp:light-dark(#fff1e6,#2d2420);--lamp-ink:light-dark(#8a3d12,#ffc59c)}
+/* VOICE everyday and quiet: a workbench that hands you the right tool
+   IDEA a pegboard of tools: each need takes down a different one
+   PICTURE the tool itself, large, working at once
+   COLOUR monochrome: white and ink only; one red for warnings; calm turns the page to night
+   TYPE Zen Maru Gothic for numbers and titles + Zen Kaku Gothic New
+   LAYOUT one column up to 820px: the question, then the tool filling the width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666666,#a3a3a3);--line:light-dark(#dddddd,#333333);--alert:light-dark(#d4351c,#ff6b57);--ac:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Zen Maru Gothic","Zen Kaku Gothic New",sans-serif;font-weight:700;line-height:1.25;margin:0}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ind);outline-offset:2px}
-a{color:var(--ind)}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,4vw)}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;transition:background .8s,color .8s}
+h1,h2,h3,.num{font-family:"Zen Maru Gothic","Zen Kaku Gothic New",sans-serif;font-weight:700;line-height:1.2;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+body.slow{font-size:18px}
+body.night{--bg:#0b0b0b;--ink:#eeeeee;--mute:#8f8f8f;--line:#2a2a2a;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -33,253 +34,273 @@ a{color:var(--ind)}
 .top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 .brand{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:17px}
 .tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-.hero{padding:clamp(20px,6vw,56px) 0 18px}
-.hero h1{font-size:clamp(30px,5.2vw,44px);letter-spacing:-.01em;margin-bottom:22px;text-wrap:balance}
-.box{display:flex;gap:8px;background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:6px 6px 6px 18px;box-shadow:0 10px 30px -18px rgba(27,31,51,.45)}
+.ask{padding:clamp(18px,5vw,48px) 0 10px}
+.ask h1{font-size:clamp(28px,5vw,42px);margin-bottom:18px}
+.box{display:flex;gap:8px;border:2px solid var(--ink);border-radius:20px;padding:6px 6px 6px 18px;background:var(--bg)}
 .box input{flex:1;border:0;background:transparent;font-size:18px;min-height:52px;outline:none}
 .box button{border:0;border-radius:14px;background:var(--ink);color:var(--bg);padding:0 20px;min-height:52px;font-weight:700;cursor:pointer}
-.box button:disabled{opacity:.4;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
-.lb{font-size:13px;color:var(--mute);margin-right:4px}
-.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
-.chip[aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}
-.ex .chip{background:var(--soft);border-color:transparent}
+.box button:disabled{opacity:.4}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ex button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+.ex button:hover{border-color:var(--ink)}
 </style>
 <div class="wrap">
 <header class="top"><span class="brand">寄り添うサーチ</span><span class="tag">テスト版</span></header>
-<section class="hero">
-<h1>いまの気持ちでも、<br>探したいものでも。</h1>
-<form class="box" id="form" role="search">
-<input id="q" maxlength="120" autocomplete="off" placeholder="うまく言えなくても大丈夫です" aria-label="検索">
-<button id="go" type="submit">さがす</button>
-</form>
-<div class="row" id="states" role="group" aria-label="いまの状態"><span class="lb">いまの状態（選ばなくても大丈夫）</span></div>
-<div class="row ex" id="examples"><span class="lb">たとえば</span></div>
+<section class="ask">
+<h1>いま、何に困っていますか。</h1>
+<form class="box" id="form"><input id="q" maxlength="140" autocomplete="off" placeholder="思いついたままで大丈夫です" aria-label="困りごと"><button id="go">かたちにする</button></form>
+<div class="ex" id="ex"></div>
 </section>
 </div>
 
 <style>
-.ans{padding-top:8px;padding-bottom:40px}
-.lamp{background:var(--lamp);border-radius:22px;padding:18px 20px;margin-bottom:14px}
-.lamp .feel{display:inline-block;font-size:13px;color:var(--lamp-ink);font-weight:700;margin-bottom:4px}
-.lamp p{margin:0;font-size:18px;line-height:1.65;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
-.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 20px;font-size:14px;color:var(--mute)}
-.head .kind{font-size:13px;font-weight:700;color:var(--ind);border:1.5px solid var(--ind);border-radius:999px;padding:1px 10px}
-.head b{color:var(--ink);font-weight:500}
-.head button,.link{border:0;background:none;color:var(--ind);cursor:pointer;font-size:13px;min-height:32px;padding:0}
-.tool{border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,24px);background:var(--bg)}
-.count{display:flex;align-items:baseline;gap:8px;margin:0 0 14px}
-.count b{font-size:40px;font-family:"Zen Maru Gothic",sans-serif;line-height:1;color:var(--ind)}
-.count span{color:var(--mute);font-size:14px}
-.ctl{display:grid;gap:14px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
-.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}
-.ctl output{color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
-.ctl input[type=range]{width:100%;accent-color:var(--ind);height:36px}
-.ctl .row{margin:0}
-.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
-.chip[aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}
-.list{display:grid;gap:10px}
-.it{border:1px solid var(--line);border-radius:16px;padding:14px 16px;transition:opacity .3s}
-.it h3{font-size:17px;font-family:"Zen Kaku Gothic New",sans-serif;margin:0 0 2px;overflow-wrap:anywhere}
-.it .site{font-size:13px;color:var(--mute)}
-.it .note{margin:6px 0 0;font-size:15px}
-.attrs{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
-.attrs span{color:var(--mute)}.attrs b{color:var(--ink);font-weight:700;margin-left:4px}
-.attrs .on b{color:var(--ind)}
-.acts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px}
-.pick{min-height:40px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ind);background:var(--bg);color:var(--ind);font-weight:700;cursor:pointer}
-.it.chosen{border:2px solid var(--ind);background:color-mix(in srgb,var(--ind) 6%,var(--bg))}
-.it.chosen .pick{background:var(--ind);color:#fff}
-.out{margin-top:14px;font-size:14px;color:var(--mute)}
-.out .it{opacity:.55}
-.decided{background:var(--ind);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:16px}
-.decided small{opacity:.85}
-.decided h3{font-size:20px;margin:2px 0 8px}
-.decided a,.decided button{color:#fff}
-.qbox{text-align:left}
-.dots{display:flex;gap:6px;margin-bottom:12px}
-.dots i{width:28px;height:5px;border-radius:3px;background:var(--line)}
-.dots i.on{background:var(--ind)}
-.qbox h2{font-size:clamp(21px,3.4vw,26px);margin-bottom:14px}
-.qbox .chip{font-size:16px;min-height:50px;padding:8px 20px}
-.calm{display:grid;gap:12px}
-.soft{display:block;width:100%;text-align:left;border:0;border-radius:18px;background:var(--soft);padding:16px 18px;font-size:17px;cursor:pointer;min-height:56px}
-.soft small{display:block;color:var(--mute);font-size:13px}
-.breathe{display:grid;place-items:center;gap:12px;padding:20px 0}
-.breathe .orb{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7f1,var(--lamp) 60%,color-mix(in srgb,var(--lamp-ink) 30%,var(--lamp)));transform:scale(.6);transition:transform 4s ease-in-out}
-.breathe .orb.in{transform:scale(1)}
-.breathe .orb.out{transform:scale(.6);transition-duration:6s}
-.big{font-size:clamp(34px,7vw,56px);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.15;margin:4px 0 10px;color:var(--ind)}
-.grp h3{font-size:15px;color:var(--mute);margin:16px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.stage{padding-top:18px;padding-bottom:40px}
+.why{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px;color:var(--mute);font-size:14px}
+.why .kind{font-weight:700;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:1px 12px;font-size:13px}
+.stage h2{font-size:clamp(24px,4vw,32px);margin:0 0 18px}
+.tool{border-radius:20px;background:var(--bg);padding:clamp(18px,4vw,32px);border:1.5px solid var(--ink)}
+.note{font-size:14px;color:var(--mute);margin:14px 0 0}
 .meta{margin-top:18px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
-.back{border:0;background:none;color:var(--ind);cursor:pointer;font-size:14px;min-height:40px;padding:0;margin-top:6px}
-.wait{display:flex;gap:10px;align-items:center;color:var(--mute);padding:20px 4px}
-.wait i{width:9px;height:9px;border-radius:50%;background:var(--lamp-ink);opacity:.25;animation:p 1.2s infinite}
+.link{border:0;background:none;color:var(--ac);cursor:pointer;font-size:14px;min-height:40px;padding:0}
+.wait{display:flex;gap:10px;align-items:center;color:var(--mute);padding:20px 0}
+.wait i{width:9px;height:9px;border-radius:50%;background:var(--ink);opacity:.2;animation:p 1.2s infinite}
 .wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
-@keyframes p{50%{opacity:1}}
-.err{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+@keyframes p{50%{opacity:.9}}
+.err{border:1.5px solid var(--alert);color:var(--alert);border-radius:16px;padding:14px 16px}
+.pm{display:inline-flex;align-items:center;gap:2px}
+.pm button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.big{font-size:clamp(40px,9vw,72px);color:var(--ac);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1;white-space:nowrap}
+.sl{display:grid;gap:4px}
+.sl label{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.sl output{font-weight:700;white-space:nowrap}
+.sl input{width:100%;accent-color:var(--ac);height:36px}
+/* timeline */
+.band{display:flex;height:56px;border-radius:14px;overflow:hidden;margin:20px 0 6px;background:var(--bg)}
+.band div{display:grid;place-items:center;font-size:13px;color:var(--bg);overflow:hidden;white-space:nowrap;transition:flex-grow .3s;border-right:2px solid var(--bg)}
+.band .buf{background:repeating-linear-gradient(45deg,var(--line) 0 2px,var(--bg) 2px 8px);color:var(--ink)}
+.band .buf.zero{display:none}
+.warn{color:var(--alert);font-weight:700}
+.tl{display:grid;gap:4px;margin-top:16px}
+.tl .row{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tl time{font-weight:700;font-size:18px;white-space:nowrap}
+.tl .end b,.tl .end time{font-weight:700}
+/* combine */
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+.pool button{min-height:44px;padding:6px 16px;border-radius:12px;border:1.5px dashed var(--mute);background:var(--bg);cursor:pointer}
+.pool button[aria-pressed=true]{border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)}
+.res{display:grid;gap:8px}
+.res .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);transition:opacity .3s}
+.res .r.ok{border:2px solid var(--ink)}
+.res .r.no{opacity:.55}
+.res b{font-size:17px}.res small{color:var(--mute);grid-column:1}.res em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;grid-row:1;grid-column:2}
+/* calc */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:620px){.calc{grid-template-columns:minmax(0,1fr)}}
+.sum .per{color:var(--mute);margin-top:6px}
+.lines{margin-top:16px;display:grid;gap:6px;font-size:15px}
+.lines div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:6px}
+.lines b{white-space:nowrap}
+/* steps */
+.timer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.timer .big{font-variant-numeric:tabular-nums}
+.btn{min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1.5px solid var(--ink)}
+.card{background:var(--bg);border-radius:16px;padding:28px 22px;border:1px solid var(--line);min-height:150px;display:grid;align-content:center;gap:8px}
+.card p{margin:0;font-size:clamp(21px,4vw,26px);font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.45}
+.card small{color:var(--mute)}
+.dots{display:flex;gap:6px;margin:14px 0}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--ac)}
+/* draft */
+.tones{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:2px}
+.paper{width:100%;min-height:190px;margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);font-size:17px;line-height:1.9;resize:vertical}
+/* calm */
+.calm{display:grid;place-items:center;gap:22px;padding:30px 0;text-align:center;background:none;border:0}
+.orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#9a9a9a 60%,#3a3a3a);transform:scale(.6);transition:transform 4s ease-in-out;box-shadow:0 0 80px -20px #ffffff}
+.orb.in{transform:scale(1)}.orb.out{transform:scale(.6);transition-duration:6s}
+.calm p{margin:0;font-size:clamp(20px,4vw,26px);font-family:"Zen Maru Gothic",sans-serif;min-height:2.4em;transition:opacity 1.2s}
+/* answer */
+.ans .big{white-space:normal}
 </style>
-<main class="wrap ans" id="ans" aria-live="polite"></main>
+<main class="wrap stage" id="stage" aria-live="polite"></main>
 
 <style>
-.how{background:var(--soft);padding:clamp(28px,5vw,48px) 0}
-.how h2{font-size:22px;margin-bottom:12px}
-.how ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
-.how p{color:var(--mute);font-size:14px;margin:14px 0 0}
+.how{border-top:1px solid var(--line);padding:clamp(28px,5vw,48px) 0}
+.how h2{font-size:21px;margin-bottom:10px}
+.how p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+.shapes div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.shapes b{display:block;font-size:15px}
 </style>
 <section class="how"><div class="wrap">
-<h2>この検索のしくみ</h2>
-<ul>
-<li>返すのはリンクの一覧ではなく、目的を片づけるための「道具」です。決める・絞り込む・落ち着く・答え一つ・人につなぐ・眺める、の6種類から、AIがいまのあなたに合うものを選びます。</li>
-<li>AIへの問い合わせは1回の検索につき1回だけ。ウェブ検索は最大1回で、見つけた情報を、比べられる形（料金・時間・対象など）に揃えて渡します。</li>
-<li>スライダーを動かす、質問に答える、候補を選ぶ、前の結果に戻る。こうした操作ではAIを使いません。何度迷っても費用は増えません。</li>
-<li>同じ言葉の検索は24時間、保存した結果を使い回します。表示するリンクは、実際の検索で見つかったページだけです。</li>
-</ul>
-<p>テスト版のため、1日に使える回数に上限があります。入力した言葉は、結果の使い回しのために24時間だけ保存されます。</p>
+<h2>検索ではなく、その場の道具を</h2>
+<p>言葉から、困りごとの「形」を見立てます。時間の問題なら時間の帯、量の問題なら計算機、取りかかれないなら手順のカード。同じ画面に結果を並べるのではなく、毎回ちがう道具が組み上がります。</p>
+<div class="shapes" id="shapes"></div>
+<p>AIが動くのは最初の1回だけです。ずらす・選ぶ・動かす・めくる・書き直す、はすべて画面の中で動き、AIは使いません。試作のため、1日に使える回数に上限があります。入力した言葉は、同じ言葉の使い回しのために24時間だけ保存されます。</p>
 </div></section>
 
 <script>
 {
-const STATES=["急いでいる","ゆっくり見たい","疲れている","迷っている"];
-const EXAMPLES=["なんだか疲れた","雨の日に子どもと行ける所","プレゼントで迷ってる","明日の東京 雨降る？"];
-const KIND={decide:"決める道具",narrow:"絞り込む道具",calm:"落ち着く道具",answer:"答え一つ",connect:"人につなぐ",browse:"眺める道具"};
+const SH={
+  timeline:{n:"時間の帯",c:"#2f5bd3",d:"何時に出る・間に合う"},
+  combine:{n:"組み合わせ",c:"#2f8a4e",d:"手元のもので何ができる"},
+  calc:{n:"計算機",c:"#b4521c",d:"いくら・何個・何日"},
+  steps:{n:"手順カード",c:"#6a3fc1",d:"取りかかれない・順番"},
+  draft:{n:"下書き",c:"#1b1f33",d:"言葉が書けない"},
+  calm:{n:"静かな場所",c:"#5767b8",d:"眠れない・しんどい"},
+  answer:{n:"答え",c:"#5d6278",d:"どれでもないとき"}
+};
+const EX=["明日9時に新宿、何時に家を出ればいい？","冷蔵庫に卵とキャベツと豚肉がある","3人で1泊の温泉旅行、いくらかかる？","部屋が片付かない","友だちの結婚祝いの言葉が書けない","眠れない"];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const href=u=>/^https:\/\//.test(u||"")?u:"";
-const st={state:"",goal:"",cur:null,hist:[],busy:false,ui:{}};
 const WD="日月火水木金土";
-let breathTimer=null;
+const st={cur:null,hist:[],busy:false,u:{}};
+let timers=[];
+const clearTimers=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
 
-$("states").insertAdjacentHTML("beforeend",STATES.map(s=>`<button type="button" class="chip" data-s="${esc(s)}" aria-pressed="false">${esc(s)}</button>`).join(""));
-$("examples").insertAdjacentHTML("beforeend",EXAMPLES.map(s=>`<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join(""));
-$("states").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;st.state=st.state===b.dataset.s?"":b.dataset.s;for(const c of $("states").querySelectorAll("[data-s]"))c.setAttribute("aria-pressed",c.dataset.s===st.state)});
-$("examples").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)search(b.dataset.q)});
-$("form").addEventListener("submit",e=>{e.preventDefault();search($("q").value)});
+$("ex").innerHTML=EX.map(s=>`<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
+$("shapes").innerHTML=Object.values(SH).filter(s=>s.n!=="答え").map(s=>`<div><b>${s.n}</b>${s.d}</div>`).join("");
+$("ex").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)ask(b.dataset.q)});
+$("form").addEventListener("submit",e=>{e.preventDefault();ask($("q").value)});
 
-async function search(q,carry){
+async function ask(q){
   q=String(q||"").trim();if(!q||st.busy)return;
-  $("q").value=q;st.busy=true;$("go").disabled=true;stopBreath();
-  const pushed=!!st.cur;if(pushed)st.hist.push(st.cur);
-  $("ans").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>${st.state==="急いでいる"?"すぐ用意します":"ゆっくり用意しています"}…</span></div>`;
+  $("q").value=q;st.busy=true;$("go").disabled=true;clearTimers();
+  if(st.cur)st.hist.push(st.cur);
+  setLook(null);
+  $("stage").innerHTML=`<div class="wait"><i></i><i></i><i></i><span>形を考えています…</span></div>`;
   const d=new Date();
   try{
-    const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,state:st.state,goal:carry?st.goal:"",hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
+    const r=await fetch("/api/yorisou",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,hour:d.getHours(),wd:WD[d.getDay()],touch:matchMedia("(pointer:coarse)").matches})});
     const j=await r.json().catch(()=>({error:"うまく受け取れませんでした。"}));
-    if(!r.ok||j.error){if(pushed)st.hist.pop();showErr(j.error||"いまは探せませんでした。");return}
-    st.cur={q,data:j};st.goal=j.goal||(carry?st.goal:"");resetUi();render();
-    $("ans").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(e){if(pushed)st.hist.pop();showErr("通信がうまくいきませんでした。少しあとでもう一度どうぞ。")}
+    if(!r.ok||j.error){st.cur=st.hist.pop()||null;$("stage").innerHTML=`<div class="err">${esc(j.error||"いまは形にできませんでした。")}</div>`;if(st.cur){render();$("stage").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:14px">${esc(j.error||"")}</div>`)}return}
+    st.cur={q,data:j};init();render();
+    $("stage").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){st.cur=st.hist.pop()||null;$("stage").innerHTML=`<div class="err">通信がうまくいきませんでした。少しあとでもう一度どうぞ。</div>`}
   finally{st.busy=false;$("go").disabled=false}
 }
 
-function resetUi(){
-  const j=st.cur.data,ctl={};
-  for(const c of j.controls)ctl[c.key]=c.type==="range"?(c.dir==="min"?c.min:c.max):"";
-  st.ui={ctl,ans:{},pick:"",breath:false,rest:false};
-}
-function showErr(m){if(st.cur){render();$("ans").insertAdjacentHTML("afterbegin",`<div class="err">${esc(m)}</div>`)}else $("ans").innerHTML=`<div class="err">${esc(m)}</div>`}
-
-/* ---- 共通の部品 ---- */
-function fmt(v){return typeof v==="number"?v.toLocaleString("ja-JP"):v}
-function itemCard(it,opt={}){
-  const attrs=Object.entries(it.attrs||{});
-  const link=href(it.url)?`<a class="link" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">くわしく見る ↗</a>`:"";
-  return `<div class="it ${opt.chosen?"chosen":""}"><h3>${esc(it.name)}</h3>${it.site?`<span class="site">${esc(it.site)}${it.age?" ・ "+esc(it.age):""}</span>`:""}${it.note?`<p class="note">${esc(it.note)}</p>`:""}${attrs.length?`<div class="attrs">${attrs.map(([k,v])=>`<div class="${opt.keys&&opt.keys.includes(k)?"on":""}"><span>${esc(k)}</span><b>${esc(fmt(v))}</b></div>`).join("")}</div>`:""}${opt.pick||link?`<div class="acts">${opt.pick?`<button class="pick" data-pick="${esc(it.id)}">${opt.chosen?"これにしました":"これにする"}</button>`:""}${link}</div>`:""}</div>`;
+function setLook(j){
+  document.body.classList.toggle("slow",!!j&&j.pace==="slow");
+  document.body.classList.toggle("night",!!j&&j.shape==="calm");
 }
 
-/* ---- 決める道具：条件で残していく ---- */
-function passes(it,j){
-  for(const c of j.controls){
-    const v=it.attrs[c.key],x=st.ui.ctl[c.key];
-    if(v==null||x===""||x==null)continue;
-    if(c.type==="range"&&(c.dir==="max"?v>x:v<x))return false;
-    if(c.type==="chips"&&v!==x)return false;
-  }
-  return true;
-}
-function decide(j){
-  const keys=j.controls.map(c=>c.key);
-  const ok=j.items.filter(it=>passes(it,j)),ng=j.items.filter(it=>!passes(it,j));
-  const r=j.controls.find(c=>c.type==="range");
-  if(r)ok.sort((a,b)=>((a.attrs[r.key]??1e9)-(b.attrs[r.key]??1e9))*(r.dir==="min"?-1:1));
-  const chosen=j.items.find(it=>it.id===st.ui.pick);
-  let h=chosen?`<div class="decided"><small>決まりました</small><h3>${esc(chosen.name)}</h3>${href(chosen.url)?`<a href="${esc(chosen.url)}" target="_blank" rel="noopener noreferrer">くわしく見る ↗</a>　`:""}<button class="link" data-act="unpick">選び直す</button></div>`:"";
-  h+=`<div class="tool"><div class="ctl">${j.controls.map(c=>{
-    if(c.type==="range"){const step=niceStep(c.max-c.min);const v=st.ui.ctl[c.key];return `<div><label for="c-${esc(c.key)}">${esc(c.label)}<output id="o-${esc(c.key)}">${rangeText(c,v)}</output></label><input type="range" id="c-${esc(c.key)}" data-ctl="${esc(c.key)}" min="${c.min}" max="${c.max}" step="${step}" value="${v}"></div>`}
-    return `<div><label>${esc(c.label)}</label><div class="row">${["",...c.options].map(o=>`<button class="chip" data-chip="${esc(c.key)}" data-v="${esc(o)}" aria-pressed="${st.ui.ctl[c.key]===o}">${o?esc(o):"こだわらない"}</button>`).join("")}</div></div>`;
-  }).join("")}</div>
-  <div class="count"><b>${ok.length}</b><span>/ ${j.items.length} 件が条件に合っています</span></div>
-  <div class="list">${ok.map(it=>itemCard(it,{keys,pick:true,chosen:it.id===st.ui.pick})).join("")||'<p class="out">条件を少しゆるめてみてください。</p>'}</div>
-  ${ng.length?`<details class="out"><summary>条件から外れた ${ng.length} 件</summary><div class="list" style="margin-top:10px">${ng.map(it=>itemCard(it,{keys})).join("")}</div></details>`:""}</div>`;
-  return h;
-}
-function niceStep(span){const raw=span/20;const p=10**Math.floor(Math.log10(raw||1));for(const m of[1,2,5,10])if(raw<=m*p)return m*p;return 10*p}
-function rangeText(c,v){return c.dir==="max"?(v>=c.max?"こだわらない":`${fmt(Number(v))}${esc(c.unit)}まで`):(v<=c.min?"こだわらない":`${fmt(Number(v))}${esc(c.unit)}以上`)}
-
-/* ---- 絞り込む道具：1問ずつ、候補が減っていく ---- */
-function score(it,j){let s=0,n=0;for(const q of j.questions){const a=st.ui.ans[q.id];if(!a||a==="*")continue;n++;const f=it.fit[q.id];if(!f||!f.length||f.includes(a))s++}return[s,n]}
-function narrow(j){
-  const qs=j.questions,idx=qs.findIndex(q=>!st.ui.ans[q.id]);
-  const ranked=j.items.map(it=>({it,s:score(it,j)})).sort((a,b)=>b.s[0]-a.s[0]);
-  const full=ranked.filter(x=>x.s[0]===x.s[1]).map(x=>x.it);
-  const done=idx<0||full.length<=3;
-  const left=full.length?full:ranked.slice(0,3).map(x=>x.it);
-  let h=`<div class="tool"><div class="dots">${qs.map((q,k)=>`<i class="${st.ui.ans[q.id]?"on":""}"></i>`).join("")}</div>`;
-  if(!done){const q=qs[idx];h+=`<div class="qbox"><h2>${esc(q.label)}</h2><div class="row">${q.options.map(o=>`<button class="chip" data-ans="${esc(q.id)}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<button class="chip" data-ans="${esc(q.id)}" data-v="*">どれでもいい</button></div></div>`}
-  h+=`<div class="count" style="margin-top:20px"><b>${left.length}</b><span>${done?(full.length?"つに絞れました":"つ、近いものを残しました"):"つの候補が残っています"}</span></div>`;
-  h+=`<div class="list">${left.map(it=>itemCard(it,{pick:done,chosen:it.id===st.ui.pick})).join("")}</div>`;
-  if(Object.keys(st.ui.ans).length)h+=`<button class="back" data-act="undo">← ひとつ前の質問に戻る</button>`;
-  return h+`</div>`;
+/* 形ごとの手元の状態（AIは呼ばない） */
+function init(){
+  const j=st.cur.data,s=j.spec;
+  if(j.shape==="timeline")st.u={steps:s.steps.map(x=>x.min),buffer:s.buffer};
+  else if(j.shape==="combine")st.u={on:new Set(s.have)};
+  else if(j.shape==="calc")st.u={v:Object.fromEntries(s.inputs.map(i=>[i.key,i.value]))};
+  else if(j.shape==="steps")st.u={i:0,done:new Set(),later:[],left:s.minutes*60,run:false};
+  else if(j.shape==="draft")st.u={t:Math.min(1,s.texts.length-1),texts:[...s.texts]};
+  else st.u={};
 }
 
-/* ---- 落ち着く道具：検索しない ---- */
-function calm(j){
-  if(st.ui.rest)return `<div class="tool"><p class="note" style="font-size:17px;margin:0">今日はここまでにしましょう。また来たくなったら、いつでもどうぞ。</p></div>`;
-  const ch=j.choices.length?j.choices:[{label:"少し休める方法",q:"短い時間で休まる方法"},{label:"気分を変えたい",q:"気分転換 すぐできること"},{label:"何もしない",q:""}];
-  let h=`<div class="tool calm">`;
-  h+=st.ui.breath?`<div class="breathe"><div class="orb" id="orb"></div><p id="btext" style="margin:0;font-size:18px">吸って</p><button class="link" data-act="breath">やめる</button></div>`:`<button class="soft" data-act="breath">1分だけ、息を整える<small>画面の丸に合わせて呼吸します</small></button>`;
-  h+=ch.map(c=>c.q?`<button class="soft" data-q="${esc(c.q)}">${esc(c.label)}<small>選ぶと探します</small></button>`:"").join("");
-  h+=`<button class="soft" data-act="rest">今日はここまでにする</button></div>`;
-  return h;
-}
-function startBreath(){stopBreath();let k=0;const tick=()=>{const o=$("orb"),t=$("btext");if(!o){stopBreath();return}const inn=k%2===0;o.className="orb "+(inn?"in":"out");t.textContent=inn?"吸って":"ゆっくり吐いて";k++;if(k>=12){stopBreath();st.ui.breath=false;render();return}breathTimer=setTimeout(tick,inn?4000:6000)};breathTimer=setTimeout(tick,50)}
-function stopBreath(){if(breathTimer)clearTimeout(breathTimer);breathTimer=null}
+const hm=m=>{m=((m%1440)+1440)%1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`};
+const toMin=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
+const yen=n=>Math.round(n).toLocaleString("ja-JP");
 
-/* ---- 答え一つ・人につなぐ・眺める ---- */
-function answer(j){const src=j.items[0];return `<div class="tool"><p class="big">${esc(j.value)}</p>${j.sub?`<p style="margin:0">${esc(j.sub)}</p>`:""}${src&&href(src.url)?`<p class="out">出典：<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.name)}</a></p>`:""}</div>`}
-function connect(j){return `<div class="tool"><p style="margin:0 0 12px">ひとりで抱えなくて大丈夫です。話を聞いてくれる場所があります。</p><div class="list">${j.items.map(it=>itemCard(it)).join("")}</div></div>`}
-function browse(j){const g={};for(const it of j.items)(g[it.group||"いろいろ"]=g[it.group||"いろいろ"]||[]).push(it);return `<div class="tool">${Object.entries(g).map(([k,v])=>`<div class="grp"><h3>${esc(k)}</h3><div class="grid">${v.map(it=>itemCard(it)).join("")}</div></div>`).join("")}</div>`}
+function timeline(s){
+  const arr=toMin(s.arrive.time),sum=st.u.steps.reduce((a,b)=>a+b,0),start=arr-sum-st.u.buffer;
+  let t=start;
+  const rows=s.steps.map((x,k)=>{const r=`<div class="row"><time>${hm(t)}</time><span>${esc(x.label)}　<small style="color:var(--mute)">${st.u.steps[k]}分</small></span><span class="pm"><button data-tl="${k}" data-d="-5" aria-label="${esc(x.label)}を5分へらす">−</button><button data-tl="${k}" data-d="5" aria-label="${esc(x.label)}を5分ふやす">＋</button></span></div>`;t+=st.u.steps[k];return r}).join("");
+  const band=s.steps.map((x,k)=>`<div style="flex-grow:${st.u.steps[k]};background:color-mix(in srgb,var(--ink) ${100-k*18}%,var(--bg))">${st.u.steps[k]>=12?esc(x.label):""}</div>`).join("")+`<div class="buf ${st.u.buffer?"":"zero"}" style="flex-grow:${st.u.buffer}">${st.u.buffer>=8?"余裕":""}</div>`;
+  return `<div class="tool"><div class="big">${hm(start)}</div><div style="margin-top:6px">${esc(s.steps[0].label)}を始める時刻</div>
+  <div class="band">${band}</div>
+  <div class="tl">${rows}<div class="row"><time>${hm(arr-st.u.buffer)}</time><span class="${st.u.buffer?"":"warn"}">${st.u.buffer?`ここで着く（${st.u.buffer}分の余裕）`:"余裕なし。遅れると間に合いません"}</span><span></span></div><div class="row end"><time>${esc(s.arrive.time)}</time><b>${esc(s.arrive.label)}</b><span></span></div></div>
+  <div class="sl" style="margin-top:16px"><label for="buf">余裕<output id="bufo">${st.u.buffer}分</output></label><input type="range" id="buf" min="0" max="60" step="5" value="${st.u.buffer}"></div></div>`;
+}
+
+function combine(s){
+  const on=st.u.on;
+  const rs=s.results.map(r=>({r,miss:r.needs.filter(n=>!on.has(n))})).sort((a,b)=>a.miss.length-b.miss.length);
+  const ok=rs.filter(x=>!x.miss.length).length;
+  return `<div class="tool"><div style="font-size:15px;color:var(--mute)">${esc(s.have_label)}（押して足したり外したり）</div>
+  <div class="pool">${[...s.have,...s.pool].map(n=>`<button data-cb="${esc(n)}" aria-pressed="${on.has(n)}">${esc(n)}</button>`).join("")}</div>
+  <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">${ok?`<span class="big" style="font-size:48px">${ok}</span><span>品、いま作れます</span>`:`<span>あと少しで作れるものから並べました</span>`}</div>
+  <div class="res">${rs.map(({r,miss})=>`<div class="r ${miss.length?"no":"ok"}"><b>${esc(r.name)}</b><em>${r.min?r.min+"分":""}</em><small>${miss.length?"あと："+esc(miss.join("・")):esc(r.note||"作れます")}</small></div>`).join("")}</div></div>`;
+}
+
+/* 計算式：数字・+ - * / ( ) と入力の名前だけを読む小さな計算機 */
+function evalExpr(src,vars){
+  let i=0;const s=src;
+  const peek=()=>s[i];
+  function num(){if(peek()==="("){i++;const v=add();i++;return v}if(peek()==="-"){i++;return -num()}const m=s.slice(i).match(/^(\d+(\.\d+)?|[a-z_][a-z0-9_]*)/);if(!m)throw 0;i+=m[0].length;return /^\d/.test(m[0])?Number(m[0]):(vars[m[0]]??0)}
+  function mul(){let v=num();while(peek()==="*"||peek()==="/"){const o=s[i++];const r=num();v=o==="*"?v*r:(r?v/r:0)}return v}
+  function add(){let v=mul();while(peek()==="+"||peek()==="-"){const o=s[i++];const r=mul();v=o==="+"?v+r:v-r}return v}
+  try{const v=add();return isFinite(v)?v:0}catch(e){return 0}
+}
+function calc(s){
+  const v=st.u.v,vals=s.lines.map(l=>evalExpr(l.expr,v)),total=vals.reduce((a,b)=>a+b,0);
+  const per=s.per&&v[s.per]?total/v[s.per]:0;
+  return `<div class="tool"><div class="calc"><div class="sum"><div style="color:var(--mute)">合計</div><div class="big" id="tot">${yen(total)}<span style="font-size:.4em">${esc(s.unit)}</span></div>${per?`<div class="per" id="per">1${esc((s.inputs.find(i=>i.key===s.per)||{}).unit||"")}あたり ${yen(per)}${esc(s.unit)}</div>`:""}
+  <div class="lines" id="lines">${s.lines.map((l,k)=>`<div><span>${esc(l.label)}</span><b>${yen(vals[k])}${esc(s.unit)}</b></div>`).join("")}</div></div>
+  <div style="display:grid;gap:14px">${s.inputs.map(i=>`<div class="sl"><label for="in-${i.key}">${esc(i.label)}<output id="out-${i.key}">${fmtIn(i,v[i.key])}</output></label><input type="range" id="in-${i.key}" data-in="${i.key}" min="${i.min}" max="${i.max}" step="${i.step}" value="${v[i.key]}"></div>`).join("")}</div></div></div>`;
+}
+const fmtIn=(i,x)=>`${Number(x).toLocaleString("ja-JP",{maximumFractionDigits:2})}${esc(i.unit)}`;
+
+function steps(s){
+  const u=st.u,n=s.cards.length,cur=s.cards[u.i];
+  const mm=Math.floor(u.left/60),ss=u.left%60;
+  if(!cur)return `<div class="tool"><div class="card"><p>おわりました。</p><small>${u.done.size}枚 できました${u.later.length?`。あとで、が ${u.later.length}枚 あります`:""}</small></div>${u.later.length?`<div style="margin-top:14px"><button class="btn ghost" data-st="again">あとでのカードをもう一度</button></div>`:""}</div>`;
+  return `<div class="tool"><div class="timer"><span class="big ${u.left?"":"warn"}" id="clock">${mm}:${String(ss).padStart(2,"0")}</span><button class="btn ${u.run?"ghost":""}" data-st="run">${u.run?"とめる":"はじめる"}</button><span style="color:var(--mute);font-size:14px">${s.minutes}分だけ</span></div>
+  <div class="dots">${s.cards.map((c,k)=>`<i class="${u.done.has(k)?"on":""}"></i>`).join("")}</div>
+  <div class="card"><small>${u.done.size+1} / ${n}</small><p>${esc(cur.text)}</p>${cur.hint?`<small>${esc(cur.hint)}</small>`:""}</div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-st="done">できた</button><button class="btn ghost" data-st="later">あとで</button></div></div>`;
+}
+function tick(){const u=st.u;if(!u.run)return;u.left=Math.max(0,u.left-1);const c=$("clock");if(c)c.textContent=`${Math.floor(u.left/60)}:${String(u.left%60).padStart(2,"0")}`;if(!u.left){u.run=false;render()}}
+
+function draft(s){
+  const u=st.u,n=s.texts.length;
+  return `<div class="tool"><div class="sl"><label for="tone">温度<output>${esc(s.tones[u.t])}</output></label><input type="range" id="tone" min="0" max="${n-1}" step="1" value="${u.t}"></div>
+  <div class="tones">${s.tones.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+  <textarea class="paper" id="paper" aria-label="下書き">${esc(u.texts[u.t])}</textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="btn" data-dr="copy">写す</button><span id="copied" style="color:var(--mute);font-size:14px">直した文は、温度を変えても残ります</span></div></div>`;
+}
+
+function calm(s){
+  return `<div class="tool calm"><div class="orb" id="orb"></div><p id="line"></p></div>`;
+}
+function calmRun(s){
+  let k=0,b=0;
+  const show=()=>{const p=$("line");if(!p)return;p.style.opacity=0;timers.push(setTimeout(()=>{p.textContent=s.lines[k%s.lines.length];p.style.opacity=1;k++},1200))};
+  const br=()=>{const o=$("orb");if(!o)return;const inn=b%2===0;o.className="orb "+(inn?"in":"out");b++;timers.push(setTimeout(br,inn?4000:6000))};
+  show();timers.push(setInterval(show,6500));timers.push(setTimeout(br,60));
+}
+
+function answer(s){return `<div class="tool ans"><div class="big" style="font-size:clamp(30px,6vw,48px)">${esc(s.value)}</div>${s.sub?`<p style="margin:12px 0 0">${esc(s.sub)}</p>`:""}</div>`}
 
 function render(){
-  const j=st.cur.data;
-  let h=`<div class="lamp">${j.feel?`<span class="feel">${esc(j.feel)}</span>`:""}<p>${esc(j.reply)}</p></div>`;
-  h+=`<div class="head"><span class="kind">${esc(KIND[j.tool]||"")}</span>${j.goal?`<span>目的　<b>${esc(j.goal)}</b></span><button data-act="reset">目的をリセット</button>`:""}</div>`;
-  h+=({decide,narrow,calm,answer,connect,browse}[j.tool]||browse)(j);
-  const used=j.cached?"保存した結果を表示（AIは使っていません）":`AI 1回・ウェブ検索 ${Number(j.searches)||0}回`;
-  h+=`<div class="meta"><span>${used}</span><span>この画面での操作にAIは使いません</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>`;
-  if(st.hist.length)h+=`<button class="back" data-act="back">← 前の結果に戻る</button>`;
-  $("ans").innerHTML=h;
-  if(st.ui.breath)startBreath();
+  clearTimers();
+  const j=st.cur.data,s=j.spec,k=SH[j.shape]||SH.answer;
+  setLook(j);
+  let h=`<div class="why"><span class="kind">${k.n}</span><span>${esc(j.why)}</span></div><h2>${esc(j.title||st.cur.q)}</h2>`;
+  h+=({timeline,combine,calc,steps,draft,calm,answer}[j.shape]||answer)(s);
+  if(j.note)h+=`<p class="note">${esc(j.note)}</p>`;
+  h+=`<div class="meta"><span>${j.cached?"保存した形を表示（AIは使っていません）":`AI 1回${j.searches?"・検索 "+j.searches+"回":""}`}</span><span>この画面の操作にAIは使いません</span>${typeof j.left==="number"?`<span>きょうあと ${j.left}回</span>`:""}</div>`;
+  if(st.hist.length)h+=`<button class="link" data-act="back">← ひとつ前の形に戻る</button>`;
+  $("stage").innerHTML=h;
+  if(j.shape==="calm")calmRun(s);
+  if(j.shape==="steps")timers.push(setInterval(tick,1000));
 }
 
-$("ans").addEventListener("input",e=>{const r=e.target.closest("[data-ctl]");if(!r)return;const c=st.cur.data.controls.find(c=>c.key===r.dataset.ctl);st.ui.ctl[c.key]=Number(r.value);const o=document.getElementById("o-"+c.key);if(o)o.textContent=rangeText(c,Number(r.value))});
-$("ans").addEventListener("change",e=>{if(e.target.closest("[data-ctl]")){const y=scrollY;render();scrollTo(0,y)}});
-$("ans").addEventListener("click",e=>{
+$("stage").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  const d=b.dataset,y=scrollY;
-  if(d.q){search(d.q,true);return}
-  if(d.chip!=null){st.ui.ctl[d.chip]=st.ui.ctl[d.chip]===d.v?"":d.v}
-  else if(d.pick){st.ui.pick=st.ui.pick===d.pick?"":d.pick}
-  else if(d.ans){st.ui.ans[d.ans]=d.v}
-  else if(d.act==="undo"){const ks=st.cur.data.questions.map(q=>q.id).filter(k=>st.ui.ans[k]);delete st.ui.ans[ks[ks.length-1]];st.ui.pick=""}
-  else if(d.act==="unpick"){st.ui.pick=""}
-  else if(d.act==="breath"){st.ui.breath=!st.ui.breath;if(!st.ui.breath)stopBreath()}
-  else if(d.act==="rest"){st.ui.rest=true;stopBreath()}
-  else if(d.act==="reset"){st.goal="";st.cur.data={...st.cur.data,goal:""}}
-  else if(d.act==="back"){stopBreath();st.cur=st.hist.pop();if(!st.cur){$("ans").innerHTML="";return}st.goal=st.cur.data.goal||"";$("q").value=st.cur.q;resetUi()}
-  else return;
-  render();scrollTo(0,y);
+  const d=b.dataset,u=st.u,s=st.cur&&st.cur.data.spec;
+  if(d.act==="back"){st.cur=st.hist.pop();if(st.cur){init();render();$("q").value=st.cur.q}return}
+  if(d.tl!=null){u.steps[d.tl]=Math.max(0,u.steps[d.tl]+Number(d.d));render();return}
+  if(d.cb!=null){u.on.has(d.cb)?u.on.delete(d.cb):u.on.add(d.cb);render();return}
+  if(d.st==="run"){u.run=!u.run;render();return}
+  if(d.st==="done"||d.st==="later"){if(d.st==="done")u.done.add(u.i);else u.later.push(u.i);let n=u.i+1;while(n<s.cards.length&&(u.done.has(n)||u.later.includes(n)))n++;u.i=n;render();return}
+  if(d.st==="again"){u.i=u.later.shift();u.later=u.later.filter(x=>x!==u.i);render();return}
+  if(d.dr==="copy"){const t=$("paper").value;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("copied").textContent="写しました"}).catch(()=>{$("paper").select();$("copied").textContent="選んだので、コピーしてください"});return}
+});
+$("stage").addEventListener("input",e=>{
+  const t=e.target,u=st.u,j=st.cur&&st.cur.data;if(!j)return;
+  if(t.id==="buf"){u.buffer=Number(t.value);render();$("buf").focus()}
+  else if(t.dataset.in){u.v[t.dataset.in]=Number(t.value);const y=t.id;render();$(y).focus()}
+  else if(t.id==="tone"){u.texts[u.t]=$("paper").value;u.t=Number(t.value);render();$("tone").focus()}
+  else if(t.id==="paper"){u.texts[u.t]=t.value}
 });
 }
 </script>
