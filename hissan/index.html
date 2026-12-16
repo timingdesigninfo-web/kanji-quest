@@ -671,6 +671,12 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 @keyframes gstar{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg);opacity:0}}
 .g-msg{font-size:15px;font-weight:700;min-height:22px}
 @media (prefers-reduced-motion:reduce){.gm.turn,.gm.turn .knob,.gm.turn .cp,.gcap.wig,.grays.on{animation:none}}
+.gachabox.has{border-width:4px;box-shadow:0 0 0 4px #FFE27A;animation:gbx 1.6s ease-in-out infinite}
+@keyframes gbx{50%{box-shadow:0 0 0 8px rgba(255,207,31,.35)}}
+.gachabox.has .gb-go{animation:gbtn 1.2s ease-in-out infinite}@keyframes gbtn{0%,100%{transform:translateY(0)}15%{transform:translateY(-5px) rotate(-3deg)}30%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(3deg)}60%{transform:translateY(0)}}
+.gb-ic{flex:none;width:42px;height:42px}.gb-new{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#E5484D;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+.gintro .gi-m{width:120px;height:130px;margin:0 auto}.gintro p{margin:0}
+@media (prefers-reduced-motion:reduce){.gachabox.has,.gachabox.has .gb-go{animation:none}}
 .gacha-got{margin-top:8px;padding:8px 10px;border-radius:12px;background:#FFF1BF;border:2px solid #E0A100;font-weight:800}
 .linkbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px dashed var(--line);border-radius:14px;background:var(--sky-lite)}
 .link-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
@@ -812,10 +818,16 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   </section>
   <section class="panel news" id="news">
     <details>
-      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.4</span>
-        <span class="news-l">書く画面に「すすむ」ボタンが つきました。<small>タップでくわしく</small></span></summary>
+      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.5</span>
+        <span class="news-l"><b>NEW</b> ガチャが できたよ！ かんじ と ひっさん の 両方に 合格すると ガチャけん。<small>タップでくわしく</small></span></summary>
       <div class="news-body">
-        <div class="news-d">ベータ版 1.4（2026年12月7日）：「すすむ」ボタン</div>
+        <div class="news-d">ベータ版 1.5（2026年12月17日）：ガチャけん</div>
+        <ul>
+          <li>同じ日に かんじクエスト と ひっさんクエスト の テストに 両方 合格すると、「ガチャけん」が 1まい もらえます（1日1まい）。</li>
+          <li>ホームの「ガチャを ひく！」で ガチャを まわすと、あたり +20pt／はずれ +5pt（半々）。</li>
+          <li>ガチャけんは かんじ・ひっさん どちらの ホームからでも ひけます。ポイントを 使って ひくことは ありません。</li>
+        </ul>
+        <div class="news-d news-old">ベータ版 1.4（2026年12月7日）：「すすむ」ボタン</div>
         <ul>
           <li>「もどす」で もどしすぎたときに、「すすむ」で 1つずつ もとに もどせます（書く・けしゴム・ぜんぶけす）。</li>
           <li>ごほうびは「使う」を おして「使いますか？」で OK するだけに なりました。「使った」を あとで おす 手間は ありません。</li>
@@ -2459,15 +2471,15 @@ function gachaClear(){freshW();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]
   const old=dkey(new Date(Date.now()-14*864e5));for(const k of Object.keys(g.days))if(k<old)delete g.days[k];
   saveW()}
 function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const hit=Math.random()<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
-  g.n--;g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
+  g.n--;g.drawn=(g.drawn||0)+1;g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
 function renderGachaBox(){const b=$('gachaBox');if(!b)return;freshW();const g=gW(),d=g.days[todayKey()]||{};
-  if(g.n>0){b.className='gachabox';b.hidden=false;
-    b.innerHTML=`<div class="gb-t">ガチャけん ×${g.n}<small>あたり +${GACHA_HIT}pt／はずれ +${GACHA_MISS}pt</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
+  if(g.n>0){b.className='gachabox has';b.hidden=false;
+    b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${(g.drawn||0)<1?'<span class="gb-new">NEW</span>':''}ガチャけん ×${g.n}<small>あたり +${GACHA_HIT}pt／はずれ +${GACHA_MISS}pt</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
     $('gachaGo').onclick=openGacha;return}
   const other=GACHA_APPS.find(a=>a!==APP),used=W.apps&&W.apps[other]&&recent(W.apps[other]);
   if(!used&&!d[other]){b.hidden=true;return}
   const nm={kanji:'かんじ',hissan:'ひっさん'};b.className='gachabox hint';b.hidden=false;
-  b.innerHTML=`<div class="gb-t">${d.got?'今日の ガチャけんは もらったよ！':`今日：${GACHA_APPS.map(a=>`${nm[a]} ${d[a]?'✓':'まだ'}`).join('／')}`}<small>${d.got?'また明日、両方 合格しよう':`両方の テストに 合格すると ガチャけん 1まい`}</small></div>`}
+  b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${d.got?'今日の ガチャけんは もらったよ！':`今日：${GACHA_APPS.map(a=>`${nm[a]} ${d[a]?'✓':'まだ'}`).join('／')}`}<small>${d.got?'また明日、両方 合格しよう':`両方の テストに 合格すると ガチャけん 1まい`}</small></div>`}
 function openGacha(){const ov=document.createElement('div');ov.className='gacha-ov';
   const cols=['#FF6B6B','#FFCF1F','#7FC8FF','#7BD88F','#C59BFF','#FF9F43','#FF8FC8','#5ED1C4'];
   const pos=[[10,84],[42,94],[76,86],[110,96],[132,78],[24,56],[60,60],[96,54],[124,44],[46,28],[84,24]];
@@ -2503,7 +2515,17 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
             $('gOk').onclick=close;if($('gMore'))$('gMore').onclick=()=>{ov.remove();openGacha()};busy=false})})})})};
   $('gTurn').onclick=turn;
   ov.addEventListener('click',e=>{if(e.target===ov&&!busy&&!$('gTurn'))close();else if(e.target===ov&&!busy&&$('gTurn')&&!$('gTurn').disabled)close()})}
-{const _rhG=renderHome;renderHome=function(...a){const r=_rhG.apply(this,a);try{renderGachaBox()}catch(e){}return r}}
+let giT=0;
+function gachaIntro(){if($('home').hidden||[...document.querySelectorAll('.modal,.gacha-ov')].some(m=>!m.hidden&&getComputedStyle(m).display!=='none'))return; // ほかの まどが 出ているときは 出さない
+freshW();const g=gW();if(g.intro)return;
+  g.intro=1;saveW();
+  const m=document.createElement('div');m.className='modal link-intro gintro';
+  m.innerHTML=`<div class="panel" style="text-align:center"><p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em">NEW</p>
+    <p style="font-size:22px;font-weight:900">ガチャが できたよ！</p><svg class="gi-m" viewBox="0 0 180 200" aria-hidden="true"><rect x="16" y="104" width="148" height="90" rx="12" fill="#E5484D" stroke="#1B2A4A" stroke-width="5"/><path d="M12,108 V70 A78,70 0 0 1 168,70 V108 Z" fill="#DDF2FF" stroke="#1B2A4A" stroke-width="5"/><circle cx="50" cy="84" r="15" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="4"/><circle cx="88" cy="90" r="15" fill="#7FC8FF" stroke="#1B2A4A" stroke-width="4"/><circle cx="126" cy="82" r="15" fill="#FF6B6B" stroke="#1B2A4A" stroke-width="4"/><circle cx="70" cy="56" r="15" fill="#7BD88F" stroke="#1B2A4A" stroke-width="4"/><circle cx="108" cy="52" r="15" fill="#C59BFF" stroke="#1B2A4A" stroke-width="4"/><circle cx="90" cy="148" r="22" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="5"/><rect x="86" y="128" width="8" height="40" rx="4" fill="#1B2A4A"/><rect x="128" y="160" width="26" height="20" rx="4" fill="#3A1D1D" stroke="#1B2A4A" stroke-width="4"/></svg>
+    <p style="font-size:15px;font-weight:600;line-height:1.8;text-align:left">同じ日に <b>かんじクエスト</b> と <b>ひっさんクエスト</b> の テストに <b>両方 合格</b>すると、<b>ガチャけん</b>が 1まい もらえるよ。<br>ガチャを まわすと <b>あたり +${GACHA_HIT}pt</b>／<b>はずれ +${GACHA_MISS}pt</b>。</p>
+    <div class="row"><button class="btn green" id="giOk">わかった！</button></div></div>`;
+  document.body.appendChild(m);$('giOk').onclick=()=>m.remove()}
+{const _rhG=renderHome;renderHome=function(...a){const r=_rhG.apply(this,a);try{renderGachaBox()}catch(e){}try{if(S.onboarded&&!giT){giT=1;setTimeout(()=>{giT=0;try{gachaIntro()}catch(e){}},900)}}catch(e){}return r}}
 function sfx(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const seq={tap:[[880,.035],[1175,.05]],coin:[[988,.07],[1319,.22]],miss:[[330,.12],[262,.22]],reveal:[[784,.06]],clear:[[523,.1],[659,.1],[784,.1],[1047,.3]]}[kind];
   let t=ac.currentTime;for(const [f,d] of seq){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
 function popText(t){const d=document.createElement('div');d.className='pop';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),800)}
