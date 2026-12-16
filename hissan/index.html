@@ -2006,7 +2006,7 @@ function otherFix(){
 function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).length,oth=n?'':otherFix();
   if(!n&&!oth){b.hidden=true;return}b.hidden=false;
   if(n){const all=S.fixQ.filter(p=>p.fmsg),ms=all.slice(0,3);
-    b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div>${ms.map(p=>`<div class="fx-m">${p.fmsg.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`).join('')}${all.length>3?`<div class="fx-s" style="margin-top:-4px">ほか${all.length-3}こは 練習のときに 出るよ</div>`:''}<button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
+    b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div>${ms.map(p=>`<div class="fx-m">${p.fmsg.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`).join('')}<button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
   const a=document.querySelector(`.subjects a[data-app="${oth}"]`),href=a?a.getAttribute('href'):(oth==='hissan'?'hissan/':'../');
   b.innerHTML=`<div class="fx-h">${wesc(appName(oth))}に なおしが きてる！</div><div class="fx-s">おうちの人が 見なおしてくれたよ。</div><a class="btn fx-go" href="${href}">${wesc(appName(oth))}を ひらく</a>`}
 {const _rhF=renderHome;renderHome=function(...a){const r=_rhF.apply(this,a);try{renderFixBox();checkDecisions()}catch(e){}return r}}
