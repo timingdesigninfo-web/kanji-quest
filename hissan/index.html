@@ -678,6 +678,9 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 @media(max-width:560px){.gachabox .gb-go{flex:1 1 100%}} /* スマホ：ボタンは下の行に（ことばの途中で 折り返さない） */.gb-new{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#E5484D;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:2px}
 .gintro .gi-m{width:120px;height:130px;margin:0 auto}.gintro p{margin:0}
 @media (prefers-reduced-motion:reduce){.gachabox.has,.gachabox.has .gb-go{animation:none}}
+.gcap.rare .bot{fill:url(#gRainbow)}.grays.rare{background:repeating-conic-gradient(from 0deg,rgba(255,107,107,.5) 0 8deg,rgba(255,207,31,.5) 8deg 16deg,rgba(123,216,143,.5) 16deg 24deg,rgba(127,200,255,.5) 24deg 32deg,rgba(197,155,255,.5) 32deg 40deg,transparent 40deg 48deg)}
+.g-res.rare{color:#7C2BD9;text-shadow:0 3px 0 #F3E3FF}.g-res.rare b{font-family:inherit;font-size:30px;color:#7C4DFF;-webkit-text-stroke:0;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.g-res.rare .rl{display:inline-block;font-size:14px;font-weight:900;color:#fff;background:linear-gradient(90deg,#FF6B6B,#FFCF1F,#7BD88F,#7FC8FF,#C59BFF);border-radius:999px;padding:2px 12px;margin-bottom:4px}
 .gacha-got{margin-top:8px;padding:8px 10px;border-radius:12px;background:#FFF1BF;border:2px solid #E0A100;font-weight:800}
 .linkbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px dashed var(--line);border-radius:14px;background:var(--sky-lite)}
 .link-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
@@ -827,6 +830,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
           <li>同じ日に かんじクエスト と ひっさんクエスト の テストに 両方 合格すると、「ガチャけん」が 1まい もらえます（1日1まい）。</li>
           <li>ホームの「ガチャを ひく！」で ガチャを まわすと、あたり +20pt／はずれ +5pt（半々）。</li>
           <li>ガチャけんは かんじ・ひっさん どちらの ホームからでも ひけます。ポイントを 使って ひくことは ありません。</li>
+          <li>おうちの人が「レア」を 決めると、5%で レアが 出ます（そのときは +5pt 50%／+20pt 45%）。レアは おうちの人から もらえます。</li>
         </ul>
         <div class="news-d news-old">ベータ版 1.4（2026年12月7日）：「すすむ」ボタン</div>
         <ul>
@@ -1888,7 +1892,7 @@ function syncPayload(){
   for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
   const g=goalItem();
   return JSON.stringify({v:1,at:Date.now(),sep:W.linked?undefined:1,name:(S.share&&S.share.name)||'',grade:S.grade,qn:qn(),points:S.points,reqs:(S.reqs||[]).slice(-30),tickets:(S.tickets||[]).slice(-50),shop:S.shop,shopV:S.shopV||0,
-    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut))})}
+    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut)),gacha:gachaSum()})}
 // 画像は 毎回の同期では送らない（1回ぶんずつ 別に送る。im=画像あり）
 const logNoImg=L=>L.map(x=>({...x,im:x.im||x.items.some(it=>it.img)?1:undefined,items:x.items.map(({img,...it})=>it)}));
 let syncT=0,syncErr='',upBusy=false;
@@ -1951,7 +1955,7 @@ async function checkDecisions(){if(!S.share||Date.now()-decT<5000)return;decT=Da
     for(const q of S.reqs){if(q.st!=='wait')continue;const v=d.dec&&d.dec[q.rid];
       if(v==='1'||v==='0'){applyDecision(q,v==='1');ch=true;if(v==='1')sfx('clear')}}
     if(d.shop&&Array.isArray(d.shop.list)&&d.shop.v>(S.shopV||0)){S.shop=d.shop.list;S.shopV=d.shop.v;ch=true}
-    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(!$('home').hidden)renderFixBox();
+    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applyGachaRare(d.gr))ch=true;if(!$('home').hidden)renderFixBox();
     if(ch){save();if(!$('shop').hidden)renderShop();else if(!$('home').hidden)renderHome();if(!$('admin').hidden)renderFam()}}catch(e){}}
 setInterval(()=>{if(S.share&&(S.reqs||[]).some(q=>q.st==='wait')&&!document.hidden){decT=0;checkDecisions()}},60000);
 const FIX_UNIT='問';
@@ -2464,23 +2468,30 @@ let ac=null;
    同じ日に かんじ と ひっさん の テストに 両方合格すると ガチャけんを 1まい（1日1まい）。
    1回ひくと あたり +20pt／はずれ +5pt（半々）。連携していなくても 同じサイトの財布（questWallet.v1）の W.gacha で 数える。
    ポイントは 半分にしない・連携ボーナス（×1.5）にも入れない。ポイントを使って ひくことは できない */
-const GACHA_APPS=['kanji','hissan'],GACHA_HIT=20,GACHA_MISS=5,GACHA_P=.5;
+const GACHA_APPS=['kanji','hissan'],GACHA_HIT=20,GACHA_MISS=5,GACHA_P=.5,GACHA_RARE=.05,GACHA_P_R=.45; // レアがあるとき：+5 50%／+20 45%／レア 5%。レアがないとき：+5 50%／+20 50%
 let gachaJust=false;
 function gW(){if(!W.gacha||typeof W.gacha!=='object')W.gacha={n:0,days:{},log:[]};const g=W.gacha;g.days=g.days||{};g.log=g.log||[];g.n=g.n||0;return g}
 function gachaClear(){freshW();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]={});d[APP]=1;
   if(!d.got&&GACHA_APPS.every(a=>d[a])){d.got=1;g.n++;gachaJust=true}
   const old=dkey(new Date(Date.now()-14*864e5));for(const k of Object.keys(g.days))if(k<old)delete g.days[k];
   saveW()}
-function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const hit=Math.random()<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
-  g.n--;g.drawn=(g.drawn||0)+1;g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
+function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const x=Math.random(),rare=(g.rare||'').trim();
+  g.n--;g.drawn=(g.drawn||0)+1;
+  if(rare&&x<GACHA_RARE){g.log=g.log.concat({t:Date.now(),pt:0,rare,app:APP}).slice(-30);save();saveW();try{syncSoon()}catch(e){}return {rare,pt:0}} // レア：ポイントではなく おうちの人が わたす
+  const hit=rare?x<GACHA_RARE+GACHA_P_R:x<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
+  g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
+// 管理する人が書いた レア（新しいほうを使う）
+function applyGachaRare(x){if(!x||typeof x!=='object')return false;freshW();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
+  g.rare=String(x.txt||'').slice(0,30);g.rareAt=+x.at||Date.now();saveW();return true}
+const gachaSum=()=>{const g=gW();return {n:g.n||0,rare:g.rare||'',wins:g.log.filter(x=>x.rare).slice(-10)}};
 function renderGachaBox(){const b=$('gachaBox');if(!b)return;freshW();const g=gW(),d=g.days[todayKey()]||{};
   if(g.n>0){b.className='gachabox has';b.hidden=false;
-    b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${(g.drawn||0)<1?'<span class="gb-new">NEW</span>':''}<span class="nw">ガチャけん ×${g.n}</span><small class="nw">ポイントが もらえる！</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
+    b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${(g.drawn||0)<1?'<span class="gb-new">NEW</span>':''}<span class="nw">ガチャけん ×${g.n}</span><small>${(g.rare||'').trim()?`<span class="nw">${wesc(g.rare.trim())}が</span> <span class="nw">当たる！</span>`:'<span class="nw">ポイントが もらえる！</span>'}</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
     $('gachaGo').onclick=openGacha;return}
   const other=GACHA_APPS.find(a=>a!==APP),used=W.apps&&W.apps[other]&&recent(W.apps[other]);
   if(!used&&!d[other]){b.hidden=true;return}
   const nm={kanji:'かんじ',hissan:'ひっさん'};b.className='gachabox hint';b.hidden=false;
-  b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${d.got?'今日の ガチャけんは もらったよ！':`今日：${GACHA_APPS.map(a=>`<span class="nw">${nm[a]} ${d[a]?'✓':'まだ'}</span>`).join('／')}`}<small>${d.got?'また明日、両方 合格しよう':`両方の テストに 合格すると ガチャけん 1まい`}</small></div>`}
+  b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${d.got?'今日の ガチャけんは もらったよ！':`今日：${GACHA_APPS.map(a=>`<span class="nw">${nm[a]} ${d[a]?'✓':'まだ'}</span>`).join('／')}`}<small>${d.got?'また明日、両方 合格しよう':`両方の テストに 合格すると ガチャけん 1まい`}${(g.rare||'').trim()?`<br><span class="nw">${wesc(g.rare.trim())}が</span> <span class="nw">当たるかも！</span>`:''}</small></div>`}
 function openGacha(){const ov=document.createElement('div');ov.className='gacha-ov';
   const cols=['#FF6B6B','#FFCF1F','#7FC8FF','#7BD88F','#C59BFF','#FF9F43','#FF8FC8','#5ED1C4'];
   const pos=[[10,84],[42,94],[76,86],[110,96],[132,78],[24,56],[60,60],[96,54],[124,44],[46,28],[84,24]];
@@ -2489,7 +2500,7 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
   ov.innerHTML=`<div class="gacha-pn"><h3>ガチャ</h3>
     <div class="gstage" id="gst"><div class="grays" id="grays"></div>
       <div class="gm" id="gm"><div class="dome">${caps}</div><div class="body"></div><div class="knob"></div><div class="chute"></div></div>
-      <div class="gcap" id="gcap"><svg viewBox="0 0 100 100"><path class="bot" id="gcapB" d="M3,50 A47,47 0 0 0 97,50 Z" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><path class="top" d="M3,50 A47,47 0 0 1 97,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="34" cy="28" rx="11" ry="6" fill="#fff" opacity=".8" transform="rotate(-25 34 28)"/></svg></div>
+      <div class="gcap" id="gcap"><svg viewBox="0 0 100 100"><defs><linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B6B"/><stop offset=".25" stop-color="#FFCF1F"/><stop offset=".5" stop-color="#7BD88F"/><stop offset=".75" stop-color="#7FC8FF"/><stop offset="1" stop-color="#C59BFF"/></linearGradient></defs><path class="bot" id="gcapB" d="M3,50 A47,47 0 0 0 97,50 Z" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><path class="top" d="M3,50 A47,47 0 0 1 97,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="34" cy="28" rx="11" ry="6" fill="#fff" opacity=".8" transform="rotate(-25 34 28)"/></svg></div>
       <div class="g-res" id="gRes"></div><div class="gflash" id="gfl"></div></div>
     <div class="g-msg" id="gMsg">ガチャけん ×${g.n}・ハンドルを まわそう！</div>
     <div class="row" id="gBtns"><button class="btn" id="gTurn">まわす！</button></div></div>`;
@@ -2501,17 +2512,17 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
   const turn=()=>{if(busy)return;const r=drawGacha();if(!r){close();return}busy=true;
     $('gTurn').disabled=true;$('gMsg').textContent='ぐるぐる…';
     const gm=$('gm'),cap=$('gcap');gm.classList.add('turn');sfx('reveal');
-    const cc=cols[Math.floor(Math.random()*cols.length)];$('gcapB').setAttribute('fill',cc);
+    const cc=cols[Math.floor(Math.random()*cols.length)];if(r.rare){cap.classList.add('rare');$('gcapB').setAttribute('fill','url(#gRainbow)')}else $('gcapB').setAttribute('fill',cc);
     T(1150,()=>{gm.classList.remove('turn');cap.classList.add('roll');$('gMsg').textContent='コロン！';
       T(950,()=>{gm.classList.add('dim');cap.classList.remove('roll');cap.style.transform='';cap.classList.add('big');$('gMsg').textContent='なにが でるかな…？';
         T(600,()=>{cap.classList.add('wig');
           T(1250,()=>{cap.classList.remove('wig');cap.classList.add('open');$('gfl').classList.add('on');
-            const rays=$('grays');rays.classList.add('on');if(!r.hit)rays.classList.add('miss');
-            $('gRes').className='g-res '+(r.hit?'hit':'miss');$('gRes').innerHTML=`${r.hit?'あたり！':'はずれ'}<b>+${r.pt}pt</b>`;
+            const rays=$('grays');rays.classList.add('on');if(r.rare)rays.classList.add('rare');else if(!r.hit)rays.classList.add('miss');
+            $('gRes').className='g-res '+(r.rare?'rare':r.hit?'hit':'miss');$('gRes').innerHTML=r.rare?`<span class="rl">レア</span><br>レアが でた！<b>${wesc(r.rare)}</b>`:`${r.hit?'あたり！':'はずれ'}<b>+${r.pt}pt</b>`;
             requestAnimationFrame(()=>$('gRes').classList.add('on'));
-            stars(r.hit?22:8,r.hit?'#FFCF1F':'#7FC8FF');
-            if(r.hit){sfx('clear');rain()}else sfx('reveal');
-            const n=gW().n;$('gMsg').textContent=r.hit?`やったね！ ${S.points}pt に なったよ`:`つぎは あたるかも！ ${S.points}pt`;
+            if(r.rare){['#FF6B6B','#FFCF1F','#7BD88F','#7FC8FF','#C59BFF'].forEach(c=>stars(8,c))}else stars(r.hit?22:8,r.hit?'#FFCF1F':'#7FC8FF');
+            if(r.rare||r.hit){sfx('clear');rain();if(r.rare)setTimeout(()=>{sfx('clear');rain()},700)}else sfx('reveal');
+            const n=gW().n;$('gMsg').textContent=r.rare?'おうちの人に 見せてね！':r.hit?`やったね！ ${S.points}pt に なったよ`:`つぎは あたるかも！ ${S.points}pt`;
             $('gBtns').innerHTML=`${n>0?`<button class="btn" id="gMore">もう1回（のこり${n}）</button>`:''}<button class="btn ${n>0?'white':'green'}" id="gOk">OK</button>`;
             $('gOk').onclick=close;if($('gMore'))$('gMore').onclick=()=>{ov.remove();openGacha()};busy=false})})})})};
   $('gTurn').onclick=turn;
