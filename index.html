@@ -2272,7 +2272,8 @@ function joinWallet(){
 if(W.linked){if(S.walletJoined)bindWallet();else{joinWallet();save()}} // まぜたら すぐ保存（このあと読みなおしても 消えないように）
 else if(S.walletJoined&&S.points===undefined){S.walletJoined=false;S.points=0;S.total=0} // 検証中の前の版のデータ
 W.apps[APP]={...(W.apps[APP]||{}),name:APP_NAME};
-function saveW(){try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
+function saveW(){try{const cur=readW();if(cur&&cur.gacha&&(+cur.gacha.rev||0)>(+(W.gacha&&W.gacha.rev)||0))W.gacha=cur.gacha; // ガチャは 新しいほうを のこす（別のタブの 古い中身で 上書きしない）
+  localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
 function freshW(){const w=readW();if(w)W=w} // ほかのタブで 変わっているかもしれないので 読みなおす
 addEventListener('storage',e=>{if(e.key===WKEY){freshW();if(W.linked&&!S.walletJoined){joinWallet();save()}try{if(typeof onWalletChange==='function')onWalletChange()}catch(_){}}});
 function touchApp(){W.apps[APP]={...(W.apps[APP]||{}),name:APP_NAME,last:todayKey(),days:Object.keys(S.days||{}).length};save()}
@@ -3619,22 +3620,31 @@ let ac=null;
    ポイントは 半分にしない・連携ボーナス（×1.5）にも入れない。ポイントを使って ひくことは できない */
 const GACHA_APPS=['kanji','hissan'],GACHA_HIT=20,GACHA_MISS=5,GACHA_P=.5,GACHA_RARE=.05,GACHA_P_R=.45; // レアがあるとき：+5 50%／+20 45%／レア 5%。レアがないとき：+5 50%／+20 50%
 let gachaJust=false;
+function gSave(){const g=gW();g.rev=(+g.rev||0)+1;saveW()}
+// 今日 その教科の テストに 合格したか（それぞれの アプリの 記録を 見る。同じサイトなので 読める）
+const GACHA_KEYS={kanji:'kanjiQuest4.v1',hissan:'hissanQuest.v1'};
+function passedToday(app){const t=todayKey();if(app===APP)return !!(S.days&&S.days[t]&&S.days[t].passed);
+  try{const o=JSON.parse(localStorage.getItem(GACHA_KEYS[app])||'null');return !!(o&&o.days&&o.days[t]&&o.days[t].passed)}catch(e){return false}}
+// もれていたら 数えなおす（古い画面のまま合格した・別のタブで上書きされた とき）。ホームを開くたびに よぶ
+function gachaCheck(){freshW();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]={});let ch=false,got=false;
+  for(const a of GACHA_APPS)if(!d[a]&&passedToday(a)){d[a]=1;ch=true}
+  if(!d.got&&GACHA_APPS.every(a=>d[a])){d.got=1;g.n++;ch=true;got=true}
+  if(ch)gSave();return got}
 function gW(){if(!W.gacha||typeof W.gacha!=='object')W.gacha={n:0,days:{},log:[]};const g=W.gacha;g.days=g.days||{};g.log=g.log||[];g.n=g.n||0;return g}
 function gachaClear(){freshW();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]={});d[APP]=1;
-  if(!d.got&&GACHA_APPS.every(a=>d[a])){d.got=1;g.n++;gachaJust=true}
   const old=dkey(new Date(Date.now()-14*864e5));for(const k of Object.keys(g.days))if(k<old)delete g.days[k];
-  saveW()}
+  gSave();if(gachaCheck())gachaJust=true}
 function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const x=Math.random(),rare=(g.rare||'').trim();
   g.n--;g.drawn=(g.drawn||0)+1;
-  if(rare&&x<GACHA_RARE){g.log=g.log.concat({t:Date.now(),pt:0,rare,app:APP}).slice(-30);save();saveW();try{syncSoon()}catch(e){}return {rare,pt:0}} // レア：ポイントではなく おうちの人が わたす
+  if(rare&&x<GACHA_RARE){g.log=g.log.concat({t:Date.now(),pt:0,rare,app:APP}).slice(-30);save();gSave();try{syncSoon()}catch(e){}return {rare,pt:0}} // レア：ポイントではなく おうちの人が わたす
   const hit=rare?x<GACHA_RARE+GACHA_P_R:x<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
-  g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
+  g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();gSave();return {hit,pt}}
 // 管理する人が書いた レア（新しいほうを使う）
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;freshW();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
   const nt=String(x.txt||'').slice(0,30).trim();if(nt&&nt!==(g.rare||'').trim())g.rareNew=1;else if(!nt)g.rareNew=0; // 新しく決まった／かわった → 子どもに 1回 しらせる
-  g.rare=nt;g.rareAt=+x.at||Date.now();saveW();return true}
+  g.rare=nt;g.rareAt=+x.at||Date.now();gSave();return true}
 const gachaSum=()=>{const g=gW();return {n:g.n||0,rare:g.rare||'',wins:g.log.filter(x=>x.rare).slice(-10)}};
-function renderGachaBox(){const b=$('gachaBox');if(!b)return;freshW();const g=gW(),d=g.days[todayKey()]||{};
+function renderGachaBox(){const b=$('gachaBox');if(!b)return;try{gachaCheck()}catch(e){}freshW();const g=gW(),d=g.days[todayKey()]||{};
   if(g.n>0){b.className='gachabox has';b.hidden=false;
     b.innerHTML=`<svg class="gb-ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M8,50 A42,42 0 0 0 92,50 Z" fill="#FF9F43" stroke="#1B2A4A" stroke-width="6"/><path d="M8,50 A42,42 0 0 1 92,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="36" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 36 30)"/></svg><div class="gb-t">${(g.drawn||0)<1?'<span class="gb-new">NEW</span>':''}<span class="nw">ガチャけん ×${g.n}</span><small>${(g.rare||'').trim()?`<span class="nw">${wesc(g.rare.trim())}が</span> <span class="nw">当たる！</span>`:'<span class="nw">ポイントが もらえる！</span>'}</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
     $('gachaGo').onclick=openGacha;return}
@@ -3680,8 +3690,8 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
 let giT=0;
 function gachaIntro(){if($('home').hidden||[...document.querySelectorAll('.modal,.gacha-ov')].some(m=>!m.hidden&&getComputedStyle(m).display!=='none'))return; // ほかの まどが 出ているときは 出さない
 freshW();const g=gW(),rare=(g.rare||'').trim();
-  if(g.intro){if(g.rareNew&&rare){g.rareNew=0;saveW();rareNotice(rare)}return}
-  g.intro=1;g.rareNew=0;saveW();
+  if(g.intro){if(g.rareNew&&rare){g.rareNew=0;gSave();rareNotice(rare)}return}
+  g.intro=1;g.rareNew=0;gSave();
   const m=document.createElement('div');m.className='modal link-intro gintro';
   m.innerHTML=`<div class="panel" style="text-align:center"><p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em">NEW</p>
     <p style="font-size:22px;font-weight:900">ガチャが できたよ！</p><svg class="gi-m" viewBox="0 0 180 200" aria-hidden="true"><rect x="16" y="104" width="148" height="90" rx="12" fill="#E5484D" stroke="#1B2A4A" stroke-width="5"/><path d="M12,108 V70 A78,70 0 0 1 168,70 V108 Z" fill="#DDF2FF" stroke="#1B2A4A" stroke-width="5"/><circle cx="50" cy="84" r="15" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="4"/><circle cx="88" cy="90" r="15" fill="#7FC8FF" stroke="#1B2A4A" stroke-width="4"/><circle cx="126" cy="82" r="15" fill="#FF6B6B" stroke="#1B2A4A" stroke-width="4"/><circle cx="70" cy="56" r="15" fill="#7BD88F" stroke="#1B2A4A" stroke-width="4"/><circle cx="108" cy="52" r="15" fill="#C59BFF" stroke="#1B2A4A" stroke-width="4"/><circle cx="90" cy="148" r="22" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="5"/><rect x="86" y="128" width="8" height="40" rx="4" fill="#1B2A4A"/><rect x="128" y="160" width="26" height="20" rx="4" fill="#3A1D1D" stroke="#1B2A4A" stroke-width="4"/></svg>
