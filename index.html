@@ -28,6 +28,9 @@
 .fixbox{background:#FFF1E6;border:3px solid #FF6A3D;border-radius:14px;padding:12px 14px;margin:0 0 12px;text-align:center;box-shadow:0 0 0 4px #FFD9C9}
 .fixbox .fx-h{font-weight:800;font-size:20px;color:#D9381E;line-height:1.4}
 .fixbox .fx-s{font-size:14px;margin:4px 0 10px;line-height:1.6}
+.fixnote{margin:8px auto 0;max-width:640px;padding:8px 12px;border-radius:12px;background:#FFF1E0;border:2px solid #F08A24;color:#7A3B00;font-size:15px;font-weight:700;line-height:1.5;text-align:left}.fixnote::before{content:'おうちの人より';display:block;font-size:11px;font-weight:900;color:#C25E00}
+.fx-m{font-size:14px;font-weight:700;margin:-4px 0 10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.7);line-height:1.5}.fx-m b{color:#C25E00}
+
 .fixbox .fx-go{background:#FF6A3D;color:#fff;width:100%;display:block;text-decoration:none}
 .sqbox{background:#F3ECFF;border-color:#7C4DFF;box-shadow:0 0 0 4px #DCCBFF}.sqbox .fx-h{color:#5B2FD1}.sqbox .fx-go{background:#7C4DFF;box-shadow:0 4px 0 #4A23B0}
 .sqp-modal .panel{max-height:90vh;overflow:auto}.sqp{display:flex;flex-direction:column;gap:6px;text-align:left}
@@ -865,6 +868,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <div class="qnum" id="qnum">1/10</div>
   </div>
   <div class="panel sentence" id="sentence"></div>
+  <div class="fixnote" id="fixNote" hidden></div>
   <div class="stage" id="stage">
     <div class="board" id="board">
       <canvas id="guide"></canvas><canvas id="ink"></canvas>
@@ -2504,6 +2508,7 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
 function showQ(){
   cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];redoS=[];
   $('sentence').innerHTML=`${esc(cur.pre)}<span class="blank">${esc(cur.yomi)}</span>${esc(cur.post)}`;
+  {const fm=(mode==='fix'||mode==='free')&&(S.fixQ||[]).includes(cur.id)&&(S.fixMsg||{})[cur.id];$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
   $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';$('prevBtn').hidden=qi===0;
@@ -2745,7 +2750,7 @@ function finish(){
       :(d.bonus||0)>=BONUS_MAX?`<div class="sub">おつかれさま。今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイントは終了。</div>`
       :`<div class="sub">80点以上で +${linkPt(bonusPt(d.bonus||0))}pt。もう一度！</div>`;
   }
-  if(mode==='fix'||mode==='free')for(const r of results)if(r.ok)S.fixQ=(S.fixQ||[]).filter(id=>id!==r.id); // 書けたら なおし完了
+  if(mode==='fix'||mode==='free')for(const r of results)if(r.ok){S.fixQ=(S.fixQ||[]).filter(id=>id!==r.id);if(S.fixMsg)delete S.fixMsg[r.id]} // 書けたら なおし完了（ひとことも けす）
   settleLink();body=body.replace(/合計 \d+pt/,`合計 ${S.points}pt`);
   if(linkGot)body+=`<div class="sub link-got">連携ボーナス +${linkGot}pt！（${linkedApps().length}教科）</div>`;
   body+=linkSummary();
@@ -3016,7 +3021,7 @@ function applyFixes(map){fixMap=map||{};S.fixDone=S.fixDone||{};S.fixQ=S.fixQ||[
   for(const [fid,raw] of Object.entries(fixMap)){if(S.fixDone[fid])continue;let f;try{f=JSON.parse(raw)}catch(e){continue}
     if(f.app!==APP)continue;const r=fixItem(f);let amt=0;
     if(r&&f.deduct&&r.earned>0){amt=Math.min(S.points,Math.max(1,Math.round(r.earned/r.n)));S.points-=amt}
-    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null)fixAdd(r.q);ch=true}
+    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null){fixAdd(r.q);const m=String(f.msg||'').trim();if(m){S.fixMsg=S.fixMsg||{};S.fixMsg[r.q]=m.slice(0,60)}}ch=true}
   if(ch)save();return ch}
 // ほかの教科に なおしが来ているか（同じ端末なので その教科の保存を見る）
 function otherFix(){
@@ -3026,7 +3031,8 @@ function otherFix(){
   return ''}
 function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).length,oth=n?'':otherFix();
   if(!n&&!oth){b.hidden=true;return}b.hidden=false;
-  if(n){b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div><button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
+  if(n){const all=S.fixQ.map(id=>[(BANK[id]||{}).ans,(S.fixMsg||{})[id]]).filter(x=>x[0]&&x[1]),ms=all.slice(0,3);
+    b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div>${ms.map(([a,m])=>`<div class="fx-m"><b>「${esc(a)}」</b> ${esc(m)}</div>`).join('')}${all.length>3?`<div class="fx-s" style="margin-top:-4px">ほか${all.length-3}こは 練習のときに 出るよ</div>`:''}<button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
   const a=document.querySelector(`.subjects a[data-app="${oth}"]`),href=a?a.getAttribute('href'):(oth==='hissan'?'hissan/':'../');
   b.innerHTML=`<div class="fx-h">${wesc(appName(oth))}に なおしが きてる！</div><div class="fx-s">おうちの人が 見なおしてくれたよ。</div><a class="btn fx-go" href="${href}">${wesc(appName(oth))}を ひらく</a>`}
 {const _rhF=renderHome;renderHome=function(...a){const r=_rhF.apply(this,a);try{renderFixBox();checkDecisions()}catch(e){}return r}}
@@ -3122,12 +3128,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!
   const it=s.items[+i];if(!it)return;const n=s.items.length,pt=s.earned>0?Math.max(1,Math.round(s.earned/n)):0;
   const q=app==='hissan'?esc(it.q||''):esc((it.p||'')+'［'+(it.y||'')+'］'+(it.o||''))+' → '+esc(it.a||'');
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">この問題を「まちがい」にしますか？</p><p style="font-size:15px;font-weight:700;margin:0">${q}</p>
-    <p style="font-size:14px;font-weight:500;line-height:1.7;text-align:left;margin:0">子どもの画面に「なおしが きてる！」と出て、もう一度 練習します。次のテストや復習にも先に出ます。</p>`
+    <p style="font-size:14px;font-weight:500;line-height:1.7;text-align:left;margin:0">子どもの画面に「なおしが きてる！」と出て、もう一度 練習します。次のテストや復習にも先に出ます。</p>
+    <label style="display:block;text-align:left;font-size:14px;font-weight:700;margin:0">ひとこと <small style="font-weight:500;color:#667">（書かなくても だいじょうぶ）</small>
+      <textarea class="nm fx-msg" maxlength="60" rows="2" placeholder="例：右上の はねが ないよ" style="width:100%;margin-top:4px;resize:none;font:inherit"></textarea></label>`
     +(pt?`<p style="font-size:14px;font-weight:700;margin:0">この1問ぶんのポイント（${pt}pt）は どうしますか？</p>`:''),
-    [{t:'やめる',cls:'white'},...(pt?[{t:`−${pt}pt`,cls:'white',on:()=>sendFix(app,+t,+i,true)},{t:'そのまま',on:()=>sendFix(app,+t,+i,false)}]:[{t:'なおしを送る',on:()=>sendFix(app,+t,+i,false)}])])},true);
-async function sendFix(app,t,i,deduct){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const fid=rid(12);
-  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'fix',id:HS.id,admin:w.admin,fix:{fid,app,t,i,deduct}})});
-    if(!r.ok)throw 0;HS.fix=HS.fix||{};HS.fix[fid]=JSON.stringify({app,t,i,deduct});sfx('reveal');
+    [{t:'やめる',cls:'white'},...(pt?[{t:`−${pt}pt`,cls:'white',on:()=>sendFix(app,+t,+i,true,fxMsg)},{t:'そのまま',on:()=>sendFix(app,+t,+i,false,fxMsg)}]:[{t:'なおしを送る',on:()=>sendFix(app,+t,+i,false,fxMsg)}])]);
+  fxMsg='';const m=[...document.querySelectorAll('.modal.link-intro')].pop(),ta=m&&m.querySelector('.fx-msg');if(ta)ta.oninput=e=>{fxMsg=e.target.value}},true);
+let fxMsg='';
+async function sendFix(app,t,i,deduct,msg){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const fid=rid(12);msg=String(msg||'').trim().slice(0,60);
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'fix',id:HS.id,admin:w.admin,fix:{fid,app,t,i,deduct,msg}})});
+    if(!r.ok)throw 0;HS.fix=HS.fix||{};HS.fix[fid]=JSON.stringify({app,t,i,deduct,msg});sfx('reveal');
     const keep=[...document.querySelectorAll('#hiList details.hi-s')].map(x=>x.open);renderHistory();
     document.querySelectorAll('#hiList details.hi-s').forEach((x,k)=>{if(keep[k])x.open=true});
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">なおしを送りました</p><p style="font-size:14px;font-weight:500;margin:0">子どもが次にアプリを開くと、「なおしが きてる！」と出ます。${deduct?'ポイントもそのときに減ります。':''}</p>`,[{t:'OK'}])}

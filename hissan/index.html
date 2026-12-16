@@ -12,6 +12,10 @@
 .fixbox{background:#FFF1E6;border:3px solid #FF6A3D;border-radius:14px;padding:12px 14px;margin:0 0 12px;text-align:center;box-shadow:0 0 0 4px #FFD9C9}
 .fixbox .fx-h{font-weight:800;font-size:20px;color:#D9381E;line-height:1.4}
 .fixbox .fx-s{font-size:14px;margin:4px 0 10px;line-height:1.6}
+.fixnote{margin:8px auto 0;max-width:640px;padding:8px 12px;border-radius:12px;background:#FFF1E0;border:2px solid #F08A24;color:#7A3B00;font-size:15px;font-weight:700;line-height:1.5;text-align:left}.fixnote::before{content:'おうちの人より';display:block;font-size:11px;font-weight:900;color:#C25E00}
+.fx-m{font-size:14px;font-weight:700;margin:-4px 0 10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.7);line-height:1.5}.fx-m b{color:#C25E00}
+.work-main .fixnote{margin:0 0 8px 52px;max-width:none;font-size:14px;padding:6px 12px}
+
 .fixbox .fx-go{background:#FF6A3D;color:#fff;width:100%;display:block;text-decoration:none}
 .gift-ic{width:72px;height:72px;margin:0 auto}.gift-ic svg,.gift-ic canvas,.gift-ic img{width:100%;height:100%}
 </style>
@@ -889,7 +893,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 <main id="quiz" class="screen" hidden>
   <section class="work">
     <div class="work-main">
-      <div class="qtop"><button class="xbtn" id="quitBtn2" aria-label="やめる">×</button></div>
+      <div class="qtop"><button class="xbtn" id="quitBtn2" aria-label="やめる">×</button></div><div class="fixnote" id="fixNote" hidden></div>
       <div class="stage" id="stage">
         <div class="board" id="board"><canvas id="guide"></canvas><canvas id="ink"></canvas><span class="twofinger">指2本でスクロール</span><button class="undo-toast" id="undoToast" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M3.5 3.5v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>とりけし</button></div>
         <button class="pagetab" id="growBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg>ページを伸ばす</button>
@@ -1433,12 +1437,12 @@ let qs=[],qi=0,results=[],written=[],strokes=[],cur=null,mode='test';
 function startQuiz(m){ensureToday();mode=m;const d=dayRec();
   if(m==='test')qs=S.today.items.slice(0,qn()).map(p=>({...p}));
   else if(m==='practice')qs=d.pending.map(remake); // 同じ形の 新しい問題
-  else if(m==='fix')qs=(S.fixQ||[]).filter(p=>UNIT[p.u]).map(remake); // なおし：同じ形の 新しい問題
+  else if(m==='fix')qs=(S.fixQ||[]).filter(p=>UNIT[p.u]).map(p=>Object.assign(remake(p),p.fmsg?{fmsg:p.fmsg}:{})); // なおし：同じ形の 新しい問題（ひとことは のこす）
   else if(m==='chal'){if(!d.passed||d.pending.length||(d.ch&&d.ch.done)){renderHome();show('home');return}
     if(!d.ch||!Array.isArray(d.ch.items)||!d.ch.items.length){d.ch={items:buildSet(false),done:false,pending:[],rewrites:0,passed:false,earned:0};save()}
     qs=d.ch.items.map(p=>({...p}))} // あたらしい問題（今日のテストとは べつの数字）
   else if(m==='chpractice')qs=((d.ch||{}).pending||[]).map(remake);
-  else{const fx=(S.fixQ||[]).filter(p=>UNIT[p.u]).slice(0,2).map(remake),base=buildSet(true);qs=[...fx,...base.slice(fx.length)]} // 復習には なおし・にがてを先に
+  else{const fx=(S.fixQ||[]).filter(p=>UNIT[p.u]).slice(0,2).map(p=>Object.assign(remake(p),p.fmsg?{fmsg:p.fmsg}:{})),base=buildSet(true);qs=[...fx,...base.slice(fx.length)]} // 復習には なおし・にがてを先に
   if(!qs.length){renderHome();show('home');return}
   qi=0;results=[];written=[];pend=[];reads=[];aiCtl?.abort();show('quiz');showQ()}
 function home(){const d=dayRec();
@@ -1449,7 +1453,8 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
   $('learnList').innerHTML=r.pending.map(p=>`<div class="panel learn-card"><div class="q">${esc(UNIT[p.u]?.name||'')}${p.kind==='word'?'・文章題':''}</div><div class="k ${p.kind==='word'?'wordk':''}">${esc(probText(p))}</div><div class="ans">${esc(ansText(p))}</div>${p.read?`<div class="q">自分の答え：${esc(p.read)}</div>`:''}</div>`).join('');
   show('learn')}
 function showQ(){
-  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];hist=[];redoH=[];redoKeep=null;setEraser(false);hideToast();extra=written[qi]?written[qi].extra:0;
+  cur=qs[qi];{const fm=(mode==='fix'||mode==='free')&&cur&&cur.fmsg;$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
+  strokes=written[qi]?written[qi].strokes:[];hist=[];redoH=[];redoKeep=null;setEraser(false);hideToast();extra=written[qi]?written[qi].extra:0;
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
   $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';$('prevBtn').hidden=qi===0;
@@ -1506,7 +1511,8 @@ function layout(){
   const cols=L.cols+(L.left||0)+PADU*2,rowsH=totalH()+PADU*2,fitH=baseH()+PADU*2;
   const avW=Math.min(stage.clientWidth||innerWidth,1100)-8;
   const land=matchMedia('(orientation:landscape) and (min-width:640px)').matches,low=innerHeight<=520;
-  const avH=land&&low?Math.max(200,innerHeight-80):Math.max(260,innerHeight*(land?.78:.62)-(land?48:0));
+  const nH=$('fixNote')&&!$('fixNote').hidden?$('fixNote').offsetHeight+8:0; // なおしの ひとことが 出ているぶん 板を小さく
+  const avH=(land&&low?Math.max(200,innerHeight-80):Math.max(260,innerHeight*(land?.78:.62)-(land?48:0)))-nH;
   u=Math.floor(Math.max(30,Math.min(Math.min(innerWidth,innerHeight)>=700?124:100,avW/cols,avH/fitH)));
   // 板は 使える幅・高さいっぱいに広げる。問題は左上、残りは自由に書ける場所
   WU=Math.max(cols,avW/u);HU=Math.max(rowsH,avH/u+extra);
@@ -1989,7 +1995,7 @@ function applyFixes(map){fixMap=map||{};S.fixDone=S.fixDone||{};S.fixQ=S.fixQ||[
   for(const [fid,raw] of Object.entries(fixMap)){if(S.fixDone[fid])continue;let f;try{f=JSON.parse(raw)}catch(e){continue}
     if(f.app!==APP)continue;const r=fixItem(f);let amt=0;
     if(r&&f.deduct&&r.earned>0){amt=Math.min(S.points,Math.max(1,Math.round(r.earned/r.n)));S.points-=amt}
-    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null)fixAdd(r.q);ch=true}
+    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null){const m=String(f.msg||'').trim();fixAdd(m?{...r.q,fmsg:m.slice(0,60)}:r.q)}ch=true}
   if(ch)save();return ch}
 // ほかの教科に なおしが来ているか（同じ端末なので その教科の保存を見る）
 function otherFix(){
@@ -1999,7 +2005,8 @@ function otherFix(){
   return ''}
 function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).length,oth=n?'':otherFix();
   if(!n&&!oth){b.hidden=true;return}b.hidden=false;
-  if(n){b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div><button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
+  if(n){const all=S.fixQ.filter(p=>p.fmsg),ms=all.slice(0,3);
+    b.innerHTML=`<div class="fx-h">おうちの人から なおしが きてる！</div><div class="fx-s">${fixLabel()}</div>${ms.map(p=>`<div class="fx-m">${p.fmsg.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`).join('')}${all.length>3?`<div class="fx-s" style="margin-top:-4px">ほか${all.length-3}こは 練習のときに 出るよ</div>`:''}<button class="btn fx-go" id="fixGo">なおしをする（${n}${FIX_UNIT}）</button>`;$('fixGo').onclick=()=>startQuiz('fix');return}
   const a=document.querySelector(`.subjects a[data-app="${oth}"]`),href=a?a.getAttribute('href'):(oth==='hissan'?'hissan/':'../');
   b.innerHTML=`<div class="fx-h">${wesc(appName(oth))}に なおしが きてる！</div><div class="fx-s">おうちの人が 見なおしてくれたよ。</div><a class="btn fx-go" href="${href}">${wesc(appName(oth))}を ひらく</a>`}
 {const _rhF=renderHome;renderHome=function(...a){const r=_rhF.apply(this,a);try{renderFixBox();checkDecisions()}catch(e){}return r}}

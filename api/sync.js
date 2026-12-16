@@ -168,7 +168,8 @@ async function handle(req, res) {
       const fid = String(f.fid || ''), app = f.app === 'hissan' ? 'hissan' : f.app === 'kanji' ? 'kanji' : '';
       const t = Number(f.t), i = Number(f.i);
       if (!REQ_RE.test(fid) || !app || !Number.isInteger(t) || t <= 0 || !Number.isInteger(i) || i < 0 || i > 30) return send(res, 400, { error: 'bad_fix' });
-      await db([['HSET', 'kq:fix:' + id, fid, JSON.stringify({ app, t, i, deduct: !!f.deduct, at: Date.now() })], ['EXPIRE', 'kq:fix:' + id, TTL]]);
+      const msg = String(f.msg || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 60); // おうちの人の ひとこと（なくてもよい）
+      await db([['HSET', 'kq:fix:' + id, fid, JSON.stringify({ app, t, i, deduct: !!f.deduct, msg, at: Date.now() })], ['EXPIRE', 'kq:fix:' + id, TTL]]);
       return send(res, 200, { ok: true });
     }
     const r = String(b.req || '');
