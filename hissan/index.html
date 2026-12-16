@@ -615,6 +615,63 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 .subjects{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;display:flex;justify-content:center;gap:6px}
 .subjects a{display:flex;align-items:center;gap:6px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 var(--ink)}
 .subjects a[aria-current="page"]{background:var(--yellow)}
+.gachabox{padding:12px;border:3px solid #E0A100;border-radius:16px;background:linear-gradient(180deg,#FFF7D6,#FFE9A8);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gachabox .gb-t{font-weight:800;font-size:16px;flex:1;min-width:0;line-height:1.5}.gachabox .gb-t small{display:block;font-weight:600;font-size:12px;color:#7a5a00}
+.gachabox .gb-go{flex:none;padding:10px 16px;font-size:17px}.gachabox.hint{border-style:dashed;background:#FFFBEA}
+.gacha-ov{position:fixed;inset:0;z-index:90;background:rgba(10,20,40,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.gacha-pn{position:relative;background:linear-gradient(180deg,#FFF9E3,#fff 60%);border:4px solid var(--ink);border-radius:22px;padding:16px 16px 14px;width:min(360px,100%);text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;overflow:hidden}
+.gacha-pn h3{margin:0;font-size:20px;letter-spacing:.1em}
+.gstage{position:relative;width:240px;height:270px}
+/* きかい */
+.gm{position:absolute;left:30px;top:0;width:180px;height:250px;transform-origin:50% 100%}
+.gm .dome{position:absolute;left:5px;top:0;width:170px;height:138px;border-radius:85px 85px 18px 18px;background:radial-gradient(circle at 32% 26%,#fff 0 12%,#E8F7FF 40%,#BFE6FF);border:4px solid var(--ink);overflow:hidden}
+.gm .dome::after{content:'';position:absolute;left:22px;top:14px;width:34px;height:60px;border-radius:50%;background:rgba(255,255,255,.75);transform:rotate(25deg)}
+.gm .cp{position:absolute;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);overflow:hidden;animation:gbob 2.4s ease-in-out infinite}
+.gm .cp::before{content:'';position:absolute;left:0;right:0;top:0;height:50%;background:#fff;border-bottom:3px solid var(--ink)}
+@keyframes gbob{50%{transform:translateY(-3px) rotate(8deg)}}
+.gm.turn .cp{animation:gmix .25s linear infinite}
+@keyframes gmix{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-10px) rotate(90deg)}50%{transform:translate(-5px,-4px) rotate(180deg)}75%{transform:translate(4px,-12px) rotate(270deg)}100%{transform:translate(0,0) rotate(360deg)}}
+.gm .body{position:absolute;left:12px;top:128px;width:156px;height:112px;background:linear-gradient(180deg,#FF6B6B,#E5484D);border:4px solid var(--ink);border-radius:12px}
+.gm .body::before{content:'GACHA';position:absolute;left:0;right:0;top:6px;font-family:var(--f-pixel);font-size:13px;color:#fff;letter-spacing:.15em}
+.gm .knob{position:absolute;left:56px;top:154px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3A8,#FFCF1F 55%,#E0A100);border:4px solid var(--ink)}
+.gm .knob::after{content:'';position:absolute;left:19px;top:3px;width:7px;height:38px;background:var(--ink);border-radius:4px}
+.gm .chute{position:absolute;left:122px;top:206px;width:36px;height:26px;background:#3A1D1D;border:4px solid var(--ink);border-radius:8px 8px 4px 4px}
+.gm.turn{animation:gshake .12s linear 8}
+@keyframes gshake{25%{transform:rotate(-1.2deg)}75%{transform:rotate(1.2deg)}}
+.gm.turn .knob{animation:gknob 1.1s cubic-bezier(.5,0,.4,1)}
+@keyframes gknob{to{transform:rotate(720deg)}}
+.gm.dim{opacity:.18;transition:opacity .4s}
+/* でてくる カプセル */
+.gcap{position:absolute;left:140px;top:212px;width:32px;height:32px;opacity:0}
+.gcap svg{width:100%;height:100%;overflow:visible;display:block}
+.gcap .top,.gcap .bot{transform-box:fill-box;transform-origin:50% 100%}.gcap .bot{transform-origin:50% 0}
+.gcap.roll{opacity:1;animation:groll .9s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes groll{0%{transform:translate(0,-10px) rotate(0)}45%{transform:translate(0,22px) rotate(200deg)}65%{transform:translate(-8px,12px) rotate(260deg)}100%{transform:translate(-20px,24px) rotate(360deg)}}
+.gcap.big{left:72px;top:70px;width:96px;height:96px;opacity:1;transition:all .55s cubic-bezier(.3,1.4,.5,1)}
+.gcap.wig{animation:gwig .38s ease-in-out 3}
+@keyframes gwig{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+.gcap.open .top,.gcap.open ellipse{animation:gopen .55s cubic-bezier(.3,.6,.4,1) forwards}
+.gcap.open .bot{animation:gdown .55s ease-in forwards}
+@keyframes gopen{to{transform:translate(-30px,-80px) rotate(-50deg);opacity:0}}
+@keyframes gdown{to{transform:translateY(60px) rotate(15deg);opacity:0}}
+/* ひかり */
+.grays{position:absolute;left:50%;top:118px;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;opacity:0;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,207,31,.55) 0 10deg,transparent 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.grays.on{opacity:1;animation:grot 6s linear infinite,gfade .4s ease-out}
+.grays.miss{background:repeating-conic-gradient(from 0deg,rgba(127,200,255,.45) 0 10deg,transparent 10deg 22deg)}
+@keyframes grot{to{transform:rotate(360deg)}}@keyframes gfade{from{opacity:0;transform:scale(.4)}}
+.gflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.gflash.on{animation:gfl .5s ease-out}
+@keyframes gfl{0%{opacity:.95}100%{opacity:0}}
+.g-res{position:absolute;left:0;right:0;top:64px;font-size:26px;font-weight:900;opacity:0;transform:scale(.3)}
+.g-res.on{opacity:1;transform:scale(1);transition:all .45s cubic-bezier(.3,1.6,.5,1)}
+.g-res b{display:block;font-family:var(--f-pixel);font-size:54px;line-height:1.1;margin-top:6px}
+.g-res.hit{color:#C25E00;text-shadow:0 3px 0 #FFE27A}.g-res.hit b{color:#E08600;-webkit-text-stroke:2px var(--ink)}
+.g-res.miss{color:#2B5E9E}.g-res.miss b{color:#4A9BEA;-webkit-text-stroke:2px var(--ink)}
+.gstar{position:absolute;width:14px;height:14px;background:#FFCF1F;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);pointer-events:none;animation:gstar .9s ease-out forwards}
+@keyframes gstar{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg);opacity:0}}
+.g-msg{font-size:15px;font-weight:700;min-height:22px}
+@media (prefers-reduced-motion:reduce){.gm.turn,.gm.turn .knob,.gm.turn .cp,.gcap.wig,.grays.on{animation:none}}
+.gacha-got{margin-top:8px;padding:8px 10px;border-radius:12px;background:#FFF1BF;border:2px solid #E0A100;font-weight:800}
 .linkbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px dashed var(--line);border-radius:14px;background:var(--sky-lite)}
 .link-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
 .link-h span{font-size:12px;font-weight:500}
@@ -696,6 +753,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
     <h2><span class="flag"></span><span id="qTitle">今日のクエスト</span></h2>
     <div class="status" id="status"></div>
     <div class="linkbox" id="linkBox" hidden></div>
+    <div class="gachabox" id="gachaBox" hidden></div>
     <button class="btn bigstart" id="startBtn">スタート</button>
     <button class="btn violet chal-btn" id="chalBtn" hidden></button>
   </section>
@@ -1196,7 +1254,7 @@ let linkGot=0;
 function earn(e){if(!W.linked){S.points+=e;S.total+=e;return e}
   freshW();const v=linkPt(e);const d=wDay();const me=d[APP]||(d[APP]={earned:0,cleared:false});
   me.earned+=v;W.points+=v;W.total+=v;return v}
-function markCleared(){if(!W.linked)return;const d=wDay();(d[APP]||(d[APP]={earned:0,cleared:false})).cleared=true}
+function markCleared(){try{gachaClear()}catch(e){}if(!W.linked)return;const d=wDay();(d[APP]||(d[APP]={earned:0,cleared:false})).cleared=true}
 function settleLink(){linkGot=0;if(!W.linked)return 0;const d=wDay();const apps=Object.keys(d).filter(k=>k!=='bonus'&&d[k]&&typeof d[k]==='object');
   const k=apps.filter(a=>d[a].cleared).length,sum=apps.reduce((s,a)=>s+(d[a].earned||0),0);
   const want=Math.round(sum*(linkMul(k)-1)),add=want-(d.bonus||0);
@@ -2055,7 +2113,7 @@ function finish(){
   body+=linkSummary();
   if(streakGot)body+=`<div class="sub" style="color:var(--red)">${STREAK_DAYS}日連続ボーナス +${streakGot}pt！</div>`;
   save();
-  $('scoreBox').innerHTML=head+body;
+  $('scoreBox').innerHTML=head+body+(gachaJust?`<div class="gacha-got">かんじ・ひっさん 両方 合格！ ガチャけん 1まい ゲット！</div>`:'');if(gachaJust){gachaJust=false;setTimeout(()=>sfx('clear'),400)}
   const miss=results.filter(r=>!r.ok);
   $('missBox').hidden=!miss.length;
   $('missBox').innerHTML=`<h3>まちがえた問題</h3>`+miss.map(r=>`<div class="miss"><span class="t ${r.p.kind==='word'?'wordk':''}">${esc(probText(r.p))}</span><span class="k">${esc(ansText(r.p))}</span></div>`).join('');
@@ -2389,6 +2447,63 @@ $('mYes').onclick=()=>{$('modal').hidden=true;const c=mCb;mCb=null;c&&c()};
 
 /* ===== 音と演出 ===== */
 let ac=null;
+/* ===== ガチャけん =====
+   同じ日に かんじ と ひっさん の テストに 両方合格すると ガチャけんを 1まい（1日1まい）。
+   1回ひくと あたり +20pt／はずれ +5pt（半々）。連携していなくても 同じサイトの財布（questWallet.v1）の W.gacha で 数える。
+   ポイントは 半分にしない・連携ボーナス（×1.5）にも入れない。ポイントを使って ひくことは できない */
+const GACHA_APPS=['kanji','hissan'],GACHA_HIT=20,GACHA_MISS=5,GACHA_P=.5;
+let gachaJust=false;
+function gW(){if(!W.gacha||typeof W.gacha!=='object')W.gacha={n:0,days:{},log:[]};const g=W.gacha;g.days=g.days||{};g.log=g.log||[];g.n=g.n||0;return g}
+function gachaClear(){freshW();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]={});d[APP]=1;
+  if(!d.got&&GACHA_APPS.every(a=>d[a])){d.got=1;g.n++;gachaJust=true}
+  const old=dkey(new Date(Date.now()-14*864e5));for(const k of Object.keys(g.days))if(k<old)delete g.days[k];
+  saveW()}
+function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const hit=Math.random()<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
+  g.n--;g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
+function renderGachaBox(){const b=$('gachaBox');if(!b)return;freshW();const g=gW(),d=g.days[todayKey()]||{};
+  if(g.n>0){b.className='gachabox';b.hidden=false;
+    b.innerHTML=`<div class="gb-t">ガチャけん ×${g.n}<small>あたり +${GACHA_HIT}pt／はずれ +${GACHA_MISS}pt</small></div><button class="btn gb-go" id="gachaGo">ガチャを ひく！</button>`;
+    $('gachaGo').onclick=openGacha;return}
+  const other=GACHA_APPS.find(a=>a!==APP),used=W.apps&&W.apps[other]&&recent(W.apps[other]);
+  if(!used&&!d[other]){b.hidden=true;return}
+  const nm={kanji:'かんじ',hissan:'ひっさん'};b.className='gachabox hint';b.hidden=false;
+  b.innerHTML=`<div class="gb-t">${d.got?'今日の ガチャけんは もらったよ！':`今日：${GACHA_APPS.map(a=>`${nm[a]} ${d[a]?'✓':'まだ'}`).join('／')}`}<small>${d.got?'また明日、両方 合格しよう':`両方の テストに 合格すると ガチャけん 1まい`}</small></div>`}
+function openGacha(){const ov=document.createElement('div');ov.className='gacha-ov';
+  const cols=['#FF6B6B','#FFCF1F','#7FC8FF','#7BD88F','#C59BFF','#FF9F43','#FF8FC8','#5ED1C4'];
+  const pos=[[10,84],[42,94],[76,86],[110,96],[132,78],[24,56],[60,60],[96,54],[124,44],[46,28],[84,24]];
+  const caps=pos.map(([x,y],i)=>`<i class="cp" style="background:${cols[i%cols.length]};left:${x}px;top:${y}px;animation-delay:${-i*.31}s"></i>`).join('');
+  const g=gW();
+  ov.innerHTML=`<div class="gacha-pn"><h3>ガチャ</h3>
+    <div class="gstage" id="gst"><div class="grays" id="grays"></div>
+      <div class="gm" id="gm"><div class="dome">${caps}</div><div class="body"></div><div class="knob"></div><div class="chute"></div></div>
+      <div class="gcap" id="gcap"><svg viewBox="0 0 100 100"><path class="bot" id="gcapB" d="M3,50 A47,47 0 0 0 97,50 Z" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><path class="top" d="M3,50 A47,47 0 0 1 97,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="34" cy="28" rx="11" ry="6" fill="#fff" opacity=".8" transform="rotate(-25 34 28)"/></svg></div>
+      <div class="g-res" id="gRes"></div><div class="gflash" id="gfl"></div></div>
+    <div class="g-msg" id="gMsg">ガチャけん ×${g.n}・ハンドルを まわそう！</div>
+    <div class="row" id="gBtns"><button class="btn" id="gTurn">まわす！</button></div></div>`;
+  document.body.appendChild(ov);
+  let busy=false;const close=()=>{ov.remove();renderHome()};
+  const T=(ms,f)=>setTimeout(f,matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(ms,150):ms);
+  const stars=(n,col)=>{const st=$('gst');for(let i=0;i<n;i++){const s=document.createElement('span');s.className='gstar';const a=Math.random()*6.283,r=70+Math.random()*80;
+    s.style.left='113px';s.style.top='112px';s.style.background=col;s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',Math.sin(a)*r+'px');st.appendChild(s);setTimeout(()=>s.remove(),1000)}};
+  const turn=()=>{if(busy)return;const r=drawGacha();if(!r){close();return}busy=true;
+    $('gTurn').disabled=true;$('gMsg').textContent='ぐるぐる…';
+    const gm=$('gm'),cap=$('gcap');gm.classList.add('turn');sfx('reveal');
+    const cc=cols[Math.floor(Math.random()*cols.length)];$('gcapB').setAttribute('fill',cc);
+    T(1150,()=>{gm.classList.remove('turn');cap.classList.add('roll');$('gMsg').textContent='コロン！';
+      T(950,()=>{gm.classList.add('dim');cap.classList.remove('roll');cap.style.transform='';cap.classList.add('big');$('gMsg').textContent='なにが でるかな…？';
+        T(600,()=>{cap.classList.add('wig');
+          T(1250,()=>{cap.classList.remove('wig');cap.classList.add('open');$('gfl').classList.add('on');
+            const rays=$('grays');rays.classList.add('on');if(!r.hit)rays.classList.add('miss');
+            $('gRes').className='g-res '+(r.hit?'hit':'miss');$('gRes').innerHTML=`${r.hit?'あたり！':'はずれ'}<b>+${r.pt}pt</b>`;
+            requestAnimationFrame(()=>$('gRes').classList.add('on'));
+            stars(r.hit?22:8,r.hit?'#FFCF1F':'#7FC8FF');
+            if(r.hit){sfx('clear');rain()}else sfx('reveal');
+            const n=gW().n;$('gMsg').textContent=r.hit?`やったね！ ${S.points}pt に なったよ`:`つぎは あたるかも！ ${S.points}pt`;
+            $('gBtns').innerHTML=`${n>0?`<button class="btn" id="gMore">もう1回（のこり${n}）</button>`:''}<button class="btn ${n>0?'white':'green'}" id="gOk">OK</button>`;
+            $('gOk').onclick=close;if($('gMore'))$('gMore').onclick=()=>{ov.remove();openGacha()};busy=false})})})})};
+  $('gTurn').onclick=turn;
+  ov.addEventListener('click',e=>{if(e.target===ov&&!busy&&!$('gTurn'))close();else if(e.target===ov&&!busy&&$('gTurn')&&!$('gTurn').disabled)close()})}
+{const _rhG=renderHome;renderHome=function(...a){const r=_rhG.apply(this,a);try{renderGachaBox()}catch(e){}return r}}
 function sfx(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const seq={tap:[[880,.035],[1175,.05]],coin:[[988,.07],[1319,.22]],miss:[[330,.12],[262,.22]],reveal:[[784,.06]],clear:[[523,.1],[659,.1],[784,.1],[1047,.3]]}[kind];
   let t=ac.currentTime;for(const [f,d] of seq){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
 function popText(t){const d=document.createElement('div');d.className='pop';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),800)}
