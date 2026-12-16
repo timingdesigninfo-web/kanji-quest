@@ -183,29 +183,31 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .grays{position:absolute;left:50%;top:118px;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;opacity:0;pointer-events:none;
   background:repeating-conic-gradient(from 0deg,rgba(255,207,31,.55) 0 10deg,transparent 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
 .grays.on{opacity:1;animation:grot 6s linear infinite,gfade .4s ease-out}
-.grays.miss{background:repeating-conic-gradient(from 0deg,rgba(127,200,255,.45) 0 10deg,transparent 10deg 22deg)}
+.grays.g-miss{background:repeating-conic-gradient(from 0deg,rgba(127,200,255,.45) 0 10deg,transparent 10deg 22deg)}
 @keyframes grot{to{transform:rotate(360deg)}}@keyframes gfade{from{opacity:0;transform:scale(.4)}}
 .gflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.gflash.on{animation:gfl .5s ease-out}
 @keyframes gfl{0%{opacity:.95}100%{opacity:0}}
 .g-res{position:absolute;left:0;right:0;top:64px;font-size:26px;font-weight:900;opacity:0;transform:scale(.3)}
 .g-res.on{opacity:1;transform:scale(1);transition:all .45s cubic-bezier(.3,1.6,.5,1)}
 .g-res b{display:block;font-family:var(--f-pixel);font-size:54px;line-height:1.1;margin-top:6px}
-.g-res.hit{color:#C25E00;text-shadow:0 3px 0 #FFE27A}.g-res.hit b{color:#E08600;-webkit-text-stroke:2px var(--ink)}
-.g-res.miss{color:#2B5E9E}.g-res.miss b{color:#4A9BEA;-webkit-text-stroke:2px var(--ink)}
+.g-res.g-hit{color:#C25E00;text-shadow:0 3px 0 #FFE27A}.g-res.g-hit b{color:#E08600;-webkit-text-stroke:2px var(--ink)}
+.g-res.g-miss{color:#2B5E9E}.g-res.g-miss b{color:#4A9BEA;-webkit-text-stroke:2px var(--ink)}
 .gstar{position:absolute;width:14px;height:14px;background:#FFCF1F;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);pointer-events:none;animation:gstar .9s ease-out forwards}
 @keyframes gstar{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg);opacity:0}}
 .g-msg{font-size:15px;font-weight:700;min-height:22px}
+.g-btns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:2px}.g-btns .btn{width:100%;margin:0;font-size:17px;padding:12px 16px}
 @media (prefers-reduced-motion:reduce){.gm.turn,.gm.turn .knob,.gm.turn .cp,.gcap.wig,.grays.on{animation:none}}
 .gachabox.has{border-width:4px;box-shadow:0 0 0 4px #FFE27A;animation:gbx 1.6s ease-in-out infinite}
 @keyframes gbx{50%{box-shadow:0 0 0 8px rgba(255,207,31,.35)}}
 .gachabox.has .gb-go{animation:gbtn 1.2s ease-in-out infinite}@keyframes gbtn{0%,100%{transform:translateY(0)}15%{transform:translateY(-5px) rotate(-3deg)}30%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(3deg)}60%{transform:translateY(0)}}
 .gb-ic{flex:none;width:42px;height:42px}.gachabox .nw{white-space:nowrap}
 @media(max-width:560px){.gachabox .gb-go{flex:1 1 100%}} /* スマホ：ボタンは下の行に（ことばの途中で 折り返さない） */.gb-new{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#E5484D;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+.rl-b{display:inline-block;font-size:14px;font-weight:900;color:#fff;background:linear-gradient(90deg,#FF6B6B,#FFCF1F,#7BD88F,#7FC8FF,#C59BFF);border-radius:999px;padding:2px 14px}
 .gintro .gi-m{width:120px;height:130px;margin:0 auto}.gintro p{margin:0}
 @media (prefers-reduced-motion:reduce){.gachabox.has,.gachabox.has .gb-go{animation:none}}
-.gcap.rare .bot{fill:url(#gRainbow)}.grays.rare{background:repeating-conic-gradient(from 0deg,rgba(255,107,107,.5) 0 8deg,rgba(255,207,31,.5) 8deg 16deg,rgba(123,216,143,.5) 16deg 24deg,rgba(127,200,255,.5) 24deg 32deg,rgba(197,155,255,.5) 32deg 40deg,transparent 40deg 48deg)}
-.g-res.rare{color:#7C2BD9;text-shadow:0 3px 0 #F3E3FF}.g-res.rare b{font-family:inherit;font-size:30px;color:#7C4DFF;-webkit-text-stroke:0;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
-.g-res.rare .rl{display:inline-block;font-size:14px;font-weight:900;color:#fff;background:linear-gradient(90deg,#FF6B6B,#FFCF1F,#7BD88F,#7FC8FF,#C59BFF);border-radius:999px;padding:2px 12px;margin-bottom:4px}
+.gcap.g-rare .bot{fill:url(#gRainbow)}.grays.g-rare{background:repeating-conic-gradient(from 0deg,rgba(255,107,107,.5) 0 8deg,rgba(255,207,31,.5) 8deg 16deg,rgba(123,216,143,.5) 16deg 24deg,rgba(127,200,255,.5) 24deg 32deg,rgba(197,155,255,.5) 32deg 40deg,transparent 40deg 48deg)}
+.g-res.g-rare{color:#7C2BD9;text-shadow:0 3px 0 #F3E3FF}.g-res.g-rare b{font-family:inherit;font-size:30px;color:#7C4DFF;-webkit-text-stroke:0;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.g-res.g-rare .rl{display:inline-block;font-size:14px;font-weight:900;color:#fff;background:linear-gradient(90deg,#FF6B6B,#FFCF1F,#7BD88F,#7FC8FF,#C59BFF);border-radius:999px;padding:2px 12px;margin-bottom:4px}
 .gacha-got{margin-top:8px;padding:8px 10px;border-radius:12px;background:#FFF1BF;border:2px solid #E0A100;font-weight:800}
 .linkbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px dashed var(--line);border-radius:14px;background:var(--sky-lite)}
 .link-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
@@ -3629,7 +3631,8 @@ function drawGacha(){freshW();const g=gW();if(!(g.n>0))return null;const x=Math.
   g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();saveW();return {hit,pt}}
 // 管理する人が書いた レア（新しいほうを使う）
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;freshW();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
-  g.rare=String(x.txt||'').slice(0,30);g.rareAt=+x.at||Date.now();saveW();return true}
+  const nt=String(x.txt||'').slice(0,30).trim();if(nt&&nt!==(g.rare||'').trim())g.rareNew=1;else if(!nt)g.rareNew=0; // 新しく決まった／かわった → 子どもに 1回 しらせる
+  g.rare=nt;g.rareAt=+x.at||Date.now();saveW();return true}
 const gachaSum=()=>{const g=gW();return {n:g.n||0,rare:g.rare||'',wins:g.log.filter(x=>x.rare).slice(-10)}};
 function renderGachaBox(){const b=$('gachaBox');if(!b)return;freshW();const g=gW(),d=g.days[todayKey()]||{};
   if(g.n>0){b.className='gachabox has';b.hidden=false;
@@ -3650,7 +3653,7 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
       <div class="gcap" id="gcap"><svg viewBox="0 0 100 100"><defs><linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B6B"/><stop offset=".25" stop-color="#FFCF1F"/><stop offset=".5" stop-color="#7BD88F"/><stop offset=".75" stop-color="#7FC8FF"/><stop offset="1" stop-color="#C59BFF"/></linearGradient></defs><path class="bot" id="gcapB" d="M3,50 A47,47 0 0 0 97,50 Z" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><path class="top" d="M3,50 A47,47 0 0 1 97,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="34" cy="28" rx="11" ry="6" fill="#fff" opacity=".8" transform="rotate(-25 34 28)"/></svg></div>
       <div class="g-res" id="gRes"></div><div class="gflash" id="gfl"></div></div>
     <div class="g-msg" id="gMsg">ガチャけん ×${g.n}・ハンドルを まわそう！</div>
-    <div class="row" id="gBtns"><button class="btn" id="gTurn">まわす！</button></div></div>`;
+    <div class="g-btns" id="gBtns"><button class="btn" id="gTurn">まわす！</button></div></div>`;
   document.body.appendChild(ov);
   let busy=false;const close=()=>{ov.remove();renderHome()};
   const T=(ms,f)=>setTimeout(f,matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(ms,150):ms);
@@ -3659,13 +3662,13 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
   const turn=()=>{if(busy)return;const r=drawGacha();if(!r){close();return}busy=true;
     $('gTurn').disabled=true;$('gMsg').textContent='ぐるぐる…';
     const gm=$('gm'),cap=$('gcap');gm.classList.add('turn');sfx('reveal');
-    const cc=cols[Math.floor(Math.random()*cols.length)];if(r.rare){cap.classList.add('rare');$('gcapB').setAttribute('fill','url(#gRainbow)')}else $('gcapB').setAttribute('fill',cc);
+    const cc=cols[Math.floor(Math.random()*cols.length)];if(r.rare){cap.classList.add('g-rare');$('gcapB').setAttribute('fill','url(#gRainbow)')}else $('gcapB').setAttribute('fill',cc);
     T(1150,()=>{gm.classList.remove('turn');cap.classList.add('roll');$('gMsg').textContent='コロン！';
       T(950,()=>{gm.classList.add('dim');cap.classList.remove('roll');cap.style.transform='';cap.classList.add('big');$('gMsg').textContent='なにが でるかな…？';
         T(600,()=>{cap.classList.add('wig');
           T(1250,()=>{cap.classList.remove('wig');cap.classList.add('open');$('gfl').classList.add('on');
-            const rays=$('grays');rays.classList.add('on');if(r.rare)rays.classList.add('rare');else if(!r.hit)rays.classList.add('miss');
-            $('gRes').className='g-res '+(r.rare?'rare':r.hit?'hit':'miss');$('gRes').innerHTML=r.rare?`<span class="rl">レア</span><br>レアが でた！<b>${wesc(r.rare)}</b>`:`${r.hit?'あたり！':'はずれ'}<b>+${r.pt}pt</b>`;
+            const rays=$('grays');rays.classList.add('on');if(r.rare)rays.classList.add('g-rare');else if(!r.hit)rays.classList.add('g-miss');
+            $('gRes').className='g-res '+(r.rare?'g-rare':r.hit?'g-hit':'g-miss');/* .miss は まちがいの一覧で使っているので g- をつける */$('gRes').innerHTML=r.rare?`<span class="rl">レア</span><br>レアが でた！<b>${wesc(r.rare)}</b>`:`${r.hit?'あたり！':'はずれ'}<b>+${r.pt}pt</b>`;
             requestAnimationFrame(()=>$('gRes').classList.add('on'));
             if(r.rare){['#FF6B6B','#FFCF1F','#7BD88F','#7FC8FF','#C59BFF'].forEach(c=>stars(8,c))}else stars(r.hit?22:8,r.hit?'#FFCF1F':'#7FC8FF');
             if(r.rare||r.hit){sfx('clear');rain();if(r.rare)setTimeout(()=>{sfx('clear');rain()},700)}else sfx('reveal');
@@ -3676,14 +3679,24 @@ function openGacha(){const ov=document.createElement('div');ov.className='gacha-
   ov.addEventListener('click',e=>{if(e.target===ov&&!busy&&!$('gTurn'))close();else if(e.target===ov&&!busy&&$('gTurn')&&!$('gTurn').disabled)close()})}
 let giT=0;
 function gachaIntro(){if($('home').hidden||[...document.querySelectorAll('.modal,.gacha-ov')].some(m=>!m.hidden&&getComputedStyle(m).display!=='none'))return; // ほかの まどが 出ているときは 出さない
-freshW();const g=gW();if(g.intro)return;
-  g.intro=1;saveW();
+freshW();const g=gW(),rare=(g.rare||'').trim();
+  if(g.intro){if(g.rareNew&&rare){g.rareNew=0;saveW();rareNotice(rare)}return}
+  g.intro=1;g.rareNew=0;saveW();
   const m=document.createElement('div');m.className='modal link-intro gintro';
   m.innerHTML=`<div class="panel" style="text-align:center"><p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em">NEW</p>
     <p style="font-size:22px;font-weight:900">ガチャが できたよ！</p><svg class="gi-m" viewBox="0 0 180 200" aria-hidden="true"><rect x="16" y="104" width="148" height="90" rx="12" fill="#E5484D" stroke="#1B2A4A" stroke-width="5"/><path d="M12,108 V70 A78,70 0 0 1 168,70 V108 Z" fill="#DDF2FF" stroke="#1B2A4A" stroke-width="5"/><circle cx="50" cy="84" r="15" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="4"/><circle cx="88" cy="90" r="15" fill="#7FC8FF" stroke="#1B2A4A" stroke-width="4"/><circle cx="126" cy="82" r="15" fill="#FF6B6B" stroke="#1B2A4A" stroke-width="4"/><circle cx="70" cy="56" r="15" fill="#7BD88F" stroke="#1B2A4A" stroke-width="4"/><circle cx="108" cy="52" r="15" fill="#C59BFF" stroke="#1B2A4A" stroke-width="4"/><circle cx="90" cy="148" r="22" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="5"/><rect x="86" y="128" width="8" height="40" rx="4" fill="#1B2A4A"/><rect x="128" y="160" width="26" height="20" rx="4" fill="#3A1D1D" stroke="#1B2A4A" stroke-width="4"/></svg>
-    <p style="font-size:15px;font-weight:600;line-height:1.8;text-align:left">同じ日に <b>かんじクエスト</b> と <b>ひっさんクエスト</b> の テストに <b>両方 合格</b>すると、<b>ガチャけん</b>が 1まい もらえるよ。<br>ガチャを まわすと <b>ポイントが もらえる！</b></p>
+    <p style="font-size:15px;font-weight:600;line-height:1.8;text-align:left">同じ日に <b>かんじクエスト</b> と <b>ひっさんクエスト</b> の テストに <b>両方 合格</b>すると、<b>ガチャけん</b>が 1まい もらえるよ。<br>ガチャを まわすと <b>ポイントが もらえる！</b>${rare?`<br>おうちの人が きめた レア <b>「${wesc(rare)}」</b>が 当たることも！`:''}</p>
     <div class="row"><button class="btn green" id="giOk">わかった！</button></div></div>`;
   document.body.appendChild(m);$('giOk').onclick=()=>m.remove()}
+// おうちの人が レアを 決めた／かえたときの おしらせ（1回だけ）
+function rareNotice(rare){const m=document.createElement('div');m.className='modal link-intro gintro';
+  m.innerHTML=`<div class="panel" style="text-align:center"><p style="margin:0"><span class="rl-b">レア</span></p>
+    <p style="font-size:21px;font-weight:900">おうちの人が レアを きめたよ！</p>
+    <svg class="gi-m" style="width:96px;height:96px" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gRnN" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B6B"/><stop offset=".25" stop-color="#FFCF1F"/><stop offset=".5" stop-color="#7BD88F"/><stop offset=".75" stop-color="#7FC8FF"/><stop offset="1" stop-color="#C59BFF"/></linearGradient></defs><path d="M6,50 A44,44 0 0 0 94,50 Z" fill="url(#gRnN)" stroke="#1B2A4A" stroke-width="6"/><path d="M6,50 A44,44 0 0 1 94,50 Z" fill="#fff" stroke="#1B2A4A" stroke-width="6"/><ellipse cx="34" cy="30" rx="10" ry="5" fill="#E8EEF5" transform="rotate(-25 34 30)"/></svg>
+    <p style="font-size:22px;font-weight:900;color:#7C4DFF;word-break:keep-all;overflow-wrap:anywhere">「${wesc(rare)}」</p>
+    <p style="font-size:15px;font-weight:600;line-height:1.8">ガチャで 当たるかも！<br>かんじ と ひっさん の 両方に 合格して ガチャけんを ゲットしよう。</p>
+    <div class="row"><button class="btn green" id="giOk">わかった！</button></div></div>`;
+  document.body.appendChild(m);sfx('reveal');$('giOk').onclick=()=>m.remove()}
 {const _rhG=renderHome;renderHome=function(...a){const r=_rhG.apply(this,a);try{renderGachaBox()}catch(e){}try{if(S.onboarded&&!giT){giT=1;setTimeout(()=>{giT=0;try{gachaIntro()}catch(e){}},900)}}catch(e){}return r}}
 function sfx(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const seq={tap:[[880,.035],[1175,.05]],coin:[[988,.07],[1319,.22]],miss:[[330,.12],[262,.22]],reveal:[[784,.06]],clear:[[523,.1],[659,.1],[784,.1],[1047,.3]]}[kind];
   let t=ac.currentTime;for(const [f,d] of seq){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
