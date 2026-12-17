@@ -37,6 +37,7 @@
 .sqp-l{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;margin-top:4px}.sqp-l small{font-weight:500;color:#556}
 .sqp-ab{margin-left:auto;display:flex;gap:4px}.sqp-row{display:flex;flex-wrap:wrap;gap:4px}.sqp .seg{font:inherit;font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px;border:2px solid var(--ink);background:#fff;cursor:pointer;color:var(--ink)}.sqp .seg.on{background:var(--yellow,#FFCF1F)}.sqp .seg:disabled{opacity:.35}
 .sqp-grid{display:flex;flex-wrap:wrap;gap:4px;padding:2px}
+.sqp-add{text-align:left}.sqp-ar{display:flex;gap:6px;margin-top:4px}.sqp-ar input{flex:1;min-width:0;font:inherit;font-size:18px;padding:8px 10px;border:2px solid #D8D2F0;border-radius:10px}.sqp-addg{background:#FFF4E5}.sqp-kg{width:auto!important;padding:0 8px!important;gap:3px}.sqp-kg i{font-size:11px;font-style:normal;font-weight:700;opacity:.85}.sqp-msg{font-size:13px;font-weight:700;color:#C2410C}
 .sqp-term{margin-top:6px;padding:6px 8px 8px;border-radius:10px;background:#F6F3FF}.sqp-th{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;margin-bottom:4px}.sqp-th small{font-weight:500;color:#556}
 .sqp-k{width:38px;height:38px;font-size:20px;font-weight:700;border-radius:8px;border:2px solid #C9C2E6;background:#fff;color:#99a;cursor:pointer;font-family:inherit}
 .sqp-k.on{background:#7C4DFF;border-color:#5B2FD1;color:#fff}.sqp-none{font-size:13px;color:#889}
@@ -3070,7 +3071,11 @@ let SQP=null;
 function sqDefTerms(g){const t=TERMS[g]||['','',''],own=+HS.grade||g;
   const k=g<own?2:g>own?0:nowTerm();const a=[0,1,2].filter(i=>i<=k&&t[i]);return new Set(a.length?a:[0,1,2].filter(i=>t[i]))}
 const sqPickAll=()=>{const t=TERMS[SQP.g]||[];return [...new Set([...[...SQP.terms].sort().map(i=>t[i]||'').join('')])]};
-const sqPickSel=()=>sqPickAll().filter(c=>!SQP.off.has(c));
+const sqPickSel=()=>{const a=sqPickAll().filter(c=>!SQP.off.has(c));return [...a,...SQP.add.filter(c=>!a.includes(c))]};
+// 自分で打ちこんだ字：問題がある字だけ たす（リストにある字なら オンにする）
+function sqAddChars(txt){const cs=[...new Set([...String(txt||'')].filter(c=>/[\u4e00-\u9fff々]/.test(c)))],all=sqPickAll(),none=[];
+  for(const c of cs){if(all.includes(c)){SQP.off.delete(c);continue}if(!BANK.some(b=>b.ans.includes(c))){none.push(c);continue}if(!SQP.add.includes(c))SQP.add.push(c)}
+  SQP.msg=none.length?`問題が ない字：${none.join('')}（たせません）`:'';}
 // その字で 出せる問題の数（子どもの学年で まだ習っていない字が 答えに入る問題は出ない）
 function sqAvail(sel){const own=Math.max(+HS.grade||0,SQP.g),set=new Set(sel);
   return BANK.filter(b=>[...b.ans].some(c=>set.has(c))&&[...b.ans].every(c=>set.has(c)||!KG[c]||KG[c]<=own)).length}
@@ -3081,16 +3086,19 @@ function renderSqPick(m){const t=TERMS[SQP.g]||['','',''],all=sqPickAll(),sel=sq
   m.querySelector('#sqPick').innerHTML=`
     <div class="sqp-l">学年</div><div class="sqp-row">${[1,2,3,4,5,6].map(g=>`<button class="seg ${g===SQP.g?'on':''}" data-sg="${g}">${g}年</button>`).join('')}</div>
     <div class="sqp-l">学期</div><div class="sqp-row">${[0,1,2].map(i=>`<button class="seg ${SQP.terms.has(i)?'on':''}" data-st="${i}" ${t[i]?'':'disabled'}>${i+1}学期</button>`).join('')}</div>
-    <div class="sqp-l">漢字 <small>${sel.length}/${all.length}字</small><span class="sqp-ab"><button class="seg" data-sa="1">ぜんぶ</button><button class="seg" data-sa="0">はずす</button></span></div>
+    <div class="sqp-l">漢字 <small>${sel.length}/${all.length+SQP.add.filter(c=>!all.includes(c)).length}字</small><span class="sqp-ab"><button class="seg" data-sa="1">ぜんぶ</button><button class="seg" data-sa="0">はずす</button></span></div>
     ${groups.map(([i,cs])=>{const on=cs.filter(c=>!SQP.off.has(c)).length;
       return `<div class="sqp-term"><div class="sqp-th">${i+1}学期 <small>${on}/${cs.length}字</small><span class="sqp-ab"><button class="seg" data-tt="${i}:1">ぜんぶ</button><button class="seg" data-tt="${i}:0">はずす</button></span></div>
         <div class="sqp-grid">${cs.map(c=>`<button class="sqp-k ${SQP.off.has(c)?'':'on'}" data-sk="${c}">${c}</button>`).join('')}</div></div>`}).join('')||'<span class="sqp-none">学期を えらんでください</span>'}
+    ${(()=>{const ad=SQP.add.filter(c=>!all.includes(c));return ad.length?`<div class="sqp-term sqp-addg"><div class="sqp-th">たした字 <small>${ad.length}字・おすと けせます</small></div><div class="sqp-grid">${ad.map(c=>`<button class="sqp-k on sqp-kg" data-sx="${c}">${c}<i>${KG[c]?KG[c]+'年':'中学'}</i></button>`).join('')}</div></div>`:''})()}
+    ${SQP.msg?`<div class="sqp-msg">${esc(SQP.msg)}</div>`:''}
     <div class="sqp-n">${n?`問題は <b>${SQ_N}問</b>（1問 ${SQ_PT}pt・ぜんぶで${SQ_N*SQ_PT}pt）${n<SQ_N?`<br><small>えらんだ字の問題は ${n}こなので、同じ問題が くりかえし出ます</small>`:''}`:'<b>漢字を 1つ以上 えらんでください</b>'}</div>`;
   const go=m.querySelector('.row [data-i="1"]');if(go)go.disabled=!n;if(pn)pn.scrollTop=top}
 function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const s=HS.sq,live=s&&Date.now()<s.exp;
-  const g0=Math.min(6,Math.max(1,+HS.grade||1));SQP={g:g0,terms:sqDefTerms(g0),off:new Set()};
+  const g0=Math.min(6,Math.max(1,+HS.grade||1));SQP={g:g0,terms:sqDefTerms(g0),off:new Set(),add:[],msg:''};
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">特別クエストを送る</p>
     <div id="sqPick" class="sqp"></div>
+    <div class="sqp-add"><div class="sqp-l">リストにない字を たす</div><div class="sqp-ar"><input id="sqAddIn" type="text" placeholder="例：岩森鳴" autocomplete="off"><button class="seg" id="sqAddBtn">たす</button></div></div>
     <p style="font-size:13px;font-weight:500;margin:0;text-align:left;line-height:1.7">にがての字を先に出します。まちがえた字は 復習で書けたら1字 ${SQ_REV_PT}pt。送ってから24時間 ゆうこうです。${live?'<br><b>いまの特別クエストは おわりになります。</b>':''}</p>`,
     [{t:'やめる',cls:'white'},{t:'送る',on:()=>sendSq()}]);
   const m=[...document.querySelectorAll('.modal.link-intro')].pop();m.classList.add('sqp-modal');
@@ -3100,7 +3108,10 @@ function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;c
     else if(b.dataset.sa){SQP.off=b.dataset.sa==='1'?new Set():new Set(sqPickAll())}
     else if(b.dataset.tt){const [i,on]=b.dataset.tt.split(':');const cs=[...((TERMS[SQP.g]||[])[+i]||'')];cs.forEach(c=>on==='1'?SQP.off.delete(c):SQP.off.add(c))}
     else if(b.dataset.sk){const c=b.dataset.sk;SQP.off.has(c)?SQP.off.delete(c):SQP.off.add(c)}
-    renderSqPick(m)});
+    else if(b.dataset.sx){SQP.add=SQP.add.filter(c=>c!==b.dataset.sx)}
+    SQP.msg='';renderSqPick(m)});
+  const ai=m.querySelector('#sqAddIn'),add=()=>{if(!ai.value.trim())return;sqAddChars(ai.value);ai.value='';renderSqPick(m)};
+  m.querySelector('#sqAddBtn').addEventListener('click',add);ai.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}});
   renderSqPick(m)}
 async function sendSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!SQP)return;const sid=rid(12),sel=sqPickSel();if(!sel.length)return;
   try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sq',id:HS.id,admin:w.admin,sq:{sid,chars:sel.join(''),g:SQP.g,t:[...SQP.terms].sort()}})});
