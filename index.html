@@ -38,6 +38,7 @@
 .sqp-ab{margin-left:auto;display:flex;gap:4px}.sqp-row{display:flex;flex-wrap:wrap;gap:4px}.sqp .seg{font:inherit;font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px;border:2px solid var(--ink);background:#fff;cursor:pointer;color:var(--ink)}.sqp .seg.on{background:var(--yellow,#FFCF1F)}.sqp .seg:disabled{opacity:.35}
 .sqp-grid{display:flex;flex-wrap:wrap;gap:4px;padding:2px}
 .sqp-add{text-align:left}.sqp-ar{display:flex;gap:6px;margin-top:4px}.sqp-ar input{flex:1;min-width:0;font:inherit;font-size:18px;padding:8px 10px;border:2px solid #D8D2F0;border-radius:10px}.sqp-addg{background:#FFF4E5}.sqp-kg{width:auto!important;padding:0 8px!important;gap:3px}.sqp-kg i{font-size:11px;font-style:normal;font-weight:700;opacity:.85}.sqp-msg{font-size:13px;font-weight:700;color:#C2410C}
+.sqp-last{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#E9FBEF;font-size:13px;font-weight:800;color:#15803D}
 .sqp-term{margin-top:6px;padding:6px 8px 8px;border-radius:10px;background:#F6F3FF}.sqp-th{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;margin-bottom:4px}.sqp-th small{font-weight:500;color:#556}
 .sqp-k{width:38px;height:38px;font-size:20px;font-weight:700;border-radius:8px;border:2px solid #C9C2E6;background:#fff;color:#99a;cursor:pointer;font-family:inherit}
 .sqp-k.on{background:#7C4DFF;border-color:#5B2FD1;color:#fff}.sqp-none{font-size:13px;color:#889}
@@ -3079,11 +3080,15 @@ function sqAddChars(txt){const cs=[...new Set([...String(txt||'')].filter(c=>/[\
 // その字で 出せる問題の数（子どもの学年で まだ習っていない字が 答えに入る問題は出ない）
 function sqAvail(sel){const own=Math.max(+HS.grade||0,SQP.g),set=new Set(sel);
   return BANK.filter(b=>[...b.ans].some(c=>set.has(c))&&[...b.ans].every(c=>set.has(c)||!KG[c]||KG[c]<=own)).length}
+// 前に送った字を そのまま えらんだ形に もどす（この端末の記録 w.sqLast、なければ サーバーの 送ったもの）
+function sqFromLast(l){if(!l||!l.chars||!(+l.g>=1&&+l.g<=6))return;const cs=[...String(l.chars)];
+  SQP.g=+l.g;SQP.terms=new Set((Array.isArray(l.t)?l.t:[]).map(Number).filter(i=>i>=0&&i<3&&(TERMS[SQP.g]||[])[i]));
+  const all=sqPickAll();SQP.off=new Set(all.filter(c=>!cs.includes(c)));SQP.add=cs.filter(c=>!all.includes(c));SQP.from=l.at||1}
 function renderSqPick(m){const t=TERMS[SQP.g]||['','',''],all=sqPickAll(),sel=sqPickSel(),n=sqAvail(sel);
   const pn=m.querySelector('.panel'),top=pn?pn.scrollTop:0; // 書きなおしても スクロールの位置を そのままに
   const terms=[...SQP.terms].sort(),seen=new Set();
   const groups=terms.map(i=>{const cs=[...new Set([...(t[i]||'')])].filter(c=>!seen.has(c));cs.forEach(c=>seen.add(c));return [i,cs]}).filter(([,cs])=>cs.length);
-  m.querySelector('#sqPick').innerHTML=`
+  m.querySelector('#sqPick').innerHTML=`${SQP.from?`<div class="sqp-last"><span>前回${SQP.from>1?`（${new Date(SQP.from).getMonth()+1}/${new Date(SQP.from).getDate()}）`:''}と 同じ字です</span><button class="seg" data-sr="1">はじめから えらぶ</button></div>`:''}
     <div class="sqp-l">学年</div><div class="sqp-row">${[1,2,3,4,5,6].map(g=>`<button class="seg ${g===SQP.g?'on':''}" data-sg="${g}">${g}年</button>`).join('')}</div>
     <div class="sqp-l">学期</div><div class="sqp-row">${[0,1,2].map(i=>`<button class="seg ${SQP.terms.has(i)?'on':''}" data-st="${i}" ${t[i]?'':'disabled'}>${i+1}学期</button>`).join('')}</div>
     <div class="sqp-l">漢字 <small>${sel.length}/${all.length+SQP.add.filter(c=>!all.includes(c)).length}字</small><span class="sqp-ab"><button class="seg" data-sa="1">ぜんぶ</button><button class="seg" data-sa="0">はずす</button></span></div>
@@ -3095,7 +3100,7 @@ function renderSqPick(m){const t=TERMS[SQP.g]||['','',''],all=sqPickAll(),sel=sq
     <div class="sqp-n">${n?`問題は <b>${SQ_N}問</b>（1問 ${SQ_PT}pt・ぜんぶで${SQ_N*SQ_PT}pt）${n<SQ_N?`<br><small>えらんだ字の問題は ${n}こなので、同じ問題が くりかえし出ます</small>`:''}`:'<b>漢字を 1つ以上 えらんでください</b>'}</div>`;
   const go=m.querySelector('.row [data-i="1"]');if(go)go.disabled=!n;if(pn)pn.scrollTop=top}
 function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const s=HS.sq,live=s&&Date.now()<s.exp;
-  const g0=Math.min(6,Math.max(1,+HS.grade||1));SQP={g:g0,terms:sqDefTerms(g0),off:new Set(),add:[],msg:''};
+  const g0=Math.min(6,Math.max(1,+HS.grade||1));SQP={g:g0,terms:sqDefTerms(g0),off:new Set(),add:[],msg:''};sqFromLast(w.sqLast||HS.sqSent);
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">特別クエストを送る</p>
     <div id="sqPick" class="sqp"></div>
     <div class="sqp-add"><div class="sqp-l">リストにない字を たす</div><div class="sqp-ar"><input id="sqAddIn" type="text" placeholder="例：岩森鳴" autocomplete="off"><button class="seg" id="sqAddBtn">たす</button></div></div>
@@ -3108,6 +3113,7 @@ function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;c
     else if(b.dataset.sa){SQP.off=b.dataset.sa==='1'?new Set():new Set(sqPickAll())}
     else if(b.dataset.tt){const [i,on]=b.dataset.tt.split(':');const cs=[...((TERMS[SQP.g]||[])[+i]||'')];cs.forEach(c=>on==='1'?SQP.off.delete(c):SQP.off.add(c))}
     else if(b.dataset.sk){const c=b.dataset.sk;SQP.off.has(c)?SQP.off.delete(c):SQP.off.add(c)}
+    else if(b.dataset.sr){SQP.g=Math.min(6,Math.max(1,+HS.grade||1));SQP.terms=sqDefTerms(SQP.g);SQP.off=new Set();SQP.add=[];SQP.from=0}
     else if(b.dataset.sx){SQP.add=SQP.add.filter(c=>c!==b.dataset.sx)}
     SQP.msg='';renderSqPick(m)});
   const ai=m.querySelector('#sqAddIn'),add=()=>{if(!ai.value.trim())return;sqAddChars(ai.value);ai.value='';renderSqPick(m)};
@@ -3115,7 +3121,7 @@ function openSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;c
   renderSqPick(m)}
 async function sendSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!SQP)return;const sid=rid(12),sel=sqPickSel();if(!sel.length)return;
   try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sq',id:HS.id,admin:w.admin,sq:{sid,chars:sel.join(''),g:SQP.g,t:[...SQP.terms].sort()}})});
-    if(!r.ok)throw 0;const d=await r.json();HS.sqSent={sid,at:d.at||Date.now()};sfx('reveal');renderWatchHead();
+    if(!r.ok)throw 0;const d=await r.json();HS.sqSent={sid,at:d.at||Date.now(),chars:sel.join(''),g:SQP.g,t:[...SQP.terms].sort()};w.sqLast={at:HS.sqSent.at,chars:sel.join(''),g:SQP.g,t:[...SQP.terms].sort()};save();sfx('reveal');renderWatchHead();
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを送りました</p><p style="font-size:14px;font-weight:500;margin:0">${SQP.g}年・${sel.length}字。子どもが次にアプリを開くと出てきます（24時間）。</p>`,[{t:'OK'}])}
   catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
 // ガチャのレア（管理する人だけ）：中身を書く。子どもが当てたら ここに出る（わたすのは おうちの人）
