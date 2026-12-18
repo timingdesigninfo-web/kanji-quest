@@ -2262,7 +2262,7 @@ function emptyW(){return {v:1,linked:false,...FUNDS(),apps:{},days:{},offerOff:{
 function readW(){try{const w=JSON.parse(localStorage.getItem(WKEY));if(w&&w.v===1){const e=emptyW();
   for(const k in e)if(w[k]===undefined)w[k]=e[k];return w}}catch(e){}return null}
 const isDefaultShop=sh=>JSON.stringify((sh||[]).map(x=>[x.name,x.cost]))===JSON.stringify(DEFAULT_SHOP.map(x=>[x.name,x.cost]));
-let W=readW()||emptyW();
+let W=readW()||emptyW();let Wsnap=JSON.stringify(W); // さいごに 保存・読みこみ した 財布の中身
 function bindWallet(){WF.forEach(k=>{delete S[k];Object.defineProperty(S,k,{get:()=>W[k],set:v=>{W[k]=v},configurable:true,enumerable:false})})}
 // この教科のポイント・チケット・ごほうびを 財布にまぜる
 function joinWallet(){
@@ -2280,8 +2280,27 @@ if(W.linked){if(S.walletJoined)bindWallet();else{joinWallet();save()}} // まぜ
 else if(S.walletJoined&&S.points===undefined){S.walletJoined=false;S.points=0;S.total=0} // 検証中の前の版のデータ
 W.apps[APP]={...(W.apps[APP]||{}),name:APP_NAME};
 function saveW(){try{const cur=readW();if(cur&&cur.gacha&&(+cur.gacha.rev||0)>(+(W.gacha&&W.gacha.rev)||0))W.gacha=cur.gacha; // ガチャは 新しいほうを のこす（別のタブの 古い中身で 上書きしない）
-  localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
-function freshW(){const w=readW();if(w)W=w} // ほかのタブで 変わっているかもしれないので 読みなおす
+  const j=JSON.stringify(W);localStorage.setItem(WKEY,j);Wsnap=j}catch(e){}}
+// ほかのタブで 変わっているかもしれないので 読みなおす。まだ保存していない ポイントは 消さない（2026-12-18）
+function freshW(){const cur=readW();if(!cur)return;const cj=JSON.stringify(cur);
+  if(JSON.stringify(W)!==Wsnap){let s=null;try{s=JSON.parse(Wsnap)}catch(e){}
+    if(cj===Wsnap||!s)return; // 保存先は そのまま → 手元の 新しい中身を つかう
+    const dp=(+W.points||0)-(+s.points||0),dt=(+W.total||0)-(+s.total||0),md=W.days||{};W=cur; // 両方 かわった → 保存先に 手元の ふえた分を たす
+    W.points=(+W.points||0)+dp;W.total=(+W.total||0)+dt;W.days=W.days||{};
+    for(const t in md){const a=md[t]&&md[t][APP];if(a&&typeof a==='object'){const x=W.days[t]||(W.days[t]={bonus:0});x[APP]=a;x.bonus=Math.max(+x.bonus||0,+md[t].bonus||0)}}
+    saveW();return}
+  W=cur;Wsnap=cj}
+// 12/17〜12/18 の不具合で 財布に 入らなかった ポイントを、その日の記録から もどす（連携中だけ・1回ずつ）
+function restoreLost(){if(!W.linked||!S.days)return 0;let add=0;const t0='2026-12-17',today=todayKey();
+  for(const t of Object.keys(S.days)){if(t<t0||t>today||t<=(W.linkAt||''))continue;const d=S.days[t]||{};
+    const exp=(+d.earned||0)+(+d.streakBonus||0)+(+(d.ch&&d.ch.earned)||0)+Math.min(+d.bonus||0,BONUS_MAX)*linkPt(bonusPt(0));
+    W.days=W.days||{};const x=W.days[t]||(W.days[t]={bonus:0}),me=x[APP]||(x[APP]={earned:0,cleared:false});
+    if(d.passed)me.cleared=true;const diff=exp-(+me.earned||0);if(diff>0){me.earned=exp;add+=diff}
+    const apps=Object.keys(x).filter(k=>k!=='bonus'&&x[k]&&typeof x[k]==='object'),k=apps.filter(a=>x[a].cleared).length,sum=apps.reduce((q,a)=>q+(+x[a].earned||0),0);
+    const want=Math.round(sum*(linkMul(k)-1)),b=want-(+x.bonus||0);if(b>0&&linkN()>1){x.bonus=want;add+=b}}
+  if(add>0){W.points=(+W.points||0)+add;W.total=(+W.total||0)+add;W.restoreMsg=(+W.restoreMsg||0)+add;saveW()}return add}
+function restoreNotice(){if(!(+W.restoreMsg>0))return;if([...document.querySelectorAll('.modal')].some(m=>!m.hidden&&m.offsetParent))return;
+  const n=+W.restoreMsg;W.restoreMsg=0;saveW();linkModal(`<p style="font-size:20px;font-weight:800;margin:0">ポイントを もどしたよ</p><p style="font-size:30px;font-weight:900;margin:6px 0;color:#E8A317">+${n}pt</p><p style="font-size:14px;font-weight:500;margin:0;line-height:1.7">アプリの まちがいで、さいきん がんばった ポイントが ふえていなかったよ。ごめんね。ぜんぶ もどしたよ！</p>`,[{t:'OK'}])}
 addEventListener('storage',e=>{if(e.key===WKEY){freshW();if(W.linked&&!S.walletJoined){joinWallet();save()}try{if(typeof onWalletChange==='function')onWalletChange()}catch(_){}}});
 function touchApp(){W.apps[APP]={...(W.apps[APP]||{}),name:APP_NAME,last:todayKey(),days:Object.keys(S.days||{}).length};save()}
 const recent=a=>{const lim=new Date();lim.setDate(lim.getDate()-LINK_DAYS);return (a.last||'')>=dkey(lim)};
@@ -2429,7 +2448,7 @@ function show(id){['home','quiz','learn','grading','review','result','shop','set
 /* ===== ホーム ===== */
 function renderHome(){
   if(!S.onboarded){openWelcome();return}
-  freshW();touchApp();renderLink();renderNav();linkIntro();
+  freshW();try{restoreLost()}catch(e){}touchApp();renderLink();renderNav();linkIntro();setTimeout(()=>{try{restoreNotice()}catch(e){}},600);
   ensureToday();
   $('gradeLabel').textContent=`${S.grade}年生の漢字`;renderWatchPills();refreshPending();checkDecisions();renderAmzRw();askAgree();
   const d=day();
