@@ -38,6 +38,8 @@
 .sqp-ab{margin-left:auto;display:flex;gap:4px}.sqp-row{display:flex;flex-wrap:wrap;gap:4px}.sqp .seg{font:inherit;font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px;border:2px solid var(--ink);background:#fff;cursor:pointer;color:var(--ink)}.sqp .seg.on{background:var(--yellow,#FFCF1F)}.sqp .seg:disabled{opacity:.35}
 .sqp-grid{display:flex;flex-wrap:wrap;gap:4px;padding:2px}
 .sqp-add{text-align:left}.sqp-ar{display:flex;gap:6px;margin-top:4px}.sqp-ar input{flex:1;min-width:0;font:inherit;font-size:18px;padding:8px 10px;border:2px solid #D8D2F0;border-radius:10px}.sqp-addg{background:#FFF4E5}.sqp-kg{width:auto!important;padding:0 8px!important;gap:3px}.sqp-kg i{font-size:11px;font-style:normal;font-weight:700;opacity:.85}.sqp-msg{font-size:13px;font-weight:700;color:#C2410C}
+.sqh-list{display:flex;flex-direction:column;gap:6px}.sqh-u{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:10px 12px!important;width:100%}.sqh-u small{opacity:.7;font-weight:500;white-space:nowrap}.sqh-n{display:inline-block;margin-left:3px;background:#7C4DFF;color:#fff;border-radius:8px;padding:0 5px;font-size:11px}
+.cfg-units{display:flex;flex-wrap:wrap;gap:6px}.cfg-u{font-size:13px!important;padding:6px 10px!important}
 .sqp-last{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#E9FBEF;font-size:13px;font-weight:800;color:#15803D}
 .sqp-term{margin-top:6px;padding:6px 8px 8px;border-radius:10px;background:#F6F3FF}.sqp-th{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;margin-bottom:4px}.sqp-th small{font-weight:500;color:#556}
 .sqp-k{width:38px;height:38px;font-size:20px;font-weight:700;border-radius:8px;border:2px solid #C9C2E6;background:#fff;color:#99a;cursor:pointer;font-family:inherit}
@@ -3782,7 +3784,8 @@ async function syncHissanPart(force){if(!S.share)return;
     const cut=dkey(new Date(Date.now()-90*864e5)),days={};for(const k in (h.days||{}))if(k>=cut){const d=h.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned}}
     let st=0;{const dt=new Date();if(!(days[todayKey()]||{}).passed)dt.setDate(dt.getDate()-1);while((h.days||{})[dkey(dt)]?.passed){st++;dt.setDate(dt.getDate()-1)}}
     const wl=h.walletJoined&&W.linked,g=goalItem();
-    const data={v:1,at:Date.now(),sep:wl?undefined:1,name:S.share.name||'',grade:h.grade,points:wl?S.points:h.points,reqs:(wl?S.reqs:h.reqs||[]).slice(-30),tickets:(wl?S.tickets:h.tickets||[]).slice(-50),
+    const hq=h.sq&&h.sq.items?{sid:h.sq.sid,at:h.sq.at,exp:h.sq.exp,g:h.sq.g||0,units:h.sq.units||[],n:h.sq.items.length,pos:h.sq.pos,ok:h.sq.ok,ng:(h.sq.ng||[]).length,rev:h.sq.rev||0,earned:h.sq.earned||0,fin:!!h.sq.fin||Date.now()>=h.sq.exp}:null;
+    const data={v:1,at:Date.now(),sep:wl?undefined:1,name:S.share.name||'',sq:hq||undefined,grade:h.grade,points:wl?S.points:h.points,reqs:(wl?S.reqs:h.reqs||[]).slice(-30),tickets:(wl?S.tickets:h.tickets||[]).slice(-50),
       shop:wl?S.shop:h.shop,shopV:(wl?S.shopV:h.shopV)||0,streak:st,goal:g?{name:g.name,cost:g.cost}:null,days,log:(h.hlog||[]).filter(x=>x.date>=cut).map(x=>({...x,im:x.im||x.items.some(it=>it.img)?1:undefined,items:x.items.map(({img,...it})=>it)}))}; // 画像は ひっさんクエストが 別に送る
     const pl=JSON.stringify(data),sk=KEY+'.sigh.'+S.share.id;if(!force&&sameSig(sk,pl))return;
     const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.share.id,key:S.share.key,part:'hissan',data})});if(r.ok)putSig(sk,pl)}catch(e){}}
@@ -3848,7 +3851,7 @@ async function checkDecisions(){if(!S.share||Date.now()-decT<5000)return;decT=Da
     for(const q of S.reqs){if(q.st!=='wait')continue;const v=d.dec&&d.dec[q.rid];
       if(v==='1'||v==='0'){applyDecision(q,v==='1');ch=true;if(v==='1')sfx('clear')}}
     if(d.shop&&Array.isArray(d.shop.list)&&d.shop.v>(S.shopV||0)){S.shop=d.shop.list;S.shopV=d.shop.v;ch=true}
-    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applySq(d.sq))ch=true;if(applyGachaRare(d.gr))ch=true;if(!$('home').hidden)renderFixBox();
+    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applySq(d.sq))ch=true;if(applyGachaRare(d.gr))ch=true;if(applyCfg(d.cfg)){ch=true;try{if(!$('home').hidden)renderHome()}catch(e){}}if(!$('home').hidden)renderFixBox();
     if(ch){save();syncSoon();if(!$('shop').hidden)renderShop();else if(!$('home').hidden)renderHome();if(!$('admin').hidden)renderFam()}}catch(e){}}
 setInterval(()=>{if(S.share&&S.reqs.some(q=>q.st==='wait')&&!document.hidden){decT=0;checkDecisions()}},60000);
 const FIX_UNIT='字';
@@ -4027,6 +4030,69 @@ function grCur(h){const a=[h.gacha,h.hissan&&h.hissan.gacha].filter(Boolean);
   const txt=HS&&HS.gr?HS.gr.txt||'':(a[0]&&a[0].rare)||'';return {txt,wins}}
 function grStatus(h){const {txt,wins}=grCur(h);if(!txt&&!wins.length)return '';const fmt=t=>`${dLabel(dkey(new Date(t)))} ${hhmm(t)}`;
   return `<div class="sq-st gr-st">ガチャのレア：${txt?`<b>${esc(txt)}</b>（5%）`:'なし'}${wins.length?`<br>${wins.slice(0,5).map(w=>`${fmt(w.t)} レアが 当たりました：<b>${esc(w.rare)}</b>`).join('<br>')}`:''}</div>`}
+// ひっさんの 単元（おうちの人の画面で えらぶ用。hissan/index.html の UNITS と 同じ id・名前に そろえる）
+const HUNITS=[{id:'g1add',g:1,t:1,name:'たし算（くり上がり）',ex:'8＋7'},{id:'g1sub',g:1,t:2,name:'ひき算（くり下がり）',ex:'13−6'},{id:'g2add',g:2,t:0,name:'たし算の筆算（2けた）',ex:'47＋38'},{id:'g2sub',g:2,t:0,name:'ひき算の筆算（2けた）',ex:'72−35'},{id:'g2kuku',g:2,t:1,name:'九九',ex:'7×8'},{id:'g2add3',g:2,t:2,name:'3けたのたし算・ひき算',ex:'356＋48'},{id:'g3add',g:3,t:0,name:'たし算の筆算（3・4けた）',ex:'587＋369'},{id:'g3sub',g:3,t:0,name:'ひき算の筆算（3・4けた）',ex:'803−457'},{id:'g3divr',g:3,t:1,name:'あまりのあるわり算',ex:'29÷4'},{id:'g3mul1',g:3,t:1,name:'かけ算の筆算（×1けた）',ex:'236×4'},{id:'g3mul2',g:3,t:2,name:'かけ算の筆算（×2けた）',ex:'47×36'},{id:'g3dec',g:3,t:2,name:'小数のたし算・ひき算（0.1の位）',ex:'2.4＋3.8'},{id:'g3frac',g:3,t:2,name:'分数のたし算・ひき算（分母が同じ）',ex:'2/7＋3/7'},{id:'g4div1',g:4,t:0,name:'わり算の筆算（÷1けた）',ex:'587÷4'},{id:'g4div2',g:4,t:1,name:'わり算の筆算（÷2けた）',ex:'756÷23'},{id:'g4mul32',g:4,t:2,name:'かけ算の筆算（3けた×2けた）',ex:'384×27'},{id:'g4dec',g:4,t:1,name:'小数のたし算・ひき算（0.01の位）',ex:'3.46＋2.7'},{id:'g4dmul',g:4,t:2,name:'小数×整数',ex:'2.6×4'},{id:'g4ddiv',g:4,t:2,name:'小数÷整数',ex:'8.4÷3'},{id:'g4frac',g:4,t:2,name:'分数のたし算・ひき算（帯分数・分母が同じ）',ex:'1 2/5＋2 4/5'},{id:'g5dmul',g:5,t:0,name:'小数×小数',ex:'2.4×3.6'},{id:'g5ddiv',g:5,t:0,name:'小数÷小数',ex:'7.56÷1.8'},{id:'g5fadd',g:5,t:1,name:'分数のたし算（分母がちがう）',ex:'1/3＋1/4'},{id:'g5fsub',g:5,t:1,name:'分数のひき算（分母がちがう）',ex:'3/4−1/6'},{id:'g5div2',g:5,t:0,name:'わり算の筆算（ふくしゅう）',ex:'912÷38'},{id:'g6fmul',g:6,t:0,name:'分数のかけ算',ex:'2/3×3/4'},{id:'g6fdiv',g:6,t:0,name:'分数のわり算',ex:'2/3÷4/5'},{id:'g6fadd',g:6,t:0,name:'分数のたし算・ひき算（ふくしゅう）',ex:'5/6−1/4'}];
+const hDefUnits=g=>{const us=HUNITS.filter(u=>u.g===g),nt=nowTerm(),up=us.filter(u=>u.t<=nt);return (up.length?up:us).map(u=>u.id)};
+// 特別クエスト（ひっさん）：おうちの人が 単元を えらんで 送る。計算20問・1問 4pt（2026-12-19）
+const SQH_N=20,SQH_PT=4,SQH_REV_PT=2;let SQH=null;
+function sqStatusH(h){const s=h.hissan&&h.hissan.sq,sent=HS&&HS.sqhSent;const fmt=t=>`${dLabel(dkey(new Date(t)))} ${hhmm(t)}`;
+  if(sent&&(!s||s.sid!==sent.sid)){const live=Date.now()<sent.at+SQ_MS;return `<div class="sq-st">ひっさんの 特別クエスト：${fmt(sent.at)}に送りました。${live?'まだ ひらいていません。':'ひらかないまま 期限が すぎました。'}</div>`}
+  if(!s)return '';const live=Date.now()<s.exp,un=(s.units||[]).map(u=>(HUNITS.find(x=>x.id===u)||{}).name).filter(Boolean);
+  return `<div class="sq-st">ひっさんの 特別クエスト（${fmt(s.at)}・${esc(un.length===1?un[0]:un.length+'つの 単元')}）：${s.pos}/${s.n}問・正解${s.ok}問${s.rev?`・復習で${s.rev}問`:''}・合計 +${s.earned}pt${live&&!s.fin?`・のこり${sqLeftT(s.exp)}`:'（おわり）'}</div>`}
+const sqLeftT=exp=>{const m=Math.max(0,Math.ceil((exp-Date.now())/60000));return m>=60?`${Math.ceil(m/60)}時間`:`${m}分`};
+function renderSqH(m){const host=m.querySelector('#sqhPick'),us=HUNITS.filter(u=>u.g===SQH.g),cnt=g=>HUNITS.filter(u=>u.g===g&&SQH.sel.has(u.id)).length;
+  host.innerHTML=`<div class="sqp-l">学年</div><div class="sqp-row">${[1,2,3,4,5,6].map(g=>`<button class="seg ${g===SQH.g?'on':''}" data-hg="${g}">${g}年${cnt(g)?`<small class="sqh-n">${cnt(g)}</small>`:''}</button>`).join('')}</div>
+    <div class="sqp-l">${SQH.g}年の 単元<span class="sqp-ab"><button class="seg" data-ha="1">ぜんぶ</button><button class="seg" data-ha="0">はずす</button></span></div>
+    <div class="sqh-list">${us.map(u=>`<button class="seg sqh-u ${SQH.sel.has(u.id)?'on':''}" data-hu="${u.id}"><b>${esc(u.name)}</b><small>${esc(u.ex)}</small></button>`).join('')}</div>
+    <div class="sqp-n">${SQH.sel.size?`えらんだ 単元：<b>${SQH.sel.size}つ</b><br>問題は <b>${SQH_N}問</b>（1問 ${SQH_PT}pt・ぜんぶで${SQH_N*SQH_PT}pt）`:'<b>単元を 1つ以上 えらんでください</b>'}</div>`;
+  const go=m.querySelector('.row [data-i="1"]');if(go)go.disabled=!SQH.sel.size}
+function openSqH(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!HS.hissan)return;const s=HS.hissan.sq,live=s&&Date.now()<s.exp&&!s.fin;
+  const g0=Math.min(6,Math.max(1,+HS.hissan.grade||+HS.grade||4)),l=w.sqLastH||HS.sqhSent,lu=l&&Array.isArray(l.units)?l.units.filter(u=>HUNITS.some(x=>x.id===u)):[];
+  SQH={g:lu.length?(+l.g||g0):g0,sel:new Set(lu.length?lu:hDefUnits(g0)),from:lu.length?(l.at||1):0};
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">特別クエスト（ひっさん）</p>
+    ${SQH.from?`<div class="sqp-last"><span>前回${SQH.from>1?`（${new Date(SQH.from).getMonth()+1}/${new Date(SQH.from).getDate()}）`:''}と 同じ単元です</span><button class="seg" id="sqhReset">はじめから えらぶ</button></div>`:''}
+    <div id="sqhPick" class="sqp"></div>
+    <p style="font-size:13px;font-weight:500;margin:0;text-align:left;line-height:1.7">ほかの学年の 単元も いっしょに えらべます。5問ずつ。まちがえた問題は 同じ形の 新しい問題で 復習して とけたら1問 ${SQH_REV_PT}pt。送ってから24時間 ゆうこうです。${live?'<br><b>いまの ひっさんの特別クエストは おわりになります。</b>':''}</p>`,
+    [{t:'やめる',cls:'white'},{t:'送る',on:()=>sendSqH()}]);
+  const m=[...document.querySelectorAll('.modal.link-intro')].pop();m.classList.add('sqp-modal');
+  m.querySelector('#sqhPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.hg)SQH.g=+b.dataset.hg;
+    else if(b.dataset.ha)HUNITS.filter(u=>u.g===SQH.g).forEach(u=>b.dataset.ha==='1'?SQH.sel.add(u.id):SQH.sel.delete(u.id));
+    else if(b.dataset.hu){const u=b.dataset.hu;SQH.sel.has(u)?SQH.sel.delete(u):SQH.sel.add(u)}
+    sfx('tap');const pn=m.querySelector('.panel'),top=pn?pn.scrollTop:0;renderSqH(m);if(pn)pn.scrollTop=top});
+  const rs=m.querySelector('#sqhReset');if(rs)rs.onclick=()=>{SQH={g:g0,sel:new Set(hDefUnits(g0)),from:0};rs.parentNode.remove();renderSqH(m)};
+  renderSqH(m)}
+async function sendSqH(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!SQH||!SQH.sel.size)return;const sid=rid(12),units=HUNITS.filter(u=>SQH.sel.has(u.id)).map(u=>u.id);
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sq',id:HS.id,admin:w.admin,sq:{sid,app:'hissan',units,g:SQH.g}})});
+    if(!r.ok)throw 0;const d=await r.json();HS.sqhSent={sid,at:d.at||Date.now(),units,g:SQH.g,app:'hissan'};w.sqLastH={at:HS.sqhSent.at,units,g:SQH.g};save();sfx('reveal');renderWatchHead();
+    linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを 送りました</p><p style="font-size:14px;font-weight:500;margin:0">ひっさん ${units.length}つの 単元・${SQH_N}問。子どもが次に ひっさんクエストを開くと 始められます（24時間）。</p>`,[{t:'OK'}])}
+  catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
+// 学年（管理する人だけ）：かんじ・ひっさん べつべつに 決めて 子どもの端末へ。子どもが次に開くと かわる
+function cfgGrade(h,app){const d=app==='hissan'?h.hissan:h,c=(h.cfg||{})[app];const at=d&&d.at||0;
+  return c&&c.at>at?{g:c.grade,wait:true}:{g:d&&d.grade||0,wait:false}}
+function cfgStatus(h){const w=S.watch.find(w=>w.id===h.id);if(!w||!w.admin)return '';const apps=h.hissan&&!h.noKanji?['kanji','hissan']:h.noKanji?['hissan']:['kanji'];
+  const ws=apps.map(a=>[a,cfgGrade(h,a)]).filter(([,x])=>x.wait);return ws.length?`<div class="sq-st">学年：${ws.map(([a,x])=>`${a==='hissan'?'ひっさん':'かんじ'} ${x.g}年`).join('・')} に しました（子どもが次に アプリを開くと かわります）</div>`:''}
+function openCfg(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;
+  const apps=HS.hissan&&!HS.noKanji?['kanji','hissan']:HS.noKanji?['hissan']:['kanji'],sel={};apps.forEach(a=>sel[a]=cfgGrade(HS,a).g||0);
+  const pc=(HS.cfg||{}).hissan;sel.hu=new Set(pc&&pc.units&&pc.grade===sel.hissan?pc.units:hDefUnits(sel.hissan||4));sel.hd=false;
+  const urow=()=>`<div class="cfg-units">${HUNITS.filter(u=>u.g===sel.hissan).map(u=>`<button class="seg cfg-u ${sel.hu.has(u.id)?'on':''}" data-cu="${u.id}">${esc(u.name)}</button>`).join('')}</div>`;
+  const row=a=>`<div class="sqp-l">${a==='hissan'?'ひっさん':'かんじ'}</div><div class="sqp-row cfg-row" data-app="${a}">${[1,2,3,4,5,6].map(g=>`<button class="seg ${g===sel[a]?'on':''}" data-cg="${g}">${g}年</button>`).join('')}</div>${a==='hissan'?`<div class="sqp-l" style="font-size:12px">ひっさんの 単元（毎日の 問題に 出すもの）</div><div class="cfg-uhost">${urow()}</div>`:''}`;
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">学年を決める</p><div class="sqp" style="text-align:left">${apps.map(row).join('')}</div>
+    <p style="font-size:13px;font-weight:500;margin:0;text-align:left;line-height:1.7">かんじと ひっさんで べつべつに 決められます。子どもが次に アプリを開くと かわります。かんじは 出す漢字が その学年の 今の学期までに もどります。ひっさんは えらんだ 単元が 毎日の 問題に なります。</p>`,
+    [{t:'やめる',cls:'white'},{t:'決める',on:()=>sendCfg(sel)}]);
+  const m=[...document.querySelectorAll('.modal.link-intro')].pop();
+  const uh=m.querySelector('.cfg-uhost');
+  m.querySelectorAll('.cfg-row').forEach(r=>r.addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(!b)return;sel[r.dataset.app]=+b.dataset.cg;
+    r.querySelectorAll('[data-cg]').forEach(x=>x.classList.toggle('on',x===b));if(r.dataset.app==='hissan'&&uh){sel.hu=new Set(hDefUnits(sel.hissan));sel.hd=true;uh.innerHTML=urow()}sfx('tap')}));
+  if(uh)uh.addEventListener('click',e=>{const b=e.target.closest('[data-cu]');if(!b)return;const u=b.dataset.cu;
+    if(sel.hu.has(u)){if(sel.hu.size>1)sel.hu.delete(u)}else sel.hu.add(u);sel.hd=true;uh.innerHTML=urow();sfx('tap')})}
+async function sendCfg(sel){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const cfg={};
+  for(const a of ['kanji','hissan']){if(!(a in sel))continue;const cur=cfgGrade(HS,a).g;if(sel[a]>=1&&sel[a]<=6&&(sel[a]!==cur||(a==='hissan'&&sel.hd)))cfg[a]=a==='hissan'?{grade:sel[a],units:[...sel.hu]}:sel[a]}
+  if(!Object.keys(cfg).length)return;
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'cfg',id:HS.id,admin:w.admin,cfg})});
+    if(!r.ok)throw 0;const d=await r.json();HS.cfg={...(HS.cfg||{})};for(const a in cfg)HS.cfg[a]=typeof cfg[a]==='object'?{...cfg[a],at:d.at}:{grade:cfg[a],at:d.at};sfx('reveal');renderWatchHead();
+    linkModal(`<p style="font-size:18px;font-weight:800;margin:0">学年を 決めました</p><p style="font-size:14px;font-weight:500;margin:0">${Object.entries(cfg).map(([a,g])=>typeof g==='object'?`ひっさん：${g.grade}年（${g.units.length}つの 単元）`:`${a==='hissan'?'ひっさん':'かんじ'}：${g}年`).join('　')}<br>子どもが次に アプリを開くと かわります。</p>`,[{t:'OK'}])}
+  catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
 function openGr(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;const {txt}=grCur(HS);
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">ガチャのレアを決める</p>
     <input class="nm gr-in" maxlength="30" placeholder="例：80ロバックス" autocomplete="off">
@@ -4099,7 +4165,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvH(),sep=!!(H.hissan&&H
     ${isAdm?`<div class="adm">このスマホが「管理する人」です。ごほうびのOKと編集ができます。</div>`:''}
     ${pend.length?`<div class="reqs" style="padding:0"><h3>ごほうびのおねがい</h3>${pend.map((q,i)=>`<div class="rq"><div class="t">${esc(q.name)}<small>${q.cost}pt・${dLabel(dkey(new Date(q.at)))} ${hhmm(q.at)}</small></div>
       ${isAdm?`<button class="btn white" data-dq="${i}" data-ok="0">ダメ</button><button class="btn green" data-dq="${i}" data-ok="1">OK</button>`:`<span class="st wait">OKまち</span>`}</div>`).join('')}</div>`:''}
-    <div class="now-pt"><span class="now-l">今のポイント${sep?(hh?'（ひっさん）':'（かんじ）'):''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button><button class="btn white small gift-btn" id="wvSq">特別クエストを送る</button><button class="btn white small gift-btn" id="wvGr">ガチャのレアを決める</button>`:''}${sqStatus(H)}${grStatus(H)}</div>
+    <div class="now-pt"><span class="now-l">今のポイント${sep?(hh?'（ひっさん）':'（かんじ）'):''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button><button class="btn white small gift-btn" id="wvSq">特別クエスト${h.hissan&&!h.noKanji?'（かんじ）':''}を送る</button>${h.hissan?`<button class="btn white small gift-btn" id="wvSqH">特別クエスト（ひっさん）を送る</button>`:''}<button class="btn white small gift-btn" id="wvGr">ガチャのレアを決める</button><button class="btn white small gift-btn" id="wvCfg">学年を決める</button>`:''}${sqStatus(H)}${sqStatusH(H)}${grStatus(H)}${cfgStatus(H)}</div>
     <div class="panel wv">${g?`<div class="goal-head"><span>${esc(g.name)} まで</span><span class="pixel">${left?`あと ${left}pt`:'交換できる！'}</span></div><div class="bar"><i style="width:${Math.min(100,(h.points||0)/g.cost*100)}%"></i><span>${h.points||0} / ${g.cost}</span></div>`:''}
     ${tkHTML(h)}
     <div class="wv-edhost"></div></div>`;
@@ -4112,7 +4178,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvH(),sep=!!(H.hissan&&H
   $('wvReload').onclick=()=>openWatch(h.id);
   $('wvSub').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{wvTab=b.dataset.wt;sfx('tap');renderHistory()});
   if(isAdm){const eb=document.createElement('button');eb.className='btn white';eb.textContent='ごほうびを編集';eb.onclick=()=>edOpen('remote',h.shop||[]);el.querySelector('.wv-edhost').appendChild(eb)}
-  if($('wvGift'))$('wvGift').onclick=openGift;if($('wvSq'))$('wvSq').onclick=openSq;if($('wvGr'))$('wvGr').onclick=openGr;
+  if($('wvGift'))$('wvGift').onclick=openGift;if($('wvSq'))$('wvSq').onclick=openSq;if($('wvSqH'))$('wvSqH').onclick=openSqH;if($('wvGr'))$('wvGr').onclick=openGr;if($('wvCfg'))$('wvCfg').onclick=openCfg;
   el.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{const q=pend[+b.dataset.dq],ok=b.dataset.ok==='1';
     if(ok)decide(q,true);else ask(`${q.name}のおねがいをことわる？ ポイントは戻ります。`,'ことわる',()=>decide(q,false))})}
 async function openWatch(id){
@@ -4124,7 +4190,7 @@ async function openWatch(id){
     if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw {detail:j.detail||('HTTP '+r.status)}}const d=await r.json();
     let w=S.watch.find(w=>w.id===id);if(w){w.name=d.name||'';w.grade=d.grade}else{w={id,name:d.name||'',grade:d.grade};S.watch.push(w)}
     let dd=await fetchDec(id);if(!dd.admin&&!w.admin&&await claimAdmin(w))dd=await fetchDec(id);
-    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{},sqSent:dd.sq||null,gr:dd.gr||null};wvTab=HS.noKanji||(HS.hissan&&wvTab==='hissan')?'hissan':'kanji';if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
+    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{},sqSent:dd.sq||null,sqhSent:dd.sqh||null,gr:dd.gr||null,cfg:dd.cfg||{}};wvTab=HS.noKanji||(HS.hissan&&wvTab==='hissan')?'hissan':'kanji';if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
     renderHistory();
   }catch(e){$('hiList').innerHTML='<div class="panel hi-empty">読みこめませんでした。<br>電波のよいところで「最新にする」を押してください。'+(e&&e.detail?`<br><small>（${esc(e.detail)}）</small>`:'')+'</div>'}}
 
@@ -4573,6 +4639,11 @@ function drawGacha(){gSync();const g=gW();if(!(g.n>0))return null;const x=Math.r
   const hit=rare?x<GACHA_RARE+GACHA_P_R:x<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
   g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();gSave();return {hit,pt}}
 // 管理する人が書いた レア（新しいほうを使う）
+// おうちの人が 決めた 学年（家族と共有の 管理する人から。2026-12-19）
+function applyCfg(cfg){const x=cfg&&cfg[APP];if(!x||typeof x!=='object')return false;const at=+x.at||0,g=Math.floor(+x.grade);
+  if(at<=(+S.cfgAt||0)||!(g>=1&&g<=6))return false;S.cfgAt=at;if(g===S.grade){save();return false}
+  S.grade=g;S.focus=[...defaultFocus(g)].join('');S.fkey='';S.forder=[];if(!(S.days[todayKey()]||{}).tries)S.today=null;save();
+  setTimeout(()=>{try{linkModal(`<p style="font-size:20px;font-weight:800;margin:0">学年が かわったよ</p><p style="font-size:16px;font-weight:500;margin:0;line-height:1.7">おうちの人が <b>${g}年生</b>に したよ。<br>${g}年生の 問題で がんばろう！</p>`,[{t:'OK'}])}catch(e){}},400);return true}
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;gSync();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
   const nt=String(x.txt||'').slice(0,30).trim();if(nt&&nt!==(g.rare||'').trim())g.rareNew=1;else if(!nt)g.rareNew=0; // 新しく決まった／かわった → 子どもに 1回 しらせる
   g.rare=nt;g.rareAt=+x.at||Date.now();gSave();return true}

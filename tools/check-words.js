@@ -47,7 +47,7 @@ for (const t of W.TEMPLATES) {
 // 単元ごと
 for (const u of UNITS) {
   const ts = W.TEMPLATES.filter(t => t.u === u.id);
-  if (ts.length < 3) errs.push(`単元 ${u.id}（${u.name}）の型が ${ts.length}こ（3つ以上 いる）`);
+  if (!u.nw && ts.length < 3) errs.push(`単元 ${u.id}（${u.name}）の型が ${ts.length}こ（3つ以上 いる）`);
   const r = { R, pick: a => a[0], gen: id => UNIT[id].gen(), add: addGen, sub: subGen, mul: mulGen, div: divGen, frac: fracGen, name: () => 'ひろと' };
   const base = u.gen().op, ops = new Set(ts.map(t => t.make(r).op));
   const hasFinal = ts.some(t => t.make(r).final != null);

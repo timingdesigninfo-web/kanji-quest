@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="ひっさんクエスト">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}ruby{ruby-align:center}rt{font-size:.5em;letter-spacing:0}
 .fixbox{background:#FFF1E6;border:3px solid #FF6A3D;border-radius:14px;padding:12px 14px;margin:0 0 12px;text-align:center;box-shadow:0 0 0 4px #FFD9C9}
+.sqbox{background:#F3ECFF;border-color:#7C4DFF;box-shadow:0 0 0 4px #DCCBFF}.sqbox .fx-h{color:#5B2FD1}.sqbox .fx-go{background:#7C4DFF;box-shadow:0 4px 0 #4A23B0}
 .fixbox .fx-h{font-weight:800;font-size:20px;color:#D9381E;line-height:1.4}
 .fixbox .fx-s{font-size:14px;margin:4px 0 10px;line-height:1.6}
 .fixnote{margin:8px auto 0;max-width:640px;padding:8px 12px;border-radius:12px;background:#FFF1E0;border:2px solid #F08A24;color:#7A3B00;font-size:15px;font-weight:700;line-height:1.5;text-align:left}.fixnote::before{content:'おうちの人より';display:block;font-size:11px;font-weight:900;color:#C25E00}
@@ -766,6 +767,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   <div class="home-main">
   <section class="panel quest">
     <div class="fixbox" id="fixBox" hidden></div>
+    <div class="fixbox sqbox" id="sqBox" hidden></div>
     <h2><span class="flag"></span><span id="qTitle">今日のクエスト</span></h2>
     <div class="status" id="status"></div>
     <div class="linkbox" id="linkBox" hidden></div>
@@ -828,10 +830,17 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
   </section>
   <section class="panel news" id="news">
     <details>
-      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.5</span>
-        <span class="news-l"><b>NEW</b> ガチャが できたよ！ かんじ と ひっさん の 両方に 合格すると ガチャけん。<small>タップでくわしく</small></span></summary>
+      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.6</span>
+        <span class="news-l"><b>NEW</b> 小数の 筆算が できたよ！ おうちの人からの 特別クエストも。<small>タップでくわしく</small></span></summary>
       <div class="news-body">
-        <div class="news-d">ベータ版 1.5（2026年12月17日）：ガチャけん</div>
+        <div class="news-d">ベータ版 1.6（2026年12月19日）：小数の筆算・特別クエスト</div>
+        <ul>
+          <li>小数の 計算が ふえました：小数の たし算・ひき算（3年・4年）、小数×整数・小数÷整数（4年）、小数×小数・小数÷小数（5年）。</li>
+          <li>分母が 同じ 分数の たし算・ひき算（3年）、帯分数の たし算・ひき算（4年）も ふえました。</li>
+          <li>おうちの人が 単元を えらんで「特別クエスト」を 送れます。20問（5問ずつ）・1問 4pt。まちがえた 問題は 復習で とけたら 1問 2pt。</li>
+          <li>おうちの人が 学年と 単元を 決めることも できます。</li>
+        </ul>
+        <div class="news-d news-old">ベータ版 1.5（2026年12月17日）：ガチャけん</div>
         <ul>
           <li>同じ日に かんじクエスト と ひっさんクエスト の テストに 両方 合格すると、「ガチャけん」が 1まい もらえます（1日1まい）。</li>
           <li>ホームの「ガチャを ひく！」で ガチャを まわすと、あたり +20pt／はずれ +5pt（半々）。</li>
@@ -1114,6 +1123,31 @@ function mulGen(la,lb){const a=R(Math.max(12,10**(la-1)+2),10**la-1),b=lb===1?R(
 function divGen(la,lb){let a,b;for(let t=0;t<400;t++){b=lb===1?R(2,9):R(12,49);a=R(10**(la-1),10**la-1);
     if(Math.floor(a/b)>=(lb===1?10:2)&&a%b!==0||t>300&&Math.floor(a/b)>=1)break}
   return{kind:'div',op:'÷',a,b,ans:Math.floor(a/b),rem:a%b}}
+// 小数（2026-12-19）：数は 10^d 倍の 整数で 作って 文字にする（おわりの 0 は 出さない）
+const dstr=(v,d)=>{let t=String(v).padStart(d+1,'0');if(!d)return t;t=t.slice(0,-d)+'.'+t.slice(-d);return t.replace(/0+$/,'').replace(/\.$/,'')};
+const decN=t=>(String(t).split('.')[1]||'').length;
+function decAddGen(maxD){for(let k=0;k<400;k++){const dA=maxD===1?1:R(1,2),dB=maxD===1?1:(dA===1?2:R(1,2)),D=Math.max(dA,dB),sc=10**D;
+    let a=R(maxD===1?11:101,maxD===1?98:R(0,3)?999:2999),b=R(maxD===1?11:101,maxD===1?98:999);if(maxD!==1){if(dA===1)a=Math.round(a/10);if(dB===1)b=Math.round(b/10)}
+    const A=a*10**(D-dA),B=b*10**(D-dB);if(a%10===0||b%10===0)continue;const sub=Math.random()<.5;if(sub&&A<=B)continue;const v=sub?A-B:A+B;if(v%10===0)continue;
+    return{kind:'line',op:sub?'−':'+',a:dstr(a,dA),b:dstr(b,dB),ans:dstr(v,D),dec:1}}
+  return{kind:'line',op:'+',a:'2.4',b:'3.8',ans:'6.2',dec:1}}
+function decMulGen(dec2){for(let k=0;k<400;k++){const dA=R(0,2)?1:2,a=dA===1?R(12,99):R(101,999);if(a%10===0)continue;
+    let b,dB=0;if(dec2){dB=1;b=R(11,49);if(b%10===0)continue}else b=R(0,3)?R(3,9):R(12,39);
+    const v=a*b;if(v%10===0)continue;return{kind:'line',op:'×',a:dstr(a,dA),b:dstr(b,dB),ans:dstr(v,dA+dB),dec:1}}
+  return{kind:'line',op:'×',a:'2.6',b:'4',ans:'10.4',dec:1}}
+function decDivGen(dec2){for(let k=0;k<400;k++){let b,dB=0;if(dec2){dB=1;b=R(0,1)?R(2,9):R(12,39);if(b%10===0)continue}else b=R(2,9);
+    const dq=dec2?R(0,1):R(1,2),q=dq===0?R(2,19):dq===1?R(12,99):R(101,399);if(dq&&q%10===0)continue;
+    const a=q*b,dA=dq+dB;if(dA&&a%10===0)continue;const A=dstr(a,dA);if(A.replace('.','').replace(/^0+/,'').length>4)continue;
+    return{kind:'div',op:'÷',a:A,b:dstr(b,dB),ans:dstr(q,dq),rem:null,dec:1}}
+  return{kind:'div',op:'÷',a:'8.4',b:'3',ans:'2.8',rem:null,dec:1}}
+// 分数（分母が同じ）：3年は 1より小さい、4年は 帯分数も
+function fracSameGen(mix){for(let k=0;k<400;k++){const d=R(3,9),sub=Math.random()<.5;
+    if(!mix){let n1=R(1,d-1),n2=R(1,d-1);if(gcd(n1,d)!==1||gcd(n2,d)!==1)continue;if(sub){if(n1<=n2)continue}else if(n1+n2>=d)continue;const n=sub?n1-n2:n1+n2;if(gcd(n,d)!==1)continue;
+      return{kind:'frac',op:sub?'−':'+',fa:{n:n1,d},fb:{n:n2,d},a:`${n1}/${d}`,b:`${n2}/${d}`,ans:{n,d}}}
+    const fa={w:R(1,3),n:R(1,d-1),d},fb={w:R(0,2),n:R(1,d-1),d},A=fa.w*d+fa.n,B=fb.w*d+fb.n;if(gcd(fa.n,d)!==1||gcd(fb.n,d)!==1)continue;if(sub&&A<=B)continue;
+    const N=sub?A-B:A+B;if(N%d===0||gcd(N%d,d)!==1)continue;const t=f=>f.w?`${f.w} ${f.n}/${f.d}`:`${f.n}/${f.d}`;
+    return{kind:'frac',op:sub?'−':'+',fa,fb,a:t(fa),b:t(fb),ans:{n:N,d},mix:1}}
+  return{kind:'frac',op:'+',fa:{n:1,d:5},fb:{n:2,d:5},a:'1/5',b:'2/5',ans:{n:3,d:5}}}
 function fracGen(op){
   for(let t=0;t<500;t++){
     const d1=R(2,9),d2=R(2,9),n1=R(1,d1-1),n2=R(1,d2-1);
@@ -1139,9 +1173,17 @@ const UNITS=[
   {id:'g3divr',g:3,t:1,name:'あまりのあるわり算',ex:'29÷4',gen(){const b=R(2,9),q=R(2,9),r=R(1,b-1);return{kind:'expr',op:'÷',a:b*q+r,b,ans:q,rem:r}}},
   {id:'g3mul1',g:3,t:1,name:'かけ算の筆算（×1けた）',ex:'236×4',gen:()=>mulGen(R(2,3),1)},
   {id:'g3mul2',g:3,t:2,name:'かけ算の筆算（×2けた）',ex:'47×36',gen:()=>mulGen(2,2)},
+  {id:'g3dec',g:3,t:2,nw:1,name:'小数のたし算・ひき算（0.1の位）',ex:'2.4＋3.8',gen:()=>decAddGen(1)},
+  {id:'g3frac',g:3,t:2,nw:1,name:'分数のたし算・ひき算（分母が同じ）',ex:'2/7＋3/7',gen:()=>fracSameGen(0)},
   {id:'g4div1',g:4,t:0,name:'わり算の筆算（÷1けた）',ex:'587÷4',gen:()=>divGen(R(2,3),1)},
   {id:'g4div2',g:4,t:1,name:'わり算の筆算（÷2けた）',ex:'756÷23',gen:()=>divGen(3,2)},
   {id:'g4mul32',g:4,t:2,name:'かけ算の筆算（3けた×2けた）',ex:'384×27',gen:()=>mulGen(3,2)},
+  {id:'g4dec',g:4,t:1,nw:1,name:'小数のたし算・ひき算（0.01の位）',ex:'3.46＋2.7',gen:()=>decAddGen(2)},
+  {id:'g4dmul',g:4,t:2,nw:1,name:'小数×整数',ex:'2.6×4',gen:()=>decMulGen(0)},
+  {id:'g4ddiv',g:4,t:2,nw:1,name:'小数÷整数',ex:'8.4÷3',gen:()=>decDivGen(0)},
+  {id:'g4frac',g:4,t:2,nw:1,name:'分数のたし算・ひき算（帯分数・分母が同じ）',ex:'1 2/5＋2 4/5',gen:()=>fracSameGen(1)},
+  {id:'g5dmul',g:5,t:0,nw:1,name:'小数×小数',ex:'2.4×3.6',gen:()=>decMulGen(1)},
+  {id:'g5ddiv',g:5,t:0,nw:1,name:'小数÷小数',ex:'7.56÷1.8',gen:()=>decDivGen(1)},
   {id:'g5fadd',g:5,t:1,name:'分数のたし算（分母がちがう）',ex:'1/3＋1/4',gen:()=>fracGen('+')},
   {id:'g5fsub',g:5,t:1,name:'分数のひき算（分母がちがう）',ex:'3/4−1/6',gen:()=>fracGen('−')},
   {id:'g5div2',g:5,t:0,name:'わり算の筆算（ふくしゅう）',ex:'912÷38',gen:()=>divGen(3,2)},
@@ -1158,7 +1200,7 @@ function makeProb(uid){const u=UNIT[uid]||UNITS[0];return{...u.gen(),u:u.id}}
 const fracS=f=>`${f.n}/${f.d}`;
 const probText=p=>p.kind==='word'?p.text:`${p.a} ${p.op} ${p.b}`;
 const wordAns=p=>p.final!=null?`${p.final}${p.unit||''}`:typeof p.ans==='object'?`${fracS(p.ans)}${p.unit||''}`:`${p.ans}${p.unit||''}${p.rem?` あまり ${p.rem}`:''}`;
-const ansText=p=>p.kind==='word'?`しき ${p.a} ${p.op} ${p.b}　こたえ ${wordAns(p)}`:p.kind==='frac'?`${p.ans.n}/${p.ans.d}`:(p.rem?`${p.ans} あまり ${p.rem}`:String(p.ans));
+const ansText=p=>p.kind==='word'?`しき ${p.a} ${p.op} ${p.b}　こたえ ${wordAns(p)}`:p.kind==='frac'?(p.ans.n>p.ans.d?`${Math.floor(p.ans.n/p.ans.d)} ${p.ans.n%p.ans.d}/${p.ans.d}`:`${p.ans.n}/${p.ans.d}`):(p.rem?`${p.ans} あまり ${p.rem}`:String(p.ans));
 
 /* ===== 文章題（型は words.js。学年が上がるほど 問題の後半に多く出す） =====
    同じ単元の型は「いちばん前に出した型」から順に出す（まだ出していない型・新しく入った型が先）。数字と名前は毎回かわる */
@@ -1455,6 +1497,11 @@ function renderHome(){
 /* ===== テスト ===== */
 let qs=[],qi=0,results=[],written=[],strokes=[],cur=null,mode='test';
 function startQuiz(m){ensureToday();mode=m;const d=dayRec();
+  if(m==='sq'||m==='sqrev'){const q=sqTick();
+    if(!q||(m==='sq'&&q.pos>=q.items.length)||(m==='sqrev'&&(q.pos<q.items.length||!q.ng.length))){renderHome();show('home');return}
+    qs=m==='sq'?q.items.slice(q.pos,q.pos+SQ_CH).map(p=>({...p})):q.ng.slice(0,SQ_CH).map(remake); // 復習は 同じ形の 新しい問題
+    if(!qs.length){renderHome();show('home');return}
+    qi=0;results=[];written=[];pend=[];reads=[];aiCtl?.abort();show('quiz');showQ();return}
   if(m==='test')qs=S.today.items.slice(0,qn()).map(p=>({...p}));
   else if(m==='practice')qs=d.pending.map(remake); // 同じ形の 新しい問題
   else if(m==='fix')qs=(S.fixQ||[]).filter(p=>UNIT[p.u]).map(p=>Object.assign(remake(p),p.fmsg?{fmsg:p.fmsg}:{})); // なおし：同じ形の 新しい問題（ひとことは のこす）
@@ -1490,8 +1537,9 @@ const writeRow=(from,to)=>{const a=[];for(let c=from;c<=to;c++)a.push({c,w:1});r
 function layoutOf(p){
   if(p.kind==='word'){const lines=wrapWord(p.text,WORD_COLS);
     return{cols:WORD_COLS,kind:'word',lines,rows:[{h:lines.length*WORD_LH+.35,cells:[]},{h:2.7,cells:[]},{h:.6,cells:[]}]}}
-  if(p.kind==='frac')return{cols:8.6,kind:'frac',rows:[{h:3.3,cells:[]},{h:2.4,cells:[]}]};
+  if(p.kind==='frac')return{cols:8.6+(p.fa.w?.6:0)+(p.fb.w?.6:0),kind:'frac',rows:[{h:3.3,cells:[]},{h:2.4,cells:[]}]};
   if(p.kind==='expr')return{cols:p.rem!=null?11:8,kind:'expr',rows:[{h:2.6,cells:[]}]};
+  if(p.dec)return layoutDec(p);
   const A=String(p.a),B=String(p.b);
   if(p.op==='+'||p.op==='−'){
     const n=Math.max(A.length,B.length+1,String(p.ans).length);
@@ -1517,6 +1565,23 @@ function layoutOf(p){
   return{cols:n,kind:'div',lb,rows}
 }
 
+// 小数の筆算：たし算・ひき算は 小数点で そろえる。かけ算は 右で そろえる（教科書と同じ）。点は 位の線の下に うつ
+function layoutDec(p){const A=String(p.a),B=String(p.b),raw=t=>t.replace('.',''),ip=t=>t.split('.')[0].length,dA=decN(A),dB=decN(B);
+  if(p.op==='+'||p.op==='−'){const D=Math.max(dA,dB,decN(p.ans)),n=Math.max(ip(A),ip(B)+1,ip(p.ans))+D,rB=raw(B);
+    const dot=b=>b?[n-D]:[];
+    const memo={h:.75,cells:writeRow(0,n-1),memo:p.op==='+'?'くり上がり':'くり下がり'};
+    const opRow={h:1,cells:[{c:n-1-(D-dB)-rB.length,t:p.op},...digitsAt(rB,n-1-(D-dB))],dots:dot(dB)};
+    const aRow={h:1,cells:digitsAt(raw(A),n-1-(D-dA)),dots:dot(dA)};
+    return{cols:n,left:1.5,kind:'line',rows:p.op==='+'?[aRow,{...opRow,line:1},{...memo,below:1},{h:1.6,cells:writeRow(0,n-1)}]:[memo,aRow,{...opRow,line:1},{h:1.6,cells:writeRow(0,n-1)}]}}
+  if(p.op==='×'){const rA=raw(A),rB=raw(B),la=rA.length,lb=rB.length,lp=raw(p.ans).length,n=Math.max(la,lb+1,lp+1,lb===2?la+2:0);
+    const rows=[{h:1,cells:digitsAt(rA,n-1),dots:dA?[n-dA]:[]},{h:1,cells:[{c:n-lb-1,t:'×'},...digitsAt(rB,n-1)],line:1,dots:dB?[n-dB]:[]}];
+    for(let k=0;k<(lb===2?3:1);k++)rows.push({h:lb===2?1.2:1.6,cells:writeRow(0,n-1)});
+    return{cols:n,kind:'line',rows}}
+  const rA=raw(A),lb=B.length,n=lb+rA.length,rows=[];
+  rows.push({h:1.4,cells:writeRow(lb,n-1)});
+  rows.push({h:1,cells:digitsAt(rA,n-1),bracket:1,divisor:B,dots:dA?[n-dA]:[]});
+  for(let k=0;k<Math.min(6,raw(p.ans).length*2+1);k++)rows.push({h:1,cells:writeRow(lb,n-1)});
+  return{cols:n,kind:'div',lb,rows}}
 /* ---- 書く板 ---- */
 const guide=$('guide'),ink=$('ink'),board=$('board'),stage=$('stage');
 const gctx=guide.getContext('2d'),ictx=ink.getContext('2d');
@@ -1590,6 +1655,7 @@ function drawGuide(x,U,cw,ch,p){
       x.fillStyle='#FFF4C7';x.beginPath();x.roundRect?x.roundRect(ox+from*U,by,(Lp.cols-from)*U,bh,U*.12):x.rect(ox+from*U,by,(Lp.cols-from)*U,bh);x.fill();
       x.fillStyle='#B8952A';x.font=`800 ${Math.round(U*.22)}px "M PLUS Rounded 1c",sans-serif`;x.textAlign='right';x.textBaseline='middle';x.fillText(rw.memo,ox+from*U-U*.14,by+bh/2)}
     if(rw.cells.some(c=>c.w))vlines(y,h);
+    if(rw.dots)for(const b of rw.dots){x.fillStyle=INK2;x.beginPath();x.arc(ox+b*U,y+h*.84,Math.max(2.5,U*.075),0,7);x.fill()} // 小数点
     for(const cl of rw.cells){if(!cl.t)continue;x.fillStyle=INK2;x.font=FONT(U);x.textAlign='center';x.textBaseline='middle';x.fillText(cl.t,ox+cl.c*U+U/2,y+h/2+U*.03)}
     if(rw.divisor){x.fillStyle=INK2;x.font=FONT(U);x.textAlign='right';x.textBaseline='middle';x.fillText(rw.divisor,ox+from*U-U*.22,y+h/2+U*.03)} // わる数は 1つの数として ) の左につめて書く
     if(rw.bracket){const bx=ox+from*U-U*.16;x.strokeStyle=INK2;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
@@ -1617,8 +1683,9 @@ function drawFrac(x,U,ox,y,p,lw,rx){
   const cy=y+1.3*U;
   x.fillStyle=INK2;x.strokeStyle=INK2;x.lineWidth=lw;x.lineCap='round';x.font=FONT(U*.92);x.textAlign='center';x.textBaseline='middle';
   const frac=(f,cx)=>{x.fillText(String(f.n),cx,cy-.48*U);x.fillText(String(f.d),cx,cy+.52*U);x.beginPath();x.moveTo(cx-.38*U,cy+.02*U);x.lineTo(cx+.38*U,cy+.02*U);x.stroke()};
-  frac(p.fa,ox+.6*U);x.fillText(p.op,ox+1.5*U,cy);frac(p.fb,ox+2.4*U);x.fillText('=',ox+3.3*U,cy);
-  ansBox(x,U,ox+3.85*U,y+.1*U,Math.max(3.4*U,rx-(ox+3.85*U)),3*U,'こたえ');
+  let X=ox+.2*U;const item=f=>{if(f.w){x.fillText(String(f.w),X+.3*U,cy);X+=.6*U}frac(f,X+.4*U);X+=.85*U};
+  item(p.fa);x.fillText(p.op,X+.45*U,cy);X+=.9*U;item(p.fb);x.fillText('=',X+.45*U,cy);X+=.95*U;
+  ansBox(x,U,X,y+.1*U,Math.max(3.4*U,rx-X),3*U,'こたえ');
   x.fillStyle='#B9CBEA';x.font=`500 ${Math.round(U*.22)}px "M PLUS Rounded 1c",sans-serif`;x.textAlign='left';x.textBaseline='top';x.fillText('とちゅうの計算',ox,y+3.4*U)}
 const penW=U=>Math.max(4,U*.065);
 function redraw(){ictx.clearRect(0,0,ink.width,ink.height);for(const s of strokes)drawStroke(ictx,s,u,OX)}
@@ -1707,6 +1774,8 @@ const AI_PER_DAY=15; // AIまるつけは1日この回数まで（使いすぎ�
 let sampleFn=null,aiMax=0,aiCtl=null;
 (async()=>{try{sampleFn=await window.claude?.use?.('sample');if(sampleFn){const l=await sampleFn.limits().catch(()=>null);aiMax=l?.images?.maxCount||0}}catch(e){sampleFn=null}})();
 const aiUsed=()=>(S.days[todayKey()]||{}).ai||0;
+const isSq=()=>mode==='sq'||mode==='sqrev'; // 特別クエストは 特別ルール：1日の回数に数えず、上限もなし（サイト全体の上限だけ）
+function aiCount(){if(isSq()&&S.sq){S.sq.ai=(S.sq.ai||0)+1;save();return}const t=todayKey();dayRec();S.days[t].ai=(S.days[t].ai||0)+1;save()}
 let reads=[],marks=[],aiState='';
 const OP_NAME={'+':'たし算','−':'ひき算','×':'かけ算','÷':'わり算'};
 function itemLine(w,k){const p=w.p;
@@ -1716,7 +1785,8 @@ function itemLine(w,k){const p=w.p;
   else if(p.kind==='expr')what=p.rem!=null?'answer＝「こたえ」のわくに書いた数、remainder＝「あまり」の右のわくに書いた数':'answer＝「こたえ」のわくに書いた数';
   else if(p.kind==='div')what='answer＝わり算の答え（わられる数の上の線より上に書いた数）、remainder＝あまり（いちばん下に残った数）';
   else what=p.op==='×'&&String(p.b).length===2?'answer＝いちばん下に書いた数、partials＝その上の途中の行':'answer＝線の下に書いた数';
-  return `画像${k+1}: ${probText(p)}（${p.kind==='frac'?'分数の':''}${OP_NAME[p.op]}）／読むもの: ${what}`}
+  if(p.dec)what+='。小数の問題なので、答えの 小数点（数字の間の 下のほうの 点）も 書いてあるとおりに . で入れる（例 6.2、0.48）';
+  return `画像${k+1}: ${probText(p)}（${p.kind==='frac'?'分数の':p.dec?'小数の':''}${OP_NAME[p.op]}）／読むもの: ${what}`}
 function promptFor(items){
   return `小学生がタブレットに指で書いた算数の答えの画像が ${items.length}まい あります。順番は下のリストと同じです。1まいずつ読み取ってください。
 
@@ -1732,7 +1802,7 @@ ${items.map(itemLine).join('\n')}
 
 1まいごとに読み取るもの:
 - shiki: 文章題の「しき」のわくに書いた式（文章題でなければ空文字）
-- answer: 答え（数字だけ。分数は 7/12 のように / を使う）
+- answer: 答え（数字だけ。分数は 7/12 のように / を使う。小数は 6.2 のように . を使う）
 - remainder: あまり（わり算でなければ、または書いていなければ空文字）
 - carries: くり上がり・くり下がりのメモ（左から順に。なければ空文字）
 - clear: 数字がはっきり読めたら true、自信がない所があれば false
@@ -1773,8 +1843,11 @@ function judge(p,o){
     return{ok:a.ok&&shikiOk,read,word:true,shikiOk,ansOk:a.ok,noShiki:!raw,reduce:a.reduce}}
   if(p.kind==='frac'){const raw=String(o.answer??'').trim(),f=parseFrac(raw);
     if(!f||raw.includes('?')||!f.d)return{ok:null,read:raw,unk:true};
-    const same=(f.w*f.d+f.n)*p.ans.d===p.ans.n*f.d,red=gcd(f.n,f.d)===1&&f.n<f.d;
+    const same=(f.w*f.d+f.n)*p.ans.d===p.ans.n*f.d,red=gcd(f.n,f.d)===1&&(f.n<f.d||!!(p.mix&&!f.w)); // 帯分数の単元は 仮分数でも よい
     return{ok:same&&red,read:raw,reduce:same&&!red}}
+  if(p.dec){const raw=String(o.answer??'').replace(/[，,．。]/g,'.').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^0-9.?]/g,'');
+    if(!raw||raw.includes('?')||!/^\d*\.?\d+$|^\d+\.$/.test(raw))return{ok:null,read:raw,unk:true};
+    return{ok:Math.abs(parseFloat(raw)-parseFloat(p.ans))<1e-9,read:raw}}
   const ans=digits(o.answer),rem=digits(o.remainder);
   if(!ans||ans.includes('?'))return{ok:null,read:ans,unk:true};
   const ok=ans===String(p.ans)&&(p.rem==null||(rem||'0')===String(p.rem));
@@ -1805,7 +1878,7 @@ async function readChunks(items,idxs,tier,signal,outs){
 let pend=[],aiErr='';
 function startRead(i){
   if(!aiOK())return;
-  if(i===0){reads=[];pend=[];aiCtl=new AbortController();const t=todayKey();dayRec();S.days[t].ai=(S.days[t].ai||0)+1;save()}
+  if(i===0){reads=[];pend=[];aiCtl=new AbortController();aiCount()}
   const ctl=aiCtl;
   pend[i]=(async()=>{const out=[];
     await readChunks([written[i]],[0],'quick',ctl.signal,out);
@@ -1825,11 +1898,11 @@ async function toReview(){
     renderReview();show('review');return}
   reads=written.map(()=>null);marks=written.map(()=>null);
   if(!aiOK()){aiState='manual';renderReview();show('review');return}
-  if(aiUsed()>=AI_PER_DAY){aiState='limit';renderReview();show('review');return}
+  if(!isSq()&&aiUsed()>=AI_PER_DAY){aiState='limit';renderReview();show('review');return}
   show('grading');$('gradingNote').innerHTML='AIが答えを読んでいます。<br>少しお待ちください。';
   aiCtl=new AbortController();const ctl=aiCtl;
   try{
-    const t=todayKey();dayRec();S.days[t].ai=(S.days[t].ai||0)+1;save();
+    aiCount();
     const all=written.map((_,i)=>i);
     await readChunks(written,all,'quick',ctl.signal,reads);
     const redo=all.filter(i=>{const o=reads[i];return !o||o.clear===false||judge(written[i].p,o).unk});
@@ -1921,7 +1994,7 @@ function syncPayload(){
   for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
   const g=goalItem();
   return JSON.stringify({v:1,at:Date.now(),sep:W.linked?undefined:1,name:(S.share&&S.share.name)||'',grade:S.grade,qn:qn(),points:S.points,reqs:(S.reqs||[]).slice(-30),tickets:(S.tickets||[]).slice(-50),shop:S.shop,shopV:S.shopV||0,
-    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut)),gacha:gachaSum()})}
+    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut)),gacha:gachaSum(),sq:sqSumOf(S.sq)})}
 // 画像は 毎回の同期では送らない（1回ぶんずつ 別に送る。im=画像あり）
 const logNoImg=L=>L.map(x=>({...x,im:x.im||x.items.some(it=>it.img)?1:undefined,items:x.items.map(({img,...it})=>it)}));
 let syncT=0,syncErr='',upBusy=false;
@@ -1984,7 +2057,7 @@ async function checkDecisions(){if(!S.share||Date.now()-decT<5000)return;decT=Da
     for(const q of S.reqs){if(q.st!=='wait')continue;const v=d.dec&&d.dec[q.rid];
       if(v==='1'||v==='0'){applyDecision(q,v==='1');ch=true;if(v==='1')sfx('clear')}}
     if(d.shop&&Array.isArray(d.shop.list)&&d.shop.v>(S.shopV||0)){S.shop=d.shop.list;S.shopV=d.shop.v;ch=true}
-    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applyGachaRare(d.gr))ch=true;if(!$('home').hidden)renderFixBox();
+    if(applyFixes(d.fix))ch=true;if(applyGifts(d.gift))ch=true;if(applyGachaRare(d.gr))ch=true;if(applySq(d.sqh))ch=true;if(applyCfg(d.cfg)){ch=true;try{if(!$('home').hidden)renderHome()}catch(e){}}if(!$('home').hidden)renderFixBox();
     if(ch){save();if(!$('shop').hidden)renderShop();else if(!$('home').hidden)renderHome();if(!$('admin').hidden)renderFam()}}catch(e){}}
 setInterval(()=>{if(S.share&&(S.reqs||[]).some(q=>q.st==='wait')&&!document.hidden){decT=0;checkDecisions()}},60000);
 const FIX_UNIT='問';
@@ -2023,6 +2096,34 @@ function otherFix(){
     try{const o=JSON.parse(localStorage.getItem(APP_KEYS[f.app])||'null');if(o&&!Object.keys(o.fixDone||{}).length&&!(o.fixQ||[]).length)return f.app}catch(e){}}
   for(const id of Object.keys(APP_KEYS)){if(id===APP)continue;try{const o=JSON.parse(localStorage.getItem(APP_KEYS[id])||'null');if(o&&(o.fixQ||[]).length)return id}catch(e){}}
   return ''}
+/* ===== 特別クエスト（ひっさん。おうちの人から。2026-12-19）=====
+   おうちの人が えらんだ 単元の 計算20問（5問ずつ）。1問 4pt。まちがえた問題は 同じ形の 新しい問題で とけたら 1問 2pt。送ってから24時間。
+   連携とは 関係なし（半分にしない・×1.5 に入れない）。AIまるつけは 1日の回数に 数えない */
+const SQ_N=20,SQ_CH=5,SQ_PT=4,SQ_REV_PT=2,SQ_MS=24*3600e3;
+function pickSqH(units){const us=units.filter(u=>UNIT[u]);if(!us.length)return [];const out=[];let bag=[],last='';
+  while(out.length<SQ_N){if(!bag.length){bag=shuffle(us.slice());if(bag.length>1&&bag[0]===last)bag.push(bag.shift())}const u=bag.shift();last=u;out.push(makeProb(u))}return out}
+function sqAdd(pt){if(!pt)return;S.points+=pt;S.total=(S.total||0)+pt;S.sq.earned=(S.sq.earned||0)+pt}
+function sqFinalize(){const q=S.sq;if(!q||q.fin)return;q.fin=true;save()}
+function sqTick(){const q=S.sq;if(!q)return null;if(Date.now()>=q.exp){if(!q.fin){sqFinalize();try{syncSoon()}catch(e){}}return null}return q}
+const sqLive=()=>{const q=S.sq;return q&&Date.now()<q.exp?q:null};
+function applySq(x){if(!x||!x.sid||!S.grade)return false;S.sqSeen=S.sqSeen||{};if(S.sqSeen[x.sid]||(S.sq&&S.sq.sid===x.sid))return false;
+  const at=+x.at||Date.now();S.sqSeen[x.sid]=Date.now();
+  if(Date.now()>=at+SQ_MS){save();return true}
+  if(S.sq&&!S.sq.fin)sqFinalize();
+  const units=(Array.isArray(x.units)?x.units:[]).filter(u=>UNIT[u]),items=pickSqH(units);if(!items.length){save();return true}
+  S.sq={sid:x.sid,at,exp:at+SQ_MS,g:+x.g||0,units,items,pos:0,ok:0,ng:[],earned:0,rev:0,fin:false};save();return true}
+function sqSumOf(q){if(!q||!q.items)return null;return {sid:q.sid,at:q.at,exp:q.exp,g:q.g||0,units:q.units||[],n:q.items.length,pos:q.pos,ok:q.ok,ng:q.ng.length,rev:q.rev||0,earned:q.earned||0,fin:!!q.fin||Date.now()>=q.exp}}
+function sqLeft(q){const m=Math.max(0,Math.ceil((q.exp-Date.now())/60000));return m>=60?`あと${Math.ceil(m/60)}時間`:`あと${m}分`}
+function renderSqBox(){const b=$('sqBox');if(!b)return;const q=sqTick();if(!q){b.hidden=true;return}b.hidden=false;const N=q.items.length;
+  const nm=q.units.length===1?UNIT[q.units[0]].name:`${q.units.length}つの 単元`;
+  if(q.pos<N){b.innerHTML=`<div class="fx-h">おうちの人から 特別クエスト！</div>
+    <div class="fx-s">${esc(nm)}の 計算${N}問・1問 ${SQ_PT}pt（ぜんぶで${N*SQ_PT}pt）<br>${q.pos}/${N}問 おわり・+${q.earned}pt・<b>${sqLeft(q)}</b></div>
+    <button class="btn fx-go" id="sqGo">${q.pos?'つづきから':'はじめる'}（${q.pos+1}〜${Math.min(q.pos+SQ_CH,N)}問目）</button>`;$('sqGo').onclick=()=>startQuiz('sq');return}
+  b.innerHTML=`<div class="fx-h">特別クエスト ${q.ng.length?'おわり！':'ぜんぶ クリア！'}</div>
+    <div class="fx-s">正解 ${q.ok}/${N}問・+${q.earned}pt${q.ng.length?`<br>まちがえた問題が とけたら 1問 +${SQ_REV_PT}pt・<b>${sqLeft(q)}</b>`:''}</div>
+    ${q.ng.length?`<button class="btn fx-go" id="sqGo">特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby>（${q.ng.length}問）</button>`:''}`;
+  if($('sqGo'))$('sqGo').onclick=()=>startQuiz('sqrev')}
+{const _rhS=renderHome;renderHome=function(...a){const r=_rhS.apply(this,a);try{renderSqBox()}catch(e){}return r}}
 function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).length,oth=n?'':otherFix();
   if(!n&&!oth){b.hidden=true;return}b.hidden=false;
   if(n){const all=S.fixQ.filter(p=>p.fmsg),ms=all.slice(0,3);
@@ -2113,7 +2214,7 @@ function finish(){
   const correct=results.filter(r=>r.ok).length,wrong=results.filter(r=>!r.ok).map(r=>({...r.p,read:r.read})),total=results.length;
   let earned=0,head='',body='';streakGot=0;const wasPassed=d.passed;
   // にがての単元：まちがえたら入れる、テストでとけたら外す
-  for(const r of results){const id=r.p.u;if(!r.ok){if(!S.weak.includes(id))S.weak.push(id)}else if(mode!=='practice'&&mode!=='chpractice'&&mode!=='fix')S.weak=S.weak.filter(w=>w!==id)}
+  for(const r of results){const id=r.p.u;if(!r.ok){if(!S.weak.includes(id))S.weak.push(id)}else if(mode!=='practice'&&mode!=='chpractice'&&mode!=='fix'&&!isSq())S.weak=S.weak.filter(w=>w!==id)}
   if(mode==='test'){
     const score=score100(correct,total);d.tries++;d.best=Math.max(d.best,score);d.testDone=true;d.pending=wrong;d.rewrites=0;
     if(score>=PASS)earned=award(d,0);
@@ -2142,6 +2243,20 @@ function finish(){
     body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">とき直し${c.rewrites}回で チャレンジ合格。合計 ${S.points}pt</div>`
       :!wrong.length?`<div class="sub">チャレンジ クリア！</div>`
       :`<div class="sub">答えをたしかめて、もう一度。${was?'':`<br>次でとければ +${linkPt(CH_PTS[Math.min(c.rewrites+1,CH_PTS.length-1)])}pt`}</div>`;
+  }else if(mode==='sq'){
+    const q=S.sq,N=q.items.length;q.ok+=correct;for(const r of results)if(!r.ok)q.ng.push({...r.p});q.pos+=total;
+    earned=correct*SQ_PT;sqAdd(earned);if(q.pos>=N)sqFinalize();
+    head=`<div class="badge">特別クエスト</div><div class="big">${correct}<small>/${total}</small></div>`;
+    body=`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`
+      +(q.pos<N?`<div class="sub">${q.pos}/${N}問 おわり。のこり${N-q.pos}問！</div>`
+        :`<div class="sub">${N}問 おわり！ 正解 ${q.ok}問</div>`
+          +(q.ng.length?`<div class="sub">まちがえた${q.ng.length}問は、特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby>で とけたら1問 +${SQ_REV_PT}pt</div>`:'<div class="sub">ぜんぶ正解！ すごい！</div>'));
+  }else if(mode==='sqrev'){
+    const q=S.sq,okN=results.filter(r=>r.ok).length;q.ng=q.ng.filter((p,i)=>!(i<results.length&&results[i].ok));q.rev=(q.rev||0)+okN;
+    earned=okN*SQ_REV_PT;sqAdd(earned);
+    head=`<div class="badge ${wrong.length?'ng':''}">特別クエストの<ruby>復習<rt>ふくしゅう</rt></ruby></div><div class="big">${correct}<small>/${total}</small></div>`;
+    body=(earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`:'')
+      +`<div class="sub">${q.ng.length?`のこり${q.ng.length}問。もう一度 といてみよう。`:'まちがえた問題、ぜんぶ とけた！'}</div>`;
   }else if(mode==='fix'){
     head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}問！`:'なおし できた！'}</div><div class="big">${correct}<small>/${total}</small></div>`;
     body=wrong.length?`<div class="sub">答えをたしかめて、もう一度。</div>`:`<div class="sub">おうちの人の なおし、ぜんぶ できたよ！</div>`;
@@ -2166,8 +2281,11 @@ function finish(){
   $('missBox').innerHTML=`<h3>まちがえた問題</h3>`+miss.map(r=>`<div class="miss"><span class="t ${r.p.kind==='word'?'wordk':''}">${esc(probText(r.p))}</span><span class="k">${esc(ansText(r.p))}</span></div>`).join('');
   if(d.ch&&d.ch.done&&!d.ch.pending.length)delete d.ch.items; // おわった チャレンジの問題は のこさない
   save();
-  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&R.pending.length;
+  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&!isSq()&&R.pending.length;
   $('resultBtns').innerHTML=(more?`<button class="btn" id="practiceBtn">とけるまで練習！</button>`:'')+`<button class="btn ${more?'white':'green'}" id="homeBtn">${more?'あとで':'ホームへ'}</button>`;
+  {const q=sqLive(),N=q?q.items.length:0;const nx=q&&mode==='sq'&&q.pos<N?'sq':q&&isSq()&&q.pos>=N&&q.ng.length?'sqrev':'';
+    if(nx){$('resultBtns').innerHTML=`<button class="btn violet" id="sqNext">${nx==='sq'?`つぎの${Math.min(SQ_CH,N-q.pos)}問へ`:`<ruby>復習<rt>ふくしゅう</rt></ruby>する（${q.ng.length}問）`}</button><button class="btn white" id="homeBtn">あとで</button>`;
+      $('sqNext').onclick=()=>startQuiz(nx)}}
   $('homeBtn').onclick=()=>{renderHome();show('home')};
   if($('practiceBtn'))$('practiceBtn').onclick=()=>openLearn(isCh());
   makeShare(d,correct,total);
@@ -2241,6 +2359,7 @@ function makeShare(d,correct,total){
     comment=sc===100?'チャレンジも全問正解！':sc>=PASS?'チャレンジ合格！':`まちがえた${total-correct}問は、とけるまで練習します。`}
   else if(mode==='chpractice'){const c=d.ch||{};line=`${g}年生の計算：チャレンジの練習 ${correct}/${total}`;
     comment=(c.pending||[]).length?`あと${c.pending.length}問、がんばります。`:'チャレンジ クリア！'}
+  else if(isSq()){const q=S.sq||{};line=`計算の 特別クエスト${mode==='sqrev'?'の復習':''}：${correct}/${total}`;comment=mode==='sq'?`${q.pos||0}/${(q.items||[]).length||SQ_N}問まで すすんだ！`:'まちがえた問題も がんばった！'}
   else{line=`${g}年生の計算 復習：${score100(correct,total)}点`;comment='復習もがんばった！'}
   const extra=st>=2?` ${st}日連続クリア中！`:'';
   $('shareText').value=`${line}\n${comment}${extra}\nポイントを貯めてごほうびと交換中！（いま${S.points}pt）\n#ひっさんクエスト #まなびのクエスト${URL_LINE}`;
@@ -2522,6 +2641,13 @@ function drawGacha(){gSync();const g=gW();if(!(g.n>0))return null;const x=Math.r
   const hit=rare?x<GACHA_RARE+GACHA_P_R:x<GACHA_P,pt=hit?GACHA_HIT:GACHA_MISS;
   g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();gSave();return {hit,pt}}
 // 管理する人が書いた レア（新しいほうを使う）
+// おうちの人が 決めた 学年（家族と共有の 管理する人から。2026-12-19）
+function applyCfg(cfg){const x=cfg&&cfg[APP];if(!x||typeof x!=='object')return false;const at=+x.at||0,g=Math.floor(+x.grade);
+  if(at<=(+S.cfgAt||0)||!(g>=1&&g<=6))return false;S.cfgAt=at;
+  const us=(Array.isArray(x.units)?x.units:[]).filter(u=>UNIT[u]),nu=us.length?us:defaultUnits(g);
+  if(g===S.grade&&(!us.length||String([...nu].sort())===String([...(S.units||[])].sort()))){save();return false}
+  const onlyU=g===S.grade;S.grade=g;S.units=nu;if(!(S.days[todayKey()]||{}).tries)S.today=null;save();
+  setTimeout(()=>{try{linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${onlyU?'問題が かわったよ':'学年が かわったよ'}</p><p style="font-size:16px;font-weight:500;margin:0;line-height:1.7">${onlyU?`おうちの人が 問題の 単元を かえたよ。`:`おうちの人が <b>${g}年生</b>に したよ。`}<br>${esc(nu.map(u=>UNIT[u].name).slice(0,3).join('・'))}${nu.length>3?' など':''}</p>`,[{t:'OK'}])}catch(e){}},400);return true}
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;gSync();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
   const nt=String(x.txt||'').slice(0,30).trim();if(nt&&nt!==(g.rare||'').trim())g.rareNew=1;else if(!nt)g.rareNew=0; // 新しく決まった／かわった → 子どもに 1回 しらせる
   g.rare=nt;g.rareAt=+x.at||Date.now();gSave();return true}
