@@ -1994,7 +1994,7 @@ function syncPayload(){
   for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
   const g=goalItem();
   return JSON.stringify({v:1,at:Date.now(),sep:W.linked?undefined:1,name:(S.share&&S.share.name)||'',grade:S.grade,qn:qn(),points:S.points,reqs:(S.reqs||[]).slice(-30),tickets:(S.tickets||[]).slice(-50),shop:S.shop,shopV:S.shopV||0,
-    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut)),gacha:gachaSum(),sq:sqSumOf(S.sq)})}
+    streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log:logNoImg((S.hlog||[]).filter(x=>x.date>=cut)),gacha:gachaSum(),sq:sqSumOf(S.sq),dbg:(S.dbgLines=(()=>{try{return diagLines().slice(0,40)}catch(e){return ['error '+e]}})())})}
 // 画像は 毎回の同期では送らない（1回ぶんずつ 別に送る。im=画像あり）
 const logNoImg=L=>L.map(x=>({...x,im:x.im||x.items.some(it=>it.img)?1:undefined,items:x.items.map(({img,...it})=>it)}));
 var syncT=0,syncErr="",upBusy=false; // var：はじめの save() が ここより前に よばれても こわれないように
@@ -2682,9 +2682,10 @@ function fixCalc(){const inW=t=>t>=FIX_A&&t<FIX_B,hl=(S.hlog||[]).filter(L=>inW(
   const kw=kl.filter(e=>inW(+e.t||0));
   return {up,dn,extra:up-dn,hl:hl.length,hsum:hl.reduce((a,L)=>a+(+L.earned||0),0),kl:kw.length,ksum:kw.reduce((a,e)=>a+(+e.earned||0),0),rows,
     gacha:(gW().log||[]).filter(e=>inW(+e.t||0)).map(e=>`${e.app||'?'}:${e.pt}`).join(' ')}}
-function showDiag(){const c=fixCalc(),wd=['2026-12-18','2026-12-19','2026-12-20'].map(d=>{const x=(W.days||{})[d]||{};return `${d} 連携ボーナス${x.bonus||0} かんじ${(x.kanji||{}).earned||0} ひっさん${(x.hissan||{}).earned||0}`});
+function diagLines(){const c=fixCalc(),wd=['2026-12-18','2026-12-19','2026-12-20'].map(d=>{const x=(W.days||{})[d]||{};return `${d} 連携ボーナス${x.bonus||0} かんじ${(x.kanji||{}).earned||0} ひっさん${(x.hissan||{}).earned||0}`});
   const tx=[`連携：${W.linked?'あり':'なし'}`,`自動のなおし：${W.fix1220?new Date(W.fix1220).toLocaleString('ja-JP'):'まだ'}${W.psetAt?'（おうちの人が直した）':''}`,`ポイント：${S.points}（財布 ${W.points}・total ${W.total}）`,
-    `ひっさんの記録（12/18夕〜12/20夕）：${c.hl}回 ${c.hsum}pt`,`かんじの記録（同じ間）：${c.kl}回 ${c.ksum}pt`,`ガチャ：${c.gacha||'なし'}`,...wd,...c.rows,`計算：ふえた分 ${c.up}・へった分 ${c.dn}・2回目の分 ${c.extra}`];
+    `ひっさんの記録（12/18夕〜12/20夕）：${c.hl}回 ${c.hsum}pt`,`かんじの記録（同じ間）：${c.kl}回 ${c.ksum}pt`,`ガチャ：${c.gacha||'なし'}`,...wd,...c.rows,`計算：ふえた分 ${c.up}・へった分 ${c.dn}・2回目の分 ${c.extra}`];return tx}
+function showDiag(){const tx=diagLines();
   linkModal(`<p style="font-size:18px;font-weight:800;margin:0">しらべる</p><pre style="text-align:left;white-space:pre-wrap;font-size:12px;line-height:1.6;margin:0">${esc(tx.join('\n'))}</pre>`,[{t:'OK'}])}
 if(/[?&]diag=1/.test(location.search))setTimeout(()=>{try{showDiag()}catch(e){alert(e)}},1500);
 function fixNotice(){const m=W.fixMsg;if(!m)return;if([...document.querySelectorAll('.modal')].some(x=>!x.hidden&&x.offsetParent))return;W.fixMsg=null;saveW();
