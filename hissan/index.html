@@ -1247,7 +1247,7 @@ const DEFAULT_SHOP=[
 const KEY='hissanQuest.v1';
 function fresh(){return {v:1,reqs:[],share:null,points:0,total:0,days:{},today:null,weak:[],tickets:[],grade:null,onboarded:false,units:[],shop:DEFAULT_SHOP.map(x=>({...x}))}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){if(!Array.isArray(s.units))s.units=[];if(!Array.isArray(s.reqs))s.reqs=[];if(s.share===undefined)s.share=null;return s}}catch(e){}return fresh()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(WKEY,JSON.stringify(W));localStorage.setItem(SHARE_KEY,JSON.stringify(S.share||null))}catch(e){}if(S.share&&typeof syncSoon==='function')syncSoon()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(SHARE_KEY,JSON.stringify(S.share||null))}catch(e){}saveW();if(S.share&&typeof syncSoon==='function')syncSoon()}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let S=load();
 
