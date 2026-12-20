@@ -51,6 +51,7 @@
 .gift-ic{width:72px;height:72px;margin:0 auto}.gift-ic svg,.gift-ic canvas,.gift-ic img{width:100%;height:100%}
 .gift-pts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.gift-pts .seg{font:inherit;font-weight:700;font-size:15px;padding:8px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff;cursor:pointer}.gift-pts .seg.on{background:var(--yellow,#FFCF1F)}
 .gift-msg{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff}.gift-btn{width:100%;margin-top:10px}
+.su-lock{opacity:.45;pointer-events:none}.su-locknote{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff6d6;color:#6b4a00;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -4372,7 +4373,7 @@ $('adBack').onclick=$('adBack2').onclick=()=>{renderHome();show('home')};
 $('tmBack2').onclick=()=>$('tmBack').onclick();
 $('suBack').onclick=()=>{if(S.onboarded){if(suFrom==='admin'){suFrom='home';openAdmin();return}renderHome();show('home')}else{obStep=OB.length-1;obAdmin=false;renderOb();show('onboard')}};
 let suFrom='home';
-$('adSetup').onclick=()=>{openSetup();suFrom='admin'};
+$('adSetup').onclick=()=>{suAdm=true;openSetup();suFrom='admin';};
 $('adHowto').onclick=()=>{obFromHome=true;obStep=0;obAdmin=false;renderOb();show('onboard')};
 // すでに使っている人：規約ができた・変わったときは、同意するまでモーダルを出す
 function askAgree(){if(agreed()||!S.onboarded||!$('moveModal').hidden)return;
@@ -4416,7 +4417,11 @@ $('obAdmin').onclick=()=>{obAdmin=true;sfx('reveal');renderOb()};
 $('obSkip').onclick=obDone;
 $('linkBtn').onclick=()=>openLinkOffer(Object.keys(NEW_APPS).find(k=>k!==APP)||'kanji');
 $('howtoBtn').onclick=()=>{obFromHome=true;obStep=0;obAdmin=false;renderOb();show('onboard')};
-function renderSetup(){
+// おうちの人（家族と共有の 管理する人）が いる端末では、学年と 出す問題は おうちの人が きめる
+var suAdm=false;function gLock(){return !!(S.share&&S.share.admin)}
+function lockSetup(){const on=gLock(),secs=document.querySelectorAll('#setup .su-sec');[0,1].forEach(i=>{const e=secs[i];if(!e)return;e.classList.toggle('su-lock',on);e.inert=on});
+  let n=$('suLockNote');if(on&&!n){n=document.createElement('p');n.id='suLockNote';n.className='su-locknote';n.textContent='学年と 出す問題は おうちの人が きめるよ';secs[0]&&secs[0].parentNode.insertBefore(n,secs[0])}if(n)n.hidden=!on}
+function renderSetup(){setTimeout(lockSetup,0);
   $('gradeRow').innerHTML=[1,2,3,4,5,6].map(g=>`<button class="${g===suGrade?'on':''}" data-grade="${g}">${g}<small>年</small></button>`).join('');
   const t=TERMS[suGrade],nt=nowTerm();
   $('suNote').textContent=`今は${TERM_NAME[nt]}。タップで選ぶ・外す。光村図書の順${suGrade>=5?'（5・6年の学期は目安）':''}。`;
@@ -4443,8 +4448,8 @@ $('suAddBtn').onclick=()=>{const v=[...$('suAddInput').value].filter(c=>KG[c]);v
   if(!v.length)$('suAddInput').placeholder='小学校の漢字を入力';renderSetup()};
 $('suSave').onclick=()=>{S.grade=suGrade;S.onboarded=true;S.qn=suQn;S.focus=[...suSel].join('');S.fkey='';S.forder=[];
   if(!(S.days[todayKey()]||{}).tries)S.today=null;save();sfx('reveal');renderHome();show('home')};
-$('setupBtn').onclick=()=>openSetup();
-$('setupBtn2').onclick=()=>openSetup();
+$('setupBtn').onclick=()=>{suAdm=false;openSetup()};
+$('setupBtn2').onclick=()=>{suAdm=false;openSetup()};
 /* ごほうび へんしゅう */
 let edDraft=[];
 function renderEd(){$('edList').innerHTML=edDraft.map((it,i)=>`<div class="ed-row">

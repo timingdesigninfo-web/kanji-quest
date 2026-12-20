@@ -19,6 +19,7 @@
 
 .fixbox .fx-go{background:#FF6A3D;color:#fff;width:100%;display:block;text-decoration:none}
 .gift-ic{width:72px;height:72px;margin:0 auto}.gift-ic svg,.gift-ic canvas,.gift-ic img{width:100%;height:100%}
+.su-lock{opacity:.45;pointer-events:none}.su-locknote{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff6d6;color:#6b4a00;font-weight:700;text-align:center}
 </style>
 <title>ひっさんクエスト｜AIが丸つけする筆算・計算練習。文章題も（小学生・無料）</title>
 <meta name="description" content="AIが丸つけする、筆算・計算の練習アプリ。小学1〜6年の計算（たし算・ひき算・かけ算・わり算・分数）と文章題を、指で筆算して毎日5問。自分で決めたごほうびに向けてポイントを貯める。無料・登録なし。">
@@ -2320,7 +2321,11 @@ $('obBack').onclick=()=>{if(obStep>0){obStep--;renderOb()}};
 $('obSkip').onclick=obDone;
 $('linkBtn').onclick=()=>openLinkOffer(Object.keys(NEW_APPS).find(k=>k!==APP)||'kanji');
 $('howtoBtn').onclick=()=>{obFromHome=true;obStep=0;renderOb();show('onboard')};
-function renderSetup(){
+// おうちの人（家族と共有の 管理する人）が いる端末では、学年と 出す問題は おうちの人が きめる
+var suAdm=false;function gLock(){return !!(S.share&&S.share.admin)}
+function lockSetup(){const on=gLock(),secs=document.querySelectorAll('#setup .su-sec');[0,1].forEach(i=>{const e=secs[i];if(!e)return;e.classList.toggle('su-lock',on);e.inert=on});
+  let n=$('suLockNote');if(on&&!n){n=document.createElement('p');n.id='suLockNote';n.className='su-locknote';n.textContent='学年と 出す問題は おうちの人が きめるよ';secs[0]&&secs[0].parentNode.insertBefore(n,secs[0])}if(n)n.hidden=!on}
+function renderSetup(){setTimeout(lockSetup,0);
   $('gradeRow').innerHTML=[1,2,3,4,5,6].map(g=>`<button class="${g===suGrade?'on':''}" data-grade="${g}">${g}<small>年</small></button>`).join('');
   const nt=nowTerm();
   $('suNote').textContent=`今は${TERM_NAME[nt]}。タップで選ぶ・外す。下の学年の問題も ふくしゅうに使えます。`;
@@ -2343,8 +2348,8 @@ $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   renderSetup()});
 $('suSave').onclick=()=>{S.grade=suGrade;S.onboarded=true;S.units=[...suSel];S.qn=suQn;
   if(!(S.days[todayKey()]||{}).tries)S.today=null;save();sfx('reveal');renderHome();show('home')};
-$('setupBtn').onclick=()=>openSetup();
-$('setupBtn2').onclick=()=>openSetup();
+$('setupBtn').onclick=()=>{suAdm=false;openSetup()};
+$('setupBtn2').onclick=()=>{suAdm=false;openSetup()};
 
 /* ===== SNSシェア ===== */
 const SHARE_URL=/^https?:/.test(location.protocol)&&!/claude|usercontent/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'https://kanji-quest-black.vercel.app/hissan/';
@@ -2526,7 +2531,7 @@ $('edSave').onclick=()=>{S.shop=edDraft.filter(x=>x.name.trim()).map(x=>({...x,n
 function openAdmin(){renderParent();renderLinkAdm();if(!mv)renderMove();show('admin')}
 $('adminBtn').onclick=()=>withPin('管理メニューを開くには、管理する人のPINを入れてください',openAdmin);
 $('adBack').onclick=$('adBack2').onclick=()=>{renderHome();show('home')};
-$('adSetup').onclick=()=>openSetup();
+$('adSetup').onclick=()=>{suAdm=true;openSetup();};
 $('adHowto').onclick=()=>{obFromHome=true;obStep=0;renderOb();show('onboard')};
 
 /* ===== 管理する人（PIN） ===== */
