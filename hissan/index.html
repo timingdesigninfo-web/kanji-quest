@@ -1444,7 +1444,7 @@ function show(id){['home','quiz','learn','grading','review','result','shop','set
 
 /* ===== ホーム ===== */
 function renderHome(){
-  try{freshW();restoreLost();fixDouble()}catch(e){}setTimeout(()=>{try{restoreNotice();fixNotice()}catch(e){}},600);
+  try{freshW();restoreLost();fixDouble();fixLedger()}catch(e){}setTimeout(()=>{try{restoreNotice();fixNotice()}catch(e){}},600);
   ensureToday();
   $('gradeLabel').textContent=`${S.grade}年生の計算`;
   const d=day();
@@ -2684,10 +2684,17 @@ function fixCalc(){const inW=t=>t>=FIX_A&&t<FIX_B,hl=(S.hlog||[]).filter(L=>inW(
     gacha:(gW().log||[]).filter(e=>inW(+e.t||0)).map(e=>`${e.app||'?'}:${e.pt}`).join(' ')}}
 function diagLines(){const c=fixCalc(),wd=['2026-12-18','2026-12-19','2026-12-20'].map(d=>{const x=(W.days||{})[d]||{};return `${d} 連携ボーナス${x.bonus||0} かんじ${(x.kanji||{}).earned||0} ひっさん${(x.hissan||{}).earned||0}`});
   const tx=[`連携：${W.linked?'あり':'なし'}`,`自動のなおし：${W.fix1220?new Date(W.fix1220).toLocaleString('ja-JP'):'まだ'}${W.psetAt?'（おうちの人が直した）':''}`,`ポイント：${S.points}（財布 ${W.points}・total ${W.total}）`,
-    `ひっさんの記録（12/18夕〜12/20夕）：${c.hl}回 ${c.hsum}pt`,`かんじの記録（同じ間）：${c.kl}回 ${c.ksum}pt`,`ガチャ：${c.gacha||'なし'}`,...wd,...c.rows,`計算：ふえた分 ${c.up}・へった分 ${c.dn}・2回目の分 ${c.extra}`];return tx}
+    `ひっさんの記録（12/18夕〜12/20夕）：${c.hl}回 ${c.hsum}pt`,`かんじの記録（同じ間）：${c.kl}回 ${c.ksum}pt`,`ガチャ：${c.gacha||'なし'}`,...wd,...c.rows,`計算：ふえた分 ${c.up}・へった分 ${c.dn}・2回目の分 ${c.extra}`,...ledger().lines];return tx}
+// べつの 計算：これまでに もらった ポイントの 合計（total）から、使った ごほうびの 合計を ひく（どちらの アプリで 使ったかに よらない）
+function ledger(){const tk=(S.tickets||[]),wt=(S.reqs||[]).filter(r=>r.st==='wait'),st=tk.reduce((a,t)=>a+(+t.cost||0),0),sw=wt.reduce((a,r)=>a+(+r.cost||0),0),p=(+W.total||0)-st-sw;
+  return {p,lines:[`ごほうびの こうかん：${tk.length}回 ${st}pt・まち ${wt.length}回 ${sw}pt`,`べつの計算：もらった合計 ${W.total} − 使った ${st+sw} = ${p}`]}}
 function showDiag(){const tx=diagLines();
   linkModal(`<p style="font-size:18px;font-weight:800;margin:0">しらべる</p><pre style="text-align:left;white-space:pre-wrap;font-size:12px;line-height:1.6;margin:0">${esc(tx.join('\n'))}</pre>`,[{t:'OK'}])}
 if(/[?&]diag=1/.test(location.search))setTimeout(()=>{try{showDiag()}catch(e){alert(e)}},1500);
+// 2つめの なおし（12/20 夜）：1つめ（fixDouble）は ごほうびを どちらで使ったかを 推測していて 多すぎた。
+// これまでに もらった ポイントの合計（total）から 使った ごほうびの合計を ひいた数に する（1回だけ。W.fix1220b。0以上で 今より少ないときだけ）
+function fixLedger(){if(!W.linked||!W.fix1220||W.fix1220b)return;W.fix1220b=Date.now();if(W.psetAt){saveW();return}
+  const {p}=ledger();if(p>=0&&p<S.points){const was=S.points;S.points=p;W.fixMsg={from:was,to:p}}save()}
 function fixNotice(){const m=W.fixMsg;if(!m)return;if([...document.querySelectorAll('.modal')].some(x=>!x.hidden&&x.offsetParent))return;W.fixMsg=null;saveW();
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">ポイントを なおしたよ</p><p style="font-size:30px;font-weight:900;margin:6px 0;color:#E8A317">${m.to}pt</p><p style="font-size:14px;font-weight:500;margin:0;line-height:1.7">アプリの まちがいで、ひっさんの ポイントが 2回ずつ ふえたり へったり して いたよ。ごめんね。正しい数に なおしたよ（${m.from}pt → ${m.to}pt）。</p>`,[{t:'OK'}])}
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;gSync();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
