@@ -1444,7 +1444,7 @@ function show(id){['home','quiz','learn','grading','review','result','shop','set
 
 /* ===== ホーム ===== */
 function renderHome(){
-  try{freshW();restoreLost();fixDouble();fixLedger()}catch(e){}setTimeout(()=>{try{restoreNotice();fixNotice()}catch(e){}},600);
+  try{freshW();restoreLost();fixDouble();fixLedger();fixBig()}catch(e){}setTimeout(()=>{try{restoreNotice();fixNotice()}catch(e){}},600);
   ensureToday();
   $('gradeLabel').textContent=`${S.grade}年生の計算`;
   const d=day();
@@ -2695,6 +2695,11 @@ if(/[?&]diag=1/.test(location.search))setTimeout(()=>{try{showDiag()}catch(e){al
 // これまでに もらった ポイントの合計（total）から 使った ごほうびの合計を ひいた数に する（1回だけ。W.fix1220b。0以上で 今より少ないときだけ）
 function fixLedger(){if(!W.linked||!W.fix1220||W.fix1220b)return;W.fix1220b=Date.now();if(W.psetAt){saveW();return}
   const {p}=ledger();if(p>=0&&p<S.points){const was=S.points;S.points=p;W.fixMsg={from:was,to:p}}save()}
+// 3つめの なおし（12/20 18時）：しらべた数から、12/19 8:27 の 1000pt の ごほうびは かんじで 使ったもの（2回へっていない）と わかった
+//（なおす前 −41 ＝ 正しい数 ＋ ひっさんで2回ふえた点 272 − ひっさんで2回へった ごほうび 370 → 正しい数は 約57）。1つめで 多く もどした 1000pt を ひく（1回だけ。W.fix1220c）
+function fixBig(){if(!W.linked||!W.fix1220||W.fix1220c)return;W.fix1220c=Date.now();if(W.psetAt){saveW();return}
+  const A=Date.parse('2026-12-19T08:27:00+09:00'),B=Date.parse('2026-12-19T08:28:00+09:00'),r=(S.reqs||[]).find(r=>+r.at>=A&&+r.at<B&&+r.cost===1000&&r.st!=='ng');
+  if(r&&W.fix1220<Date.parse('2026-12-20T18:10:00+09:00')){const was=S.points;S.points=Math.max(0,S.points-1000);W.fixMsg={from:was,to:S.points}}save()}
 function fixNotice(){const m=W.fixMsg;if(!m)return;if([...document.querySelectorAll('.modal')].some(x=>!x.hidden&&x.offsetParent))return;W.fixMsg=null;saveW();
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">ポイントを なおしたよ</p><p style="font-size:30px;font-weight:900;margin:6px 0;color:#E8A317">${m.to}pt</p><p style="font-size:14px;font-weight:500;margin:0;line-height:1.7">アプリの まちがいで、ひっさんの ポイントが 2回ずつ ふえたり へったり して いたよ。ごめんね。正しい数に なおしたよ（${m.from}pt → ${m.to}pt）。</p>`,[{t:'OK'}])}
 function applyGachaRare(x){if(!x||typeof x!=='object')return false;gSync();const g=gW();if((+x.at||0)<=(g.rareAt||0))return false;
