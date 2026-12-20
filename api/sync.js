@@ -73,7 +73,7 @@ async function handle(req, res) {
       return send(res, 200, r.result || '{"imgs":[]}');
     }
     if (q.dec) {
-      const [a, h, sh, fx, gf, sqr, grr, cfr, sqhr] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id], ['GET', 'kq:sq:' + id], ['GET', 'kq:gr:' + id], ['HGETALL', 'kq:cfg:' + id], ['GET', 'kq:sqh:' + id]]);
+      const [a, h, sh, fx, gf, sqr, grr, cfr, sqhr, psr] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id], ['GET', 'kq:sq:' + id], ['GET', 'kq:gr:' + id], ['HGETALL', 'kq:cfg:' + id], ['GET', 'kq:sqh:' + id], ['GET', 'kq:pset:' + id]]);
       const dec = {}; const arr = h.result || [];
       for (let i = 0; i + 1 < arr.length; i += 2) dec[arr[i]] = arr[i + 1];
       const fix = {}; const fa = fx.result || []; // 管理する人の「なおし」（○ を × に）
@@ -86,7 +86,8 @@ async function handle(req, res) {
       const cfg = {}; const ca = (cfr && cfr.result) || []; // 管理する人が決めた 学年（教科ごと）
       for (let i = 0; i + 1 < ca.length; i += 2) { try { cfg[ca[i]] = JSON.parse(ca[i + 1]); } catch {} }
       let sqh = null; try { sqh = sqhr && sqhr.result ? JSON.parse(sqhr.result) : null; } catch {} // ひっさんの 特別クエスト
-      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh });
+      let pset = null; try { pset = psr && psr.result ? JSON.parse(psr.result) : null; } catch {} // ポイントを なおす（管理する人が 数を 決める）
+      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh, pset });
     }
     const [d, hs] = await db([['GET', 'kq:data:' + id], ['GET', 'kq:data:' + id + ':hissan']]);
     if (!d.result && !hs.result) return send(res, 404, { error: 'not_found' });
@@ -114,7 +115,7 @@ async function handle(req, res) {
   const id = String(b.id || ''), key = String(b.key || '');
   if (!ID_RE.test(id)) return send(res, 400, { error: 'bad_id' });
 
-  if (req.method === 'POST' && (b.act === 'claim' || b.act === 'decide' || b.act === 'shop' || b.act === 'fix' || b.act === 'gift' || b.act === 'sq' || b.act === 'gr' || b.act === 'cfg')) {
+  if (req.method === 'POST' && (b.act === 'claim' || b.act === 'decide' || b.act === 'shop' || b.act === 'fix' || b.act === 'gift' || b.act === 'sq' || b.act === 'gr' || b.act === 'cfg' || b.act === 'pset')) {
     const admin = String(b.admin || '');
     if (!KEY_RE.test(admin)) return send(res, 400, { error: 'bad_admin' });
     const [ex] = await db([['EXISTS', 'kq:data:' + id, 'kq:data:' + id + ':hissan']]);
@@ -145,6 +146,11 @@ async function handle(req, res) {
       if (!REQ_RE.test(gid) || !(pt >= 1 && pt <= 1000)) return send(res, 400, { error: 'bad_gift' });
       await db([['HSET', 'kq:gift:' + id, gid, JSON.stringify({ pt, msg, app, at: Date.now() })], ['EXPIRE', 'kq:gift:' + id, TTL]]);
       return send(res, 200, { ok: true });
+    }
+    if (b.act === 'pset') {
+      const pt = Math.floor(Number(b.points)); if (!(pt >= 0 && pt <= 999999)) return send(res, 400, { error: 'bad_points' });
+      const at = Date.now(); await db([['SET', 'kq:pset:' + id, JSON.stringify(b.app === 'kanji' || b.app === 'hissan' ? { points: pt, at, app: b.app } : { points: pt, at }), 'EX', TTL]]);
+      return send(res, 200, { ok: true, at });
     }
     if (b.act === 'cfg') {
       // 学年：管理する人が 教科ごとに 決める。子どもの端末は at が新しければ その学年にする
@@ -229,7 +235,7 @@ async function handle(req, res) {
     if (cur.result && cur.result !== owner) return send(res, 403, { error: 'not_owner' });
     const [im] = await db([['SMEMBERS', 'kq:imgs:' + id]]);
     const ik = (im.result || []).filter(t => /^\d{10,14}$/.test(t)).map(t => 'kq:img:' + id + ':' + t);
-    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, 'kq:data:' + id + ':hissan', 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqh:' + id]]);
+    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, 'kq:data:' + id + ':hissan', 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqh:' + id, 'kq:pset:' + id]]);
     return send(res, 200, { ok: true });
   }
   return send(res, 405, { error: 'method' });
