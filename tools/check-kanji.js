@@ -24,8 +24,9 @@ function check(l, seen) {
   if (![...ans].every(isK)) e.push('答えに 漢字いがいがある');
   if (![...ans].every(c => KG[c] || c === '々')) e.push('答えに 小学校で習わない字');
   const g = Math.max(...[...ans].map(c => KG[c] || 9));
-  const body = pre + post;
-  for (const c of ans) if (body.includes(c)) e.push('文の中に 答えの字「' + c + '」');
+  const body0 = pre + post, body = body0.replace(/[\u4e00-\u9fff々]《[^》]*》/g, '');
+  if (/《(?![ぁ-ゖー]+》)/.test(body0) || /》/.test(body.replace(/[^《》]/g,''))) e.push('ふりがな《》の形がちがう');
+  for (const c of ans) if (body0.includes(c)) e.push('文の中に 答えの字「' + c + '」');
   for (const c of body) if (isK(c) && !(KG[c] && KG[c] <= g)) e.push('文の中に ' + g + '年までに習わない字「' + c + '」');
   if (/[\[\]|]/.test(body)) e.push('[]が2つ');
   const key = pre + '[' + yomi + ']' + post;
