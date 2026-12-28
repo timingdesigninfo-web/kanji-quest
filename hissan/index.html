@@ -621,6 +621,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 .subjects{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;display:flex;justify-content:center;gap:6px}
 .subjects a{display:flex;align-items:center;gap:6px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 var(--ink)}
 .subjects a[aria-current="page"]{background:var(--yellow)}
+.subjects a{white-space:nowrap}@media(max-width:430px){.subjects{gap:4px}.subjects a{padding:6px 10px}} /* 4教科が スマホの はばに ならぶように */
 .gachabox{padding:12px;border:3px solid #E0A100;border-radius:16px;background:linear-gradient(180deg,#FFF7D6,#FFE9A8);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gachabox .gb-t{font-weight:800;font-size:16px;flex:1;min-width:0;line-height:1.5}.gachabox .gb-t small{display:block;font-weight:600;font-size:12px;color:#7a5a00}
 .gachabox .gb-go{flex:none;padding:10px 16px;font-size:17px}.gachabox.hint{border-style:dashed;background:#FFFBEA}
@@ -759,7 +760,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 <!-- ============ ホーム ============ -->
 <main id="home" class="screen">
   <div class="top">
-    <nav class="subjects" id="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan" aria-current="page">ひっさん</a></nav>
+    <nav class="subjects" id="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan" aria-current="page">ひっさん</a><a href="/eigo/" data-app="eigo">えいご</a><a href="#" data-app="chimei" data-soon>ちめい</a></nav>
     <i class="cloud hc1"></i><i class="cloud hc2"></i><i class="cloud hc3"></i>
     <div class="logo"><img class="logo-img" alt="ひっさんクエスト" width="1000" height="351"><small id="gradeLabel">4年生の計算</small></div>
     <div class="watch-pills" id="homeWatch"></div>
@@ -1362,7 +1363,10 @@ function linkModal(html,btns){const m=document.createElement('div');m.className=
 const LINK_TEXT=n=>`<p style="font-size:15px;font-weight:500;line-height:1.7;text-align:left;margin:0">・ポイント・ごほうび・チケットを 教科どうしで 共有します。<br>・同じ日に ${n===2?'両方':'全部'} クリアすると <b>連携ボーナス ×${linkMul(n)}</b>。</p>
   <div class="link-warn"><b>ご注意</b><br>・ポイントは ${n}つの教科で わけあうので、1つの教科で もらえるポイントは へります。<br>・ごほうびの中身と ひつようなポイントは そのままです。連携したあとに 一度 確認してください。<br>・連携は あとからでも できます。</div>`;
 // 新しく できた教科（ほかの教科のホームの上に「リリース」として出す）
-const NEW_APPS={hissan:{name:'ひっさんクエスト（筆算）',short:'ひっさん',desc:'計算の筆算を 指で書いて、AIが まるつけ。毎日5問、学年ごとの計算に チャレンジ！'}};
+const NEW_APPS={hissan:{name:'ひっさんクエスト（筆算）',short:'ひっさん',desc:'計算の筆算を 指で書いて、AIが まるつけ。毎日5問、学年ごとの計算に チャレンジ！'},
+  eigo:{name:'英語クエスト',short:'えいご',desc:'中学1年の英語を 単語・聞き取り・文章の 10問で 練習。5つの レベルから えらべます。'}};
+// えいごは まだ ポイントが ない（W.apps に joined を つけないので、わけあう教科の数にも 入らない）
+const EIGO_NOTE=id=>id==='eigo'?'<p style="font-size:14px;font-weight:500;margin:0;line-height:1.6">えいごの ポイントは、いま 準備中です。</p>':'';
 const appName=id=>(W.apps[id]&&W.apps[id].name)||(NEW_APPS[id]&&NEW_APPS[id].short)||((document.querySelector(`.subjects a[data-app="${id}"]`)||{}).textContent||'').trim()||id;
 // 上の教科ボタン：連携していない教科は うすい表示。押すと「連携しますか？」
 function renderNav(){const nav=document.querySelector('.subjects');if(!nav)return;
@@ -1372,18 +1376,19 @@ function renderNav(){const nav=document.querySelector('.subjects');if(!nav)retur
     nav.hidden=true;if(!ban){ban=document.createElement('button');ban.id='releaseBan';ban.className='release';nav.parentNode.insertBefore(ban,nav)}
     ban.hidden=false;ban.innerHTML=`<span class="new">NEW</span>${wesc(NEW_APPS[rel].name)} リリース！`;ban.onclick=()=>openRelease(rel);return}
   if(ban)ban.hidden=true;nav.hidden=false;
-  nav.querySelectorAll('a[data-app]').forEach(a=>{const id=a.dataset.app,off=id!==APP&&!W.linked;a.classList.toggle('off',off);
+  nav.querySelectorAll('a[data-app]').forEach(a=>{const id=a.dataset.app,soon='soon' in a.dataset,off=soon||id!==APP&&!W.linked;a.classList.toggle('off',off);
+    if(soon){a.onclick=e=>{e.preventDefault();e.stopPropagation();linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${wesc(a.textContent)}は いま 作っています</p><p style="font-size:15px;font-weight:500;margin:0">できるまで まってね。</p>`,[{t:'とじる'}])};return}
     a.onclick=off?(e=>{e.preventDefault();e.stopPropagation();openLinkOffer(id)}):null})}
 function seeRelease(id){W.seenRelease=W.seenRelease||{};W.seenRelease[id]=todayKey();saveW();renderNav()}
 function openRelease(id){const r=NEW_APPS[id];
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${wesc(r.name)}が できました！</p><p style="font-size:15px;font-weight:500;line-height:1.7;margin:0">${wesc(r.desc)}</p>
-    <p style="font-size:15px;font-weight:800;margin:0">${wesc(APP_NAME)}と 連携すると…</p>${LINK_TEXT(2)}`,
+    <p style="font-size:15px;font-weight:800;margin:0">${wesc(APP_NAME)}と 連携すると…</p>${LINK_TEXT(2)}${EIGO_NOTE(id)}`,
     [{t:'あとで',cls:'white',on:()=>seeRelease(id)},{t:'連携して はじめる',on:()=>{seeRelease(id);startLink(id)}}])}
 function openLinkOffer(id){
   if(W.linked){linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${linkN()}教科 連携中</p>${LINK_TEXT(Math.max(2,linkN()))}`,[{t:'とじる'}]);return}
   id=id||Object.keys(W.apps).find(k=>k!==APP)||Object.keys(NEW_APPS).find(k=>k!==APP);const nm=appName(id);
-  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${wesc(nm)}と 連携しますか？</p>${LINK_TEXT(2)}`,
-    [{t:'今はしない',cls:'white'},{t:'別々で ひらく',cls:'white',on:()=>goApp(id)},{t:'連携する',on:()=>startLink(id)}])}
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">教科を 連携しますか？</p><p style="font-size:15px;font-weight:500;margin:0;line-height:1.6">連携すると、上の 教科を ぜんぶ 切りかえて 使えます。</p>${LINK_TEXT(2)}${EIGO_NOTE(id)}`,
+    [{t:'今はしない',cls:'white'},...(APP_KEYS[id]?[{t:'別々で ひらく',cls:'white',on:()=>goApp(id)}]:[]),{t:'連携する',on:()=>startLink(id)}])}
 function goApp(id){const a=document.querySelector(`.subjects a[data-app="${id}"]`);if(a){a.classList.remove('off');a.onclick=null;a.click()}}
 function startLink(id){freshW();if(!W.linked){Object.assign(W,FUNDS());W.linked=true;W.linkAt=todayKey()}
   if(!S.walletJoined)joinWallet();W.apps[APP].introSeen=true;
@@ -2319,7 +2324,7 @@ function obDone(){if(obFromHome){renderHome();show('home')}else openSetup(obGrad
 $('obNext').onclick=()=>{if(obStep<OB.length-1){obStep++;renderOb()}else obDone()};
 $('obBack').onclick=()=>{if(obStep>0){obStep--;renderOb()}};
 $('obSkip').onclick=obDone;
-$('linkBtn').onclick=()=>openLinkOffer(Object.keys(NEW_APPS).find(k=>k!==APP)||'kanji');
+$('linkBtn').onclick=()=>openLinkOffer(APP==='kanji'?'hissan':'kanji');
 $('howtoBtn').onclick=()=>{obFromHome=true;obStep=0;renderOb();show('onboard')};
 // おうちの人（家族と共有の 管理する人）が いる端末では、学年と 出す問題は おうちの人が きめる
 var suAdm=false;function gLock(){return !!(S.share&&S.share.admin)}

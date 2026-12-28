@@ -4,6 +4,8 @@
 
 - `index.html`：アプリ本体（ビルド不要の静的ページ）
 - `api/kanji.js`：AI丸つけ（Vercel Functions → Claude API）
+- `eigo/`：英語クエスト（中1の英語。問題は `eigo/questions.js`）
+- `api/eigo.js`：英語クエストのAI丸つけ（環境変数 `EIGO_AI_PER_DAY`・`EIGO_MODEL` は任意）
 
 ## Vercel の環境変数
 
