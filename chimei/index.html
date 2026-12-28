@@ -707,8 +707,7 @@ body{background-color:var(--sky);background-image:
 .mapbtn{font:800 13px var(--f-body);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 12px}
 #quiz .sentence{display:flex;align-items:center;justify-content:center;gap:6px 10px;flex-wrap:wrap;padding:6px 12px;font-size:clamp(17px,4.6vw,24px);line-height:1.5}
 #quiz .blank{min-width:3em;text-align:center}
-.hintbtn{font:800 14px var(--f-body);color:var(--ink);background:#FFF4C7;border:2px solid var(--ink);border-radius:999px;padding:5px 12px}
-.hint{flex-basis:100%;font-size:15px;font-weight:700;line-height:1.5;color:#7A4B00}
+.hint{flex-basis:100%;font-size:15px;font-weight:700;line-height:1.5;color:#7A4B00}.hint b{font-size:12px;background:#FFF4C7;border:2px solid #E0B43A;border-radius:999px;padding:1px 8px;margin-right:4px}
 .stage{flex:0 1 var(--bh,190px)}
 @media (max-height:700px){.qmap{flex:1.1}.tools .btn{padding:9px;font-size:16px}}
 @media (min-width:760px) and (orientation:landscape){
@@ -1223,9 +1222,9 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
   show('learn')}
 function showQ(){
   cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];redoS=[];
-  $('sentence').innerHTML=`<span>オレンジの ところは？</span><span><span class="blank">？</span>${cur.post}</span><button class="hintbtn" id="hintBtn">ヒント</button><span class="hint" id="hint" hidden>${esc(cur.hint)}</span>`;
+  $('sentence').innerHTML=`<span>オレンジの ところは？</span><span><span class="blank">？</span>${cur.post}</span><span class="hint" id="hint"><b>ヒント</b> ${esc(cur.hint)}</span>`;
   $('quiz').style.setProperty('--bh',Math.min(($('quiz').clientWidth-16)/cur.ans.length,250)+18+'px'); // 書く板に いる高さだけ とって、のこりは 地図に
-  $('hintBtn').onclick=()=>{$('hint').hidden=false;$('hintBtn').hidden=true;sfx('reveal')};drawQMap();
+  drawQMap();
   {const fm=(mode==='fix'||mode==='free')&&(S.fixQ||[]).includes(cur.id)&&(S.fixMsg||{})[cur.id];$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
@@ -1356,7 +1355,7 @@ function renderReview(){
         <div class="marks"><button class="mk ok ${m===true?'on':''}" data-mark="${i}" data-v="1" aria-label="正解">○</button><button class="mk ng ${m===false?'on':''}" data-mark="${i}" data-v="0" aria-label="まちがい">×</button></div>
       </div>
       ${whys[i]?`<div class="rv-why">${esc(whys[i])}</div>`:''}
-      <details class="fd"><summary>${esc(fullName(q))}の とくちょう</summary>${factsHTML(q.id)}</details>
+      <details class="fd" open><summary>${esc(fullName(q))}の とくちょう</summary>${factsHTML(q.id)}</details>
     </div>`}).join('');
   updateReviewScore();
 }
@@ -1661,7 +1660,7 @@ $('amYes').onclick=()=>{S.agreed=TERMS_V;save();sfx('clear');$('agreeModal').hid
 function openWelcome(){$('wlMap').innerHTML=`<svg class="jm" viewBox="${JM_ALL.join(' ')}" aria-hidden="true">${jmPaths(k=>['','ok1','ok2','hit'][(k*7)%4])}</svg>`;show('welcome')}
 $('wlGo').onclick=()=>{sfx('reveal');openOb(false)};
 const OB=[
-  {pic:()=>`<div class="sea" style="width:210px;height:150px">${jmMini(17)}</div>`,h:'地図を見て 名前を書く',p:'オレンジの ところの 都道府県の名前を、漢字で書きます。分からないときは「ヒント」を おしてね。'},
+  {pic:()=>`<div class="sea" style="width:210px;height:150px">${jmMini(17)}</div>`,h:'地図を見て 名前を書く',p:'オレンジの ところの 都道府県の名前を、漢字で書きます。下の「ヒント」も 見てね。'},
   {pic:()=>`<div class="ob-mark">80点</div>`,h:'AIが採点',p:'10問書いたら、AIがまとめて丸つけ。80点以上で一発合格です。使えないときは自分で○×をつけます。'},
   {pic:()=>icon('star'),h:'書けるまで練習！',p:'まちがえた県は、場所と漢字を見て覚えて、書けるまでくり返します。書けた県は、ホームの地図に色がつきます。'},
   {pic:()=>icon('gem'),h:'ポイントでごほうび',p:'ためたポイントで、自分で決めたごほうびと交換。合格のあと、ほかの県に チャレンジすると+'+CH_PTS[0]+'pt、復習（ふくしゅう）で+'+REV_PT+'pt。'},
