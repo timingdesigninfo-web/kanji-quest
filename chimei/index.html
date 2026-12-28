@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="地名クエスト">
 <title>地名クエスト｜地図を見て都道府県を漢字で書く。AIが採点（小学生の社会・無料）</title>
-<meta name="description" content="日本地図を見て、47都道府県の名前を指で漢字で書く、小学生向けの無料アプリ。AIが採点し、まちがえた県は書けるまで練習。ポイントをためて、みんなで決めたごほうびと交換できます。">
+<meta name="description" content="47都道府県を 1日3つずつ、場所・名前・漢字の順に覚える、小学生向けの無料アプリ。指で書いた漢字はAIが1問ずつ採点し、覚えたころにまた出ます。ポイントをためて、みんなで決めたごほうびと交換できます。">
 <link rel="canonical" href="https://kanji-quest-black.vercel.app/chimei/">
 <link rel="apple-touch-icon" href="/chimei/icon.png">
 <meta property="og:type" content="website">
@@ -698,7 +698,7 @@ body{background-color:var(--sky);background-image:
 .jm .bw,#jmAll .bw{fill:#8FD6EF;stroke:none}
 .ob-pic .jm{width:100%;height:100%}
 .jm .hit{fill:var(--hit)}
-.jm .ok1{fill:#A9E5A0}.jm .ok2{fill:#FFCF1F}
+.jm .ok0{fill:#E3F6DE}.jm .ok1{fill:#A9E5A0}.jm .ok2{fill:#55C06A}.jm .ok3{fill:#FFCF1F}.jm .ng{fill:#FFB3A8}
 .sea{background:#8FD6EF;border:4px solid var(--ink);border-radius:18px;overflow:hidden;position:relative}
 /* テスト：上に地図、下に 書く板。よこ長の画面では 左に地図、右に 書く板 */
 .qmap{flex:1.25;min-height:150px}
@@ -721,6 +721,34 @@ body{background-color:var(--sky);background-image:
 .learn-card{align-items:stretch}.learn-card .lc{display:flex;gap:12px;align-items:center}.learn-card .lc .sea{width:46%;flex:none}.learn-card .lc>div:last-child{flex:1;min-width:0}
 .rv-q{display:flex;align-items:center;gap:10px}.rv-q .mini{flex:none;width:84px;height:60px}
 @media (max-width:420px){.rv-ans span,.rv-img{height:72px}.rv-ans{height:72px}.rv-ans span{width:72px;font-size:50px}}
+/* おぼえる画面：地図と、その下に 見る・えらぶ・さがす・丸つけ */
+#study{padding-block:8px 20px;gap:10px}
+#smap{flex:none;height:36vh;min-height:210px;touch-action:none;cursor:grab}#study.find #smap{height:58vh}#study.find .jm path{cursor:pointer}
+.lbar{flex:1;height:16px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}.lbar i{display:block;height:100%;background:var(--yellow);transition:width .3s}
+#quiz.lesson .dots{visibility:visible;display:flex}#quiz.lesson .prevq{display:none}
+.stp{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.st-tag{align-self:flex-start;font-size:13px;font-weight:800;background:var(--ink);color:#fff;border-radius:999px;padding:3px 12px}
+.st-name{text-align:center;font:600 52px/1.25 var(--f-kanji)}.st-name small{font-size:30px}.st-name rt{font:800 15px/1 var(--f-body);letter-spacing:.08em}
+.st-q{margin:0;font-size:20px;font-weight:800;text-align:center;line-height:1.6}.st-q b{font:600 30px/1.3 var(--f-kanji);background:var(--yellow);border:3px solid var(--ink);border-radius:10px;padding:0 .3em;margin:0 .15em}
+.st-near{font-size:14px;font-weight:500;line-height:1.7}.st-near b{color:#0B6F88}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts button{border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:10px 4px;font:600 26px/1.2 var(--f-kanji);color:var(--ink)}.opts button small{display:block;font:800 13px/1.5 var(--f-body)}
+.opts button.ok{background:#BDF0B5}.opts button.ng{background:#FFC9C1}.opts button:disabled{cursor:default}.opts button:disabled:not(.ok):not(.ng){opacity:.45}
+.st-msg{margin:0;text-align:center;font-size:17px;font-weight:800;line-height:1.6}.st-msg.ok{color:var(--green-d)}.st-msg.ng{color:var(--red)}
+.st-btns{display:flex;gap:10px;position:sticky;bottom:8px;z-index:2}.st-btns .btn{flex:1;font-size:19px}.st-btns .btn.white{flex:0 0 38%;font-size:16px;border:3px solid var(--line)}
+.ck{display:flex;align-items:center;justify-content:center;gap:22px}.ck-col{display:grid;grid-template-columns:auto auto;align-items:center;justify-items:start;gap:8px 8px}.ck-col small{font-size:12px;font-weight:800;opacity:.7}.ck img{height:84px;border:3px solid var(--ink);border-radius:10px;background:#fff}
+.ck .rv-ans{height:84px}.ck .rv-ans span{width:84px;font-size:60px}
+.ck-mk{font:900 64px/1 var(--f-body);-webkit-text-stroke:3px currentColor}.ck-mk.ok{color:var(--red)}.ck-mk.ng{color:#2F8CFF}
+.ck-wait{display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:800}.ck-wait .coin{font-size:24px;animation:hop .9s ease-in-out infinite}
+.flip{align-self:center;font:800 13px var(--f-body);color:var(--ink);text-decoration:underline;padding:6px}
+.self{display:flex;gap:12px}.self .mk{flex:1;width:auto;height:60px}
+.hintrow{flex-basis:100%;display:flex;justify-content:center;gap:8px}.hintrow button{font:800 13px var(--f-body);color:var(--ink);background:#FFF4C7;border:2px solid var(--ink);border-radius:999px;padding:5px 12px}.hintrow button:disabled{opacity:.45}
+.today-new{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.today-new .sea{height:74px;border-width:3px;border-radius:12px}.today-new b{display:block;font:600 22px/1.4 var(--f-kanji)}
+@media (min-width:760px) and (orientation:landscape){#study{max-width:1180px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px 18px}#study .qbar{grid-column:1/-1}#study #smap,#study.find #smap{height:calc(100dvh - 90px)}#study .stp{align-self:start}}
+.st-btns{background:#fff;margin:0 -6px -4px;padding:6px 6px 4px;border-radius:14px}.st-btns .btn{white-space:nowrap}#study .qnum,#quiz.lesson .qnum{width:auto;white-space:nowrap}#study.see .fb{display:none}#study.see .facts ruby{line-height:1.8}
+.hint,.st-msg,.st-near,.su-note,.status{word-break:auto-phrase}.chal-btn{flex-direction:column;gap:2px}.chal-btn small{display:block;font-size:14px}
+@media (max-width:420px){.ck img,.ck .rv-ans{height:68px}.ck .rv-ans span{width:68px;font-size:48px}.st-btns .btn.white{flex-basis:42%;padding-inline:4px}.st-name{font-size:46px}}
+@media (max-height:700px) and (orientation:portrait){#smap{height:27vh;min-height:140px}#study.find #smap{height:50vh}.stp{padding:10px 12px;gap:8px}.st-q{font-size:18px}.opts{gap:8px}.opts button{padding:6px 4px;font-size:23px}.st-name{font-size:40px}.ck img,.ck .rv-ans{height:54px}.ck .rv-ans span{width:54px;font-size:38px}#quiz .hintrow button{padding:3px 10px}}
 /* ホーム：おぼえた県の 地図 */
 .mymap{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .mymap h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mymap h3 b{font-family:var(--f-pixel);font-size:22px}
@@ -796,15 +824,15 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
 
   <div class="home-side">
   <section class="panel mymap">
-    <h3><span>おぼえた県</span><span><b id="mmN">0</b> / 47</span></h3>
+    <h3><span>書ける県</span><span><b id="mmN">0</b> / 47</span></h3>
     <div class="sea" id="mmMap"><svg class="jm" id="mmSvg" role="img" aria-label="おぼえた県の地図"></svg><div class="mapbtns"><button class="mapbtn sq" id="mmOut" aria-label="小さくする">−</button><button class="mapbtn sq" id="mmIn" aria-label="大きくする">＋</button><button class="mapbtn" id="mmAll" hidden>日本ぜんぶ</button></div></div>
-    <div class="mm-leg"><span><i style="background:#A9E5A0"></i>1回 書けた</span><span><i style="background:#FFCF1F"></i>つづけて 2回 書けた</span></div>
+    <div class="mm-leg"><span><i style="background:#E3F6DE"></i>見た</span><span><i style="background:#A9E5A0"></i>書けた</span><span><i style="background:#55C06A"></i>日をあけて 書けた</span><span><i style="background:#FFCF1F"></i>しっかり おぼえた</span></div>
     <div class="mm-cap" id="mmCap">県を おすと、名前と とくちょうが 見られるよ。2本の指で 大きく できるよ。</div>
   </section>
   <div class="foot-row">
     <button class="btn violet" id="shopBtn">ごほうび</button>
     <button class="btn white" id="historyBtn" style="flex:0 0 auto">きろく</button>
-    <button class="btn white" id="setupBtn" style="flex:0 0 auto">はんい</button>
+    <button class="btn white" id="setupBtn" style="flex:0 0 auto">せってい</button>
   </div>
   <section class="panel amz">
     <div class="amz-rw"></div>
@@ -824,7 +852,7 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
   </div>
 
   <section class="panel info">
-    <div class="info-h">範囲</div>
+    <div class="info-h">おぼえる順番</div>
     <div class="range" id="range"></div>
     <div class="info-h">ポイント</div>
     <div class="rule" id="rule"></div>
@@ -836,12 +864,20 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
   </section>
   <section class="panel news" id="news">
     <details>
-      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.0</span>
-        <span class="news-l">地名クエストが できました！<small>タップでくわしく</small></span></summary>
+      <summary><span class="news-h">アップデートのお知らせ</span><span class="news-v">ベータ版 1.1</span>
+        <span class="news-l"><b>NEW</b> 「テスト」から「おぼえる」に かわりました！<small>タップでくわしく</small></span></summary>
       <div class="news-body">
-        <div class="news-d">ベータ版 1.0（2026年12月28日）：地名クエストを公開しました</div>
+        <div class="news-d">ベータ版 1.1（2026年12月28日）：おぼえるための 作りに</div>
         <ul>
-          <li>日本地図の オレンジの ところを見て、都道府県の名前を漢字で書きます。1日10問。</li>
+          <li>1日に 新しい県を 3つずつ。見る → えらぶ → 地図で さがす → 漢字を なぞる → 書く、の順で おぼえます。</li>
+          <li>丸つけが 1問ずつに なりました。まちがえたら、なぞってから もう一度 書きます。</li>
+          <li>おぼえた県は、1日後・3日後・1週間後に また出ます。</li>
+          <li>前の 10問テストは「チャレンジ」に なりました。おぼえた県から 出ます（「せってい」で 日本ぜんぶにも できます）。</li>
+          <li>もらえるポイントは そのままです。</li>
+        </ul>
+        <div class="news-d news-old">ベータ版 1.0（2026年12月28日）：地名クエストを公開しました</div>
+        <ul>
+          <li>日本地図の オレンジの ところを見て、都道府県の名前を漢字で書きます。</li>
           <li>書けた県は、ホームの地図に色がつきます。</li>
           <li>ポイント・ごほうびは、かんじクエスト・ひっさんクエストと いっしょに使えます（教科の連携）。</li>
           <li>まちがえた漢字は、かんじクエストの問題にも先に出ます（習った漢字だけ）。</li>
@@ -876,6 +912,13 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
     <button class="btn white small" id="clearBtn">けす</button>
     <button class="btn grow" id="nextBtn">つぎへ</button>
   </div>
+</main>
+
+<!-- ============ おぼえる（見る・えらぶ・さがす・1問ずつの丸つけ） ============ -->
+<main id="study" class="screen" hidden>
+  <div class="qbar"><button class="xbtn" id="stQuit" aria-label="やめる">×</button><div class="lbar"><i id="stBar"></i></div><div class="qnum" id="stNum"></div></div>
+  <div class="sea" id="smap"><svg class="jm" id="ssvg" aria-label="日本地図"></svg><div class="mapbtns"><button class="mapbtn sq" id="smOut" aria-label="小さくする">−</button><button class="mapbtn sq" id="smIn" aria-label="大きくする">＋</button><button class="mapbtn" id="smAll">日本ぜんぶ</button></div></div>
+  <section class="panel stp" id="stP"></section>
 </main>
 
 <!-- ============ れんしゅう前 ============ -->
@@ -918,14 +961,18 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
 <!-- ============ せってい ============ -->
 <main id="setup" class="screen" hidden>
   <section class="panel su-sec">
-    <h2>どこを 出す？</h2>
-    <p class="su-note">えらんだ地方から 先に出します。10こより 少ないときは、ほかの地方も まざります。</p>
+    <h2>どこから おぼえる？</h2>
+    <p class="su-note">おぼえた県の となりから、新しい県が ふえていきます。その地方が おわったら、つぎの地方へ すすみます。</p>
     <div class="reg-row" id="regRow"></div>
   </section>
   <section class="panel su-sec">
-    <h2>1回の問題数</h2>
+    <h2>1日の あたらしい県</h2>
     <div class="qn-row" id="qnRow"></div>
     <p class="su-note" id="qnNote"></p>
+  </section>
+  <section class="panel su-sec">
+    <h2>チャレンジに 出す県</h2>
+    <div class="reg-row" id="chRow"></div>
   </section>
   <div class="su-foot">
     <button class="btn white" id="suBack">もどる</button>
@@ -951,7 +998,7 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
   <section class="panel parent fam" id="moveBox"></section>
   <section class="panel parent">
     <h3>そのほか</h3>
-    <div class="row"><button class="btn white" id="adSetup">はんい・問題数</button><button class="btn white" id="adHowto">使い方</button></div>
+    <div class="row"><button class="btn white" id="adSetup">おぼえる順番・1日の数</button><button class="btn white" id="adHowto">使い方</button></div>
     <div class="row"><a class="btn white" style="text-decoration:none" href="/terms.html">利用規約</a><a class="btn white" style="text-decoration:none" href="/privacy.html">プライバシー</a></div>
     <p>この端末のポイント・記録・ごほうびを全部消します（共有も終わります）。元に戻せません。</p>
     <button class="btn white ad-danger" id="resetBtn">全部消す</button>
@@ -1024,8 +1071,7 @@ const rb=t=>esc(String(t||'')),plainQ=t=>String(t||'');
 const fullName=q=>q.ans+q.post;
 
 /* ===== ルール ===== */
-const PASS=80, QN_OPTS=[5,10,20]; // 1回の問題数は 100を割りきれる数だけ
-const qn=()=>QN_OPTS.includes(S.qn)?S.qn:10;
+const PASS=80;
 const toScore=(c,n)=>n?Math.round(c*100/n):0;
 // もらえるポイント（PTS・CH_PTS・REV_PT・BONUS_MAX・STREAK_*）は どの教科も同じ → /quest.js
 const RW_MAX=PTS.length-1;
@@ -1040,10 +1086,11 @@ const DEFAULT_SHOP=[
 
 /* ===== 保存 ===== */
 const KEY='chimeiQuest.v1';
-// st：県ごとの 書けた記録 {県:{o:つづけて書けた回数,n:出た回数}}。regs：出す地方（空＝ぜんぶ）。order：出す順番
-function fresh(){return {v:1,points:0,total:0,days:{},today:null,weak:[],st:{},regs:[],order:[],okey:'',tickets:[],onboarded:false,shop:DEFAULT_SHOP.map(x=>({...x})),share:null,reqs:[],pin:'',shopV:0}}
+// L：県ごとの おぼえぐあい {県:{b:だんかい0〜5, due:つぎに 出す日, t:1＝さいごは えらぶ復習, w:書けた回数, n:書いた回数, m:まちがえた回数}}
+// start：はじめる地方（1＝関東・東京から）。nw：1日の 新しい県。chAll：チャレンジに 日本ぜんぶを 出す。today：今日の おぼえる（とちゅうから できる）
+function fresh(){return {v:1,points:0,total:0,days:{},today:null,weak:[],L:{},start:1,nw:3,want:[],tickets:[],onboarded:false,shop:DEFAULT_SHOP.map(x=>({...x})),share:null,reqs:[],pin:'',shopV:0}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){
-  for(const k of ['weak','regs','order'])if(!Array.isArray(s[k]))s[k]=[];if(!s.st)s.st={};if(s.share===undefined)s.share=null;
+  for(const k of ['weak','want'])if(!Array.isArray(s[k]))s[k]=[];if(s.share===undefined)s.share=null;
   if(!s.walletJoined){for(const k of ['tickets','reqs'])if(!Array.isArray(s[k]))s[k]=[];if(!Array.isArray(s.shop))s.shop=DEFAULT_SHOP.map(x=>({...x}))}
   return s}}catch(e){}return fresh()}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1063,20 +1110,41 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayKey=()=>dkey(new Date());
 startWallet(); // 財布・連携・連続ボーナス・ガチャけんは /quest.js
-// 問題をえらぶ：①にがて（3つまで） ②かんじクエストで まちがえた漢字の 県（2つまで） ③えらんだ地方から 順番に（ぜんぶ 出るまで 同じ県は 出ない）
-const inRegs=q=>!S.regs.length||S.regs.includes(q.reg);
-function pickIds(n,ex,useWeak){const ids=[],ok=id=>BANK[id]&&!ids.includes(id)&&!ex.has(id);
-  if(useWeak){for(const w of S.weak){if(ids.length>=3)break;if(ok(w))ids.push(w)}
-    const cs=linkqTake('chimei');if(cs.length){const c2=shuffle(BANK.filter(q=>q&&cs.some(c=>q.ans.includes(c))).map(q=>q.id)).filter(ok);ids.push(...c2.slice(0,2))}}
-  const pool=BANK.filter(q=>q&&inRegs(q)).map(q=>q.id),key=S.regs.slice().sort().join();
-  if(S.okey!==key){S.order=shuffle(pool.slice());S.okey=key}
-  for(let g=0;ids.length<n&&g<pool.length*2;g++){if(!S.order.length)S.order=shuffle(pool.slice());const id=S.order.shift();if(ok(id))ids.push(id)}
-  if(ids.length<n)for(const q of shuffle(BANK.filter(q=>q)))if(ids.length<n&&ok(q.id))ids.push(q.id); // たりなければ ほかの地方から
-  return shuffle(ids)}
-function ensureToday(){
-  const t=todayKey(); if(S.today&&S.today.date===t&&S.today.ids.length===qn())return;
-  S.today={date:t,ids:pickIds(qn(),new Set(),true)}; save();
-}
+/* ===== おぼえる計画 =====
+   1日：前に おぼえた県の復習（書く4つ＋えらぶ・さがす 6つまで）→ 新しい県を 見る・えらぶ・さがす・なぞる → 今日の県を まぜて 書く。
+   つぎに 出す日：書けたら 1日後→3日後→7日後→14日後→30日後。まちがえたら 1日後に もどる（だんかい b） */
+const IV=[1,1,3,7,14,30],NEW_OPTS=[2,3,5],REV_WRITE=4,REV_TAP=6;
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dkey(d)};
+const known=()=>Object.keys(S.L).map(Number).filter(i=>BANK[i]);
+const canWrite=()=>known().filter(i=>S.L[i].w>0).length;
+function markL(id,ok,tap){const x=S.L[id]||(S.L[id]={b:0,due:'',t:0,w:0,n:0});x.t=tap?1:0;if(!tap)x.n=(x.n||0)+1;if(ok){x.b=Math.min(5,x.b+1);if(!tap)x.w++}else{x.b=Math.min(1,x.b);x.m=(x.m||0)+1}x.due=addDays(ok?IV[x.b]:1)}
+// 復習・チャレンジで：まだ 出す日でない県が 書けても、つぎの日は かえない（早く 先へ すすみすぎないように）
+function markTry(id,ok){const x=S.L[id];if(!x&&!ok)return;if(ok&&x&&x.b>0&&x.due>todayKey()){x.w++;x.n=(x.n||0)+1}else markL(id,ok)}
+// 前の版（12/28の 夕方まで。10問テスト）の記録を ひきつぐ
+(function(){if(!S.L){S.L={};for(const id in S.st||{}){const o=S.st[id];if(BANK[id]&&o.n>0)S.L[id]={b:Math.min(2,o.o||0),due:addDays(1),t:0,w:o.o>0?1:0,n:o.n}}
+    S.start=(S.regs||[]).length?S.regs[0]:1;S.nw=3}
+  delete S.st;delete S.regs;delete S.order;delete S.okey;if(!NEW_OPTS.includes(S.nw))S.nw=3;if(!(S.start>=0&&S.start<=5))S.start=1;
+  if(S.today&&S.today.v!==2){const t=todayKey(),d=S.days[t],done=S.today.date===t&&d&&d.passed;S.today=done?{date:t,v:2,neu:[],rev:[],q:[],i:0,r:0,res:{},ng:[],log:[],done:true}:null;if(d)d.pending=[]}})();
+// 新しい県：はじめる地方から。おぼえた県の となりを 先に（となりが 多い県ほど 先）
+const nearOf=id=>[...(NEXT[id]||[]),...(NEXT_SEA[id]||[])];
+function pickNew(n){const out=[],has=i=>!!S.L[i]||out.includes(i),k0=REG_ORDER.indexOf(S.start),order=REG_ORDER.map((_,k)=>REG_ORDER[(k0+k)%6]);
+  while(out.length<n){const reg=order.find(r=>BANK.some(q=>q&&q.reg===r&&!has(q.id)));if(reg===undefined)break;
+    const c=BANK.filter(q=>q&&q.reg===reg&&!has(q.id)),sc=q=>nearOf(q.id).filter(has).length+(S.want.includes(q.id)?10:0);
+    c.sort((a,b)=>sc(b)-sc(a)||(b.id===REG_SEED[reg])-(a.id===REG_SEED[reg])||a.id-b.id);out.push(c[0].id)}
+  return out}
+function makeToday(){const t=todayKey();
+  for(const c of linkqTake('chimei'))for(const q of BANK)if(q&&q.ans.includes(c)){if(S.L[q.id])S.L[q.id].due=t;else if(!S.want.includes(q.id))S.want.push(q.id)} // かんじで まちがえた漢字の県は 早めに
+  const half=known().filter(i=>!S.L[i].n).slice(0,S.nw); // 見たけれど まだ 書いていない県（きのう とちゅうで やめた）は、もう一度 はじめから
+  const due=known().filter(i=>S.L[i].n&&S.L[i].due<=t).sort((a,b)=>(S.L[b].t-S.L[a].t)||(S.L[a].due<S.L[b].due?-1:S.L[a].due>S.L[b].due?1:0)||(S.L[a].b-S.L[b].b)); // さいごが「えらぶ」だった県は こんどは 書く
+  const neu=[...half,...pickNew(S.nw-half.length)],max=neu.length?REV_WRITE:7,rev=due.slice(0,max),tap=due.slice(rev.length,rev.length+REV_TAP);
+  if(!neu.length&&rev.length<5)rev.push(...shuffle(known().filter(i=>!rev.includes(i)&&!tap.includes(i))).slice(0,5-rev.length)); // ひとまわりしたあとも 5問は 書く
+  S.want=S.want.filter(i=>!neu.includes(i));
+  const q=[...tap.map(id=>({k:Math.random()<.5?'pick':'find',id,g:'tap'})),...shuffle(rev.slice()).map(id=>({k:'write',id,g:'rev'})),
+    ...neu.flatMap(id=>[{k:'see',id,g:'new'},{k:'pick',id,g:'new'}]),...shuffle(neu.slice()).map(id=>({k:'find',id,g:'new'})),...neu.map(id=>({k:'trace',id,g:'new'})),...shuffle(neu.slice()).map(id=>({k:'write',id,g:'last'}))];
+  return {date:t,v:2,neu,rev,tap:tap.length,q,i:0,r:0,res:{},ng:[],log:[],done:false}}
+function ensureToday(){if(S.today&&S.today.date===todayKey()&&S.today.v===2)return;S.today=makeToday();save()}
+// チャレンジ：ふだんは おぼえた県から（今日の県は あとに）。せっていで 日本ぜんぶにも できる
+function pickChal(){const td=[...S.today.neu,...S.today.rev],k=shuffle(S.chAll?BANK.filter(q=>q).map(q=>q.id):known());return [...k.filter(i=>!td.includes(i)),...k.filter(i=>td.includes(i))].slice(0,10)}
 function dayRec(){const t=todayKey();const d=S.days[t]||(S.days[t]={tries:0,passed:false,best:0,earned:0});
   if(d.testDone===undefined)d.testDone=d.tries>0;if(!Array.isArray(d.pending))d.pending=[];if(d.rewrites===undefined)d.rewrites=0;return d}
 const day=()=>dayRec();
@@ -1088,17 +1156,20 @@ document.getElementById('jmAll').innerHTML=jmPaths();
 // その県が 大きく見えて、まわりの県も 見える わく
 function jmView(id){const [x,y,w,h]=JMAP[id].b,s=Math.max(2100,Math.max(w,h*1.35)*1.9);return [x+w/2-s/2,y+h/2-s/2.7,s,s/1.35]}
 const jmMini=(id,wide)=>{const v=jmView(id);return `<svg class="jm" viewBox="${v.map(Math.round).join(' ')}" aria-hidden="true"><use href="#jmAll"/><path class="hit" d="${JMAP[id].d}"/>${id===25?`<path class="bw" d="${JMAP_BIWA}"/>`:''}</svg>`};
-let qv=JM_ALL.slice(),qvRaf=0,qvAll=false;
-function setQV(v){qv=v;$('qsvg').setAttribute('viewBox',v.map(n=>n.toFixed(0)).join(' '))}
-function moveQV(to,wait){cancelAnimationFrame(qvRaf);const from=qv.slice(),T=750,t0=performance.now()+(wait||0);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setQV(to);return}
-  const c=v=>[v[0]+v[2]/2,v[1]+v[3]/2],a=c(from),b=c(to);
-  const step=t=>{const p=Math.max(0,Math.min(1,(t-t0)/T)),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,w=from[2]*Math.pow(to[2]/from[2],e),h=from[3]*Math.pow(to[3]/from[3],e),
-      k=Math.abs(from[2]-to[2])<1?e:(from[2]-w)/(from[2]-to[2]); // 中心は 拡大に 合わせて 動かす
-    setQV([a[0]+(b[0]-a[0])*k-w/2,a[1]+(b[1]-a[1])*k-h/2,w,h]);if(p<1&&!$('quiz').hidden)qvRaf=requestAnimationFrame(step)};
-  qvRaf=requestAnimationFrame(step)}
-function drawQMap(){$('qsvg').innerHTML=`<use href="#jmAll"/><path class="hit" d="${JMAP[cur.id].d}"/>${cur.id===25?`<path class="bw" d="${JMAP_BIWA}"/>`:''}`;
-  qvAll=false;$('mapAll').textContent='日本ぜんぶ';setQV(JM_ALL.slice());moveQV(jmView(cur.id),450)} // はじめに 日本ぜんぶを 見せて、その県へ 近づく
+// 画面ごとの 地図：v＝今 見えている わく、set＝すぐ かえる、fly＝なめらかに 動く
+const mapCtx=(svg,scr)=>({v:JM_ALL.slice(),raf:0,all:false,
+  set(v){this.v=v;$(svg).setAttribute('viewBox',v.map(n=>n.toFixed(0)).join(' '))},
+  stop(){cancelAnimationFrame(this.raf)},
+  fly(to,wait){this.stop();const from=this.v.slice(),T=750,t0=performance.now()+(wait||0);if(matchMedia('(prefers-reduced-motion: reduce)').matches){this.set(to);return}
+    const c=v=>[v[0]+v[2]/2,v[1]+v[3]/2],a=c(from),b=c(to);
+    const step=t=>{const p=Math.max(0,Math.min(1,(t-t0)/T)),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,w=from[2]*Math.pow(to[2]/from[2],e),h=from[3]*Math.pow(to[3]/from[3],e),
+        k=Math.abs(from[2]-to[2])<1?e:(from[2]-w)/(from[2]-to[2]); // 中心は 拡大に 合わせて 動かす
+      this.set([a[0]+(b[0]-a[0])*k-w/2,a[1]+(b[1]-a[1])*k-h/2,w,h]);if(p<1&&!$(scr).hidden)this.raf=requestAnimationFrame(step)};
+    this.raf=requestAnimationFrame(step)}});
+const Q=mapCtx('qsvg','quiz'),T=mapCtx('ssvg','study');
+const hitPath=id=>`<path class="hit" d="${JMAP[id].d}"/>${id===25?`<path class="bw" d="${JMAP_BIWA}"/>`:''}`;
+function drawQMap(still){$('qsvg').innerHTML=`<use href="#jmAll"/>${hitPath(cur.id)}`;Q.all=false;$('mapAll').textContent='日本ぜんぶ';
+  if(still){Q.stop();Q.set(jmView(cur.id))}else{Q.set(JM_ALL.slice());Q.fly(jmView(cur.id),450)}} // はじめに 日本ぜんぶを 見せて、その県へ 近づく
 // 地図を 指で 動かす：2本指で 大きく・小さく（ピンチ）、1本指で 動かす、2回おすと 大きく。マウスは ホイール・ドラッグ
 // o={get,set,pan1:1本指で 動かしてよいか,wheel:ホイールを いつも使うか,start:さわりはじめ,moved:動いたあと}
 const JM_MIN=500,JM_MAX=24000;
@@ -1120,33 +1191,35 @@ function panZoom(el,o){const P=new Map();let base=null,moved=0,lastTap=0;
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
   el.addEventListener('wheel',e=>{if(!o.wheel&&!e.ctrlKey)return;e.preventDefault();if(o.start)o.start();o.set(zoomAt(o.get(),Math.exp(Math.max(-60,Math.min(60,e.deltaY))*(e.ctrlKey?.012:.004)),e.clientX,e.clientY));if(o.moved)o.moved()},{passive:false});
   return {tapped:()=>moved<=6,step:k=>{if(o.start)o.start();const r=el.getBoundingClientRect();o.set(zoomAt(o.get(),k,r.left+r.width/2,r.top+r.height/2));if(o.moved)o.moved()}}}
-const qmPZ=panZoom($('qmap'),{get:()=>qv,set:setQV,pan1:()=>true,wheel:true,start:()=>cancelAnimationFrame(qvRaf),moved:()=>{qvAll=false;$('mapAll').textContent='日本ぜんぶ'}});
-$('qmIn').onclick=()=>qmPZ.step(.62);$('qmOut').onclick=()=>qmPZ.step(1.6);
-$('mapAll').onclick=()=>{qvAll=!qvAll;$('mapAll').textContent=qvAll?'大きく見る':'日本ぜんぶ';moveQV(qvAll?JM_ALL.slice():jmView(cur.id))};
+const pzFor=(box,ctx,inB,outB,allB,home)=>{const back=()=>{ctx.all=false;$(allB).textContent='日本ぜんぶ'};
+  const pz=panZoom($(box),{get:()=>ctx.v,set:v=>ctx.set(v),pan1:()=>true,wheel:true,start:()=>ctx.stop(),moved:back});
+  $(inB).onclick=()=>pz.step(.62);$(outB).onclick=()=>pz.step(1.6);$(allB).onclick=()=>{ctx.all=!ctx.all;$(allB).textContent=ctx.all?'大きく見る':'日本ぜんぶ';ctx.fly(ctx.all?JM_ALL.slice():home())};return pz};
+const qmPZ=pzFor('qmap',Q,'qmIn','qmOut','mapAll',()=>jmView(cur.id)),smPZ=pzFor('smap',T,'smIn','smOut','smAll',()=>T.home||JM_ALL.slice());
+// おした所の県（小さい県は 近くを おしても えらべる）
+function prefAt(svg,e){let p=e.target.closest&&e.target.closest('path[data-p]');if(p)return p;
+  const m=svg.getScreenCTM().inverse(),x=m.a*e.clientX+m.e,y=m.d*e.clientY+m.f;let best=26*m.a,id=0;
+  for(const k in JMAP){const [bx,by,w,h]=JMAP[k].b,d=Math.hypot(Math.max(bx-x,0,x-bx-w),Math.max(by-y,0,y-by-h));if(d<best){best=d;id=k}}
+  return id?svg.querySelector(`path[data-p="${id}"]`):null}
+
 // その県の とくちょう（facts.js）。「漢字|よみ」は ふりがなに
 const factW=t=>{const [w,y]=t.split('|');return y?`<ruby>${esc(w)}<rt>${esc(y)}</rt></ruby>`:esc(w)};
 function factsHTML(id){const x=FACTS[id];if(!x)return '';
   return `<div class="facts">${x.b?`<div class="fb">${esc(x.b)}</div>`:''}${['c','f','p','n','k'].filter(k=>x[k]&&x[k].length).map(k=>`<div><span class="fk">${k==='c'?FACT_KIND.c.replace('県',id===1?'道':id===13?'都':id===26||id===27?'府':'県'):FACT_KIND[k]}</span><span class="fv">${[].concat(x[k]).map(t=>`<span>${factW(t)}</span>`).join('')}</span></div>`).join('')}</div>`}
 const kenYomi=q=>q.yomi+({県:'けん',府:'ふ',都:'と'}[q.post]||'');
 // ホーム：書けた県に 色をつける。おすと 名前・よみ・とくちょう
-const stOf=id=>S.st[id]||{o:0,n:0};
 let mv0=JM_ALL.slice();
 function setMV(v){mv0=v;$('mmSvg').setAttribute('viewBox',v.map(n=>n.toFixed(0)).join(' '));const z=v[2]<JM_ALL[2]*.93;$('mmMap').classList.toggle('zoomed',z);$('mmAll').hidden=!z}
 const mmPZ=panZoom($('mmMap'),{get:()=>mv0,set:setMV,pan1:()=>$('mmMap').classList.contains('zoomed'),wheel:false}); // 大きくしているときだけ 1本指で 動く（ふだんは 画面の スクロール）
 $('mmIn').onclick=()=>mmPZ.step(.62);$('mmOut').onclick=()=>mmPZ.step(1.6);$('mmAll').onclick=()=>setMV(JM_ALL.slice());
-function renderMyMap(){const cls=k=>{const o=stOf(k).o;return o>=2?'ok2':o>=1?'ok1':''};
-  $('mmN').textContent=BANK.filter(q=>q&&stOf(q.id).o>0).length;
+function renderMyMap(){const cls=k=>{const x=S.L[k];return !x?'':x.b>=4?'ok3':x.b>=2?'ok2':x.w>0?'ok1':'ok0'};
+  $('mmN').textContent=canWrite();
   $('mmSvg').innerHTML=jmPaths(cls);setMV(mv0)}
-$('mmMap').addEventListener('click',e=>{if(e.target.closest('button')||!mmPZ.tapped())return;const svg=$('mmSvg');let p=e.target.closest('path[data-p]');
-  if(!p){ // 小さい県は 近くを おしても えらべる
-    const m=svg.getScreenCTM().inverse(),x=m.a*e.clientX+m.e,y=m.d*e.clientY+m.f;let best=26*m.a,id=0;
-    for(const k in JMAP){const [bx,by,w,h]=JMAP[k].b,d=Math.hypot(Math.max(bx-x,0,x-bx-w),Math.max(by-y,0,y-by-h));if(d<best){best=d;id=k}}
-    if(!id)return;p=svg.querySelector(`path[data-p="${id}"]`)}
+$('mmMap').addEventListener('click',e=>{if(e.target.closest('button')||!mmPZ.tapped())return;const svg=$('mmSvg'),p=prefAt(svg,e);if(!p)return;
   svg.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));p.classList.add('sel');p.parentNode.appendChild(p);sfx('tap');
   const q=BANK[+p.dataset.p];$('mmCap').innerHTML=`<b>${esc(fullName(q))}</b>（${esc(kenYomi(q))}）・${REGIONS[q.reg]}${factsHTML(q.id)}`});
 
 /* ===== 画面切りかえ ===== */
-function show(id){['home','quiz','learn','grading','review','result','shop','setup','welcome','onboard','history','admin'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0);if(id==='quiz')requestAnimationFrame(layout)}
+function show(id){['home','quiz','study','learn','grading','review','result','shop','setup','welcome','onboard','history','admin'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0);if(id==='quiz')requestAnimationFrame(layout)}
 
 /* ===== ホーム ===== */
 function renderHome(){
@@ -1156,19 +1229,13 @@ function renderHome(){
   renderWatchPills();checkDecisions();renderAmzRw();askAgree();
   const d=day();
   $('pts').textContent=S.points;$('ptsBig').textContent=S.points;
-  const n=d.pending.length,nextRw=Math.min(d.rewrites+1,RW_MAX);
+  const Y=S.today,ws=Y.q.filter(x=>x.k==='write').length;
   let cur=-1;
-  if(!d.testDone){
-    $('qTitle').textContent='今日のクエスト';
-    $('status').innerHTML=`${qn()}問。80点以上で一発合格 <b>+${PTS[0]}pt</b>`;
-    $('startBtn').textContent='スタート';$('startBtn').className='btn bigstart';cur=0;
-  }else if(n){
-    $('qTitle').textContent=d.passed?'あと少し！':'今日のクエスト';
-    $('status').innerHTML=d.passed
-      ?`合格 <b>+${d.earned}pt</b>！<br>まちがえた${n}問を 書けるまで練習！`
-      :`まちがえた県が 全部書けたら合格！<br>次で書ければ <b>+${PTS[nextRw]}pt</b>`;
-    $('startBtn').textContent=`書けるまで練習！（残り${n}問）`;$('startBtn').className='btn bigstart';
-    if(!d.passed)cur=nextRw;
+  if(!Y.done){const left=Y.q.length-Y.i;
+    $('qTitle').textContent=Y.r?'あと少し！':Y.i?'つづきから':'今日の おぼえる県';
+    $('status').innerHTML=Y.r?`${d.passed?`合格 <b>+${d.earned}pt</b>！<br>`:''}まちがえた県を もう一度 書こう。${d.passed?'':`<br>ぜんぶ書けたら <b>+${PTS[Math.min(Y.r,RW_MAX)]}pt</b>`}`
+      :`${Y.neu.length?`あたらしい県 <b>${Y.neu.length}つ</b>`:'新しい県は ぜんぶ 見たよ！'}${Y.rev.length+Y.tap?`${Y.neu.length?'・':''}前の県の おさらい <b>${Y.rev.length+Y.tap}つ</b>`:''}<br>さいごに 書いて、80点以上で <b>+${PTS[0]}pt</b>`;
+    $('startBtn').textContent=Y.i||Y.r?`つづきから（あと ${left}）`:'はじめる';$('startBtn').className='btn bigstart';if(!d.passed)cur=Math.min(Y.r,RW_MAX);
   }else if(d.ch&&d.ch.done&&d.ch.pending.length){ // チャレンジで まちがえた字の練習
     const c=d.ch,cn=c.pending.length,cr=Math.min(c.rewrites+1,CH_PTS.length-1);
     $('qTitle').textContent='チャレンジ あと少し！';
@@ -1182,12 +1249,12 @@ function renderHome(){
     $('status').innerHTML=`${d.passRw?`書き直し${d.passRw}回で`:'一発'}合格！ <b>+${d.earned+Math.min(d.bonus||0,BONUS_MAX)*REV_PT+(d.streakBonus||0)+(c&&c.earned||0)}pt</b><br>`
       +(c&&c.passed?`チャレンジも クリア！<br>`:'')
       +(bl>0?`<ruby>復習<rt>ふくしゅう</rt></ruby>で80点以上なら <b>+${REV_PT}pt</b>`:'今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイントは終了。練習は続けられます。');
-    $('startBtn').innerHTML=bl>0?`<ruby>復習<rt>ふくしゅう</rt></ruby>（+${REV_PT}pt）`:'もう一度テスト';$('startBtn').className=bl>0?'btn yellow bigstart':'btn white bigstart';
+    $('startBtn').innerHTML=bl>0?`<ruby>復習<rt>ふくしゅう</rt></ruby>（+${REV_PT}pt）`:'もっと 復習する';$('startBtn').className=bl>0?'btn yellow bigstart':'btn white bigstart';
   }
-  {const c=d.ch,can=d.passed&&!n&&!(c&&c.done);$('chalBtn').hidden=!can;
-    if(can)$('chalBtn').innerHTML=`ほかの県に チャレンジ！ <small>+${CH_PTS[0]}pt</small>`}
+  {const c=d.ch,can=d.passed&&Y.done&&!(c&&c.done)&&(S.chAll||known().length>=3);$('chalBtn').hidden=!can;
+    if(can)$('chalBtn').innerHTML=`チャレンジ！ <small>${S.chAll?'日本ぜんぶから':'おぼえた県から'} ${S.chAll?10:Math.min(10,known().length)}問 +${CH_PTS[0]}pt</small>`}
   $('rule').innerHTML=PTS.map((p,i)=>`<div class="${cur===i?'on':''}"><span>${PTS_LABEL[i]}</span><strong>+${p}</strong></div>`).join('');
-  $('range').textContent=(S.regs.length?S.regs.slice().sort().map(r=>REGIONS[r]).join('、'):'日本ぜんぶ')+'（47都道府県）'.slice(S.regs.length?99:0);
+  $('range').textContent=`${REGIONS[S.start]}から・1日 ${S.nw}つずつ。見た県 ${known().length}・書ける県 ${canWrite()}（47都道府県）`;
   const GOAL=(goalItem()||{cost:1000}).cost;const left=Math.max(0,GOAL-S.points);
   $('goalLeft').textContent=left?`あと ${left}pt`:'交換できる！';$('goalName').textContent=(goalItem()||{name:'ごほうび'}).name+' まで';
   $('goalBar').style.width=Math.min(100,S.points/GOAL*100)+'%';
@@ -1201,21 +1268,18 @@ let qs=[],qi=0,results=[],written=[],strokes=[],redoS=[],cur=null,box=0,horiz=tr
 const guide=$('guide'),ink=$('ink'),board=$('board'),stage=$('stage');
 const gctx=guide.getContext('2d'),ictx=ink.getContext('2d');
 
-let mode='test';
+let mode='chal'; // chal：チャレンジ、chpractice：その練習、fix：なおし（ここまで まとめて丸つけ）、lesson：おぼえる・復習（1問ずつ）
 function startQuiz(m){ensureToday();mode=m;const d=dayRec();
   const fq=(S.fixQ||[]).filter(id=>BANK[id]);
-  if(m==='chal'){if(!d.passed||d.pending.length||(d.ch&&d.ch.done)){renderHome();show('home');return}
-    if(!d.ch||!Array.isArray(d.ch.ids)||!d.ch.ids.length){const ids=pickIds(qn(),new Set(S.today.ids),false);if(!ids.length){renderHome();show('home');return}
+  if(m==='chal'){if(!d.passed||(d.ch&&d.ch.done)){renderHome();show('home');return}
+    if(!d.ch||!Array.isArray(d.ch.ids)||!d.ch.ids.length){const ids=pickChal();if(!ids.length){renderHome();show('home');return}
       d.ch={ids,done:false,pending:[],rewrites:0,passed:false,earned:0};save()}}
-  const chIds=d.ch&&d.ch.done?d.ch.ids||[]:[]; // チャレンジのあとの復習は 2つをまぜる
-  const base=chIds.length?shuffle([...S.today.ids,...chIds]):S.today.ids;
-  const ids=m==='practice'?d.pending:m==='fix'?fq:m==='chal'?d.ch.ids:m==='chpractice'?((d.ch||{}).pending||[]):m==='free'?[...new Set([...fq,...base])].slice(0,qn()):S.today.ids; // 復習には なおしの字を先に入れる
+  const ids=m==='fix'?fq:m==='chal'?d.ch.ids:m==='chpractice'?((d.ch||{}).pending||[]):[];
   qs=shuffle(ids.map(id=>BANK[id]).filter(Boolean));if(!qs.length){renderHome();show('home');return} // 毎回 順番をシャッフル
-  qi=0;results=[];written=[];show('quiz');showQ()}
+  qi=0;results=[];written=[];traceOn=false;$('quiz').classList.remove('lesson');show('quiz');showQ()}
 function home(){const d=dayRec();
-  if(!d.testDone)startQuiz('test');else if(d.pending.length)openLearn();else if(d.ch&&d.ch.done&&d.ch.pending.length)openLearn(true);else startQuiz('free')}
-let learnCh=false;
-function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS;
+  if(!S.today.done)startLesson();else if(d.ch&&d.ch.done&&d.ch.pending.length)openLearn();else startReview()}
+function openLearn(){const r=dayRec().ch,P=CH_PTS;
   $('learnNote').textContent=`${r.pending.length}問。場所と 漢字を よく見て覚えたら、見ないで書こう。`+(r.passed?'':` 全部書けたら合格（+${P[Math.min(r.rewrites+1,P.length-1)]}pt）！`);
   $('learnList').innerHTML=r.pending.map(id=>{const q=BANK[id];return `<div class="panel learn-card"><div class="lc"><div class="sea">${jmMini(q.id)}</div><div><div class="k">${esc(q.ans)}<small>${q.post}</small></div><div class="q"><b>${esc(kenYomi(q))}</b><br>${REGIONS[q.reg]}</div></div></div>${factsHTML(q.id)}</div>`}).join('');
   show('learn')}
@@ -1224,7 +1288,7 @@ function showQ(){
   $('sentence').innerHTML=`<span>オレンジの ところは？</span><span><span class="blank">？</span>${cur.post}</span><span class="hint" id="hint"><b>ヒント</b> ${esc(cur.hint)}</span>`;
   $('quiz').style.setProperty('--bh',Math.min(($('quiz').clientWidth-16)/cur.ans.length,250)+18+'px'); // 書く板に いる高さだけ とって、のこりは 地図に
   drawQMap();
-  {const fm=(mode==='fix'||mode==='free')&&(S.fixQ||[]).includes(cur.id)&&(S.fixMsg||{})[cur.id];$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
+  {const fm=(mode==='fix')&&(S.fixQ||[]).includes(cur.id)&&(S.fixMsg||{})[cur.id];$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
   $('qnum').textContent=`${qi+1}/${qs.length}`;
   $('dots').innerHTML=qs.map((_,i)=>`<span class="coin ${i<qi?'done':(i===qi?'now':'')}"></span>`).join('');
   $('nextBtn').textContent=qi===qs.length-1?'おわり！':'つぎへ';$('prevBtn').hidden=qi===0;
@@ -1244,6 +1308,7 @@ function layout(){
   drawGuide(n,cw,ch);redraw();
 }
 function boxOrigin(i){return horiz?[i*box,0]:[0,i*box]}
+let traceOn=false;
 function drawGuide(n,cw,ch){
   gctx.fillStyle='#fff';gctx.fillRect(0,0,cw,ch);
   for(let i=0;i<n;i++){const [x,y]=boxOrigin(i);
@@ -1251,7 +1316,8 @@ function drawGuide(n,cw,ch){
     gctx.beginPath();gctx.moveTo(x+box/2,y+8);gctx.lineTo(x+box/2,y+box-8);gctx.moveTo(x+8,y+box/2);gctx.lineTo(x+box-8,y+box/2);gctx.stroke();
     gctx.setLineDash([]);
     if(i>0){gctx.strokeStyle='#9DBCEB';gctx.lineWidth=3;gctx.beginPath();if(horiz){gctx.moveTo(x,0);gctx.lineTo(x,ch)}else{gctx.moveTo(0,y);gctx.lineTo(cw,y)}gctx.stroke()}
-  }
+  }  if(traceOn){gctx.fillStyle='#F6B489';gctx.textAlign='center';gctx.textBaseline='middle';gctx.font=`600 ${Math.round(box*.82)}px "Klee One","Hiragino Mincho ProN","Yu Mincho",serif`; // なぞる お手本
+    [...cur.ans].forEach((c,i)=>{const [x,y]=boxOrigin(i);gctx.fillText(c,x+box/2,y+box*.53)})}
 }
 // 線は「横ならび」の座標（1マス=1）で保存し、向きがかわってもずれないようにする
 function toUnit(x,y){if(horiz)return [x/box,y/box];const k=Math.min(cur.ans.length-1,Math.max(0,Math.floor(y/box)));return [k+x/box,y/box-k]}
@@ -1371,7 +1437,7 @@ $('decideBtn').onclick=()=>{results=written.map((w,i)=>({id:w.id,ok:marks[i]===t
 /* ===== 結果 ===== */
 // ポイントの説明
 function renderPtNote(){const el=$('ptNote');if(!el)return;
-  el.innerHTML=`まちがえた県は書けるまで練習！ 合格のあと「ほかの県に チャレンジ」で 一発合格+${CH_PTS[0]}pt（1日1回）。<ruby>復習<rt>ふくしゅう</rt></ruby>は80点以上で+${REV_PT}pt（1日1回）。15日連続で+${STREAK_PT}pt。`
+  el.innerHTML=`書いた問題の 80点以上で合格。まちがえた県は 書けるまで練習！ 合格のあとの「チャレンジ」で 一発合格+${CH_PTS[0]}pt（1日1回）。<ruby>復習<rt>ふくしゅう</rt></ruby>は80点以上で+${REV_PT}pt（1日1回）。15日連続で+${STREAK_PT}pt。`
     +(W.linked&&linkN()>1?`<br><b>${linkN()}教科 連携中</b>：ポイントと連続の日数は、ぜんぶの教科で いっしょに数えます。`:'')}
 let streakGot=0;
 function chAward(c,rw){const e=earn(CH_PTS[Math.min(rw,CH_PTS.length-1)]);c.passed=true;c.earned=e;c.passRw=rw;return e} // チャレンジ：連続日数・カレンダー・連携の「クリア」には入れない
@@ -1381,28 +1447,12 @@ function award(d,rw){const e=earn(PTS[Math.min(rw,RW_MAX)]);d.passed=true;d.earn
 function finish(){
   const d=dayRec();
   const correct=results.filter(r=>r.ok).length,wrong=results.filter(r=>!r.ok).map(r=>r.id),total=results.length;
-  let earned=0,head='',body='';streakGot=0;const wasPassed=d.passed;
-  // にがてリスト：テストで書けたら外す、まちがえたら入れる（れんしゅうで書けても、あしたもう一度出す）
-  for(const r of results){if(!r.ok){if(!S.weak.includes(r.id))S.weak.push(r.id)}else if(mode!=='practice'&&mode!=='chpractice'&&mode!=='fix')S.weak=S.weak.filter(w=>w!==r.id)}
-  // 県ごとの記録（ホームの地図の色）。まちがえたら 0に もどる
-  for(const r of results){const s=S.st[r.id]||(S.st[r.id]={o:0,n:0});s.n++;s.o=r.ok?s.o+1:0}
+  let earned=0,head='',body='';streakGot=0;
+  // おぼえぐあい：まだ 見ていない県を まちがえても かわらない
+  if(mode==='chal')for(const r of results)markTry(r.id,r.ok);
   // 書きまちがえた漢字を かんじクエストの練習へ（AIが「この字が ちがう」と 分かったときだけ。ちがう県を 書いたときは 送らない）
   const badC=[];results.forEach((r,i)=>{if(!r.ok)for(const c of bads[i]||'')if(!badC.some(x=>x.c===c))badC.push({c,w:BANK[r.id].ans})});linkqPut('kanji',badC);
-  if(mode==='test'){
-    const score=toScore(correct,total);d.tries++;d.best=Math.max(d.best,score);d.testDone=true;d.pending=wrong;d.rewrites=0;
-    if(score>=PASS)earned=award(d,0);
-    head=`<div class="badge ${earned?'':'ng'}">${earned?'一発合格！':'もう少し！'}</div><div class="big">${score}<small>点</small></div>`;
-    body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`
-      +(wrong.length?`<div class="sub">まちがえた${wrong.length}問を書けるまで練習！</div>`:`<div class="sub">全問正解！ 合計 ${S.points}pt</div>`)
-      :`<div class="sub">まちがえた${wrong.length}問が書けたら合格！<br>書き直しが少ないほどポイントアップ。</div>`;
-  }else if(mode==='practice'){
-    d.rewrites++;d.pending=wrong;
-    if(!wasPassed&&!wrong.length)earned=award(d,d.rewrites);
-    head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}問！`:(earned?'合格！':'全部書けた！')}</div><div class="big">${correct}<small>/${total}</small></div>`;
-    body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">書き直し${d.rewrites}回で合格。合計 ${S.points}pt</div>`
-      :!wrong.length?`<div class="sub">今日のクエスト クリア！</div>`
-      :`<div class="sub">もう一度覚えて書こう。${wasPassed?'':`<br>次で書ければ +${PTS[Math.min(d.rewrites+1,RW_MAX)]}pt`}</div>`;
-  }else if(mode==='chal'){
+  if(mode==='chal'){
     const c=d.ch,score=toScore(correct,total);c.done=true;c.pending=wrong;c.rewrites=0;c.score=score;
     if(score>=PASS)earned=chAward(c,0);
     head=`<div class="badge ${earned?'':'ng'}">${earned?'チャレンジ 合格！':'もう少し！'}</div><div class="big">${score}<small>点</small></div>`;
@@ -1419,32 +1469,156 @@ function finish(){
   }else if(mode==='fix'){
     head=`<div class="badge ${wrong.length?'ng':''}">${wrong.length?`あと${wrong.length}問！`:'なおし できた！'}</div><div class="big">${correct}<small>/${total}</small></div>`;
     body=wrong.length?`<div class="sub">もう一度 よく見て 書こう。</div>`:`<div class="sub">おうちの人の なおし、ぜんぶ できたよ！</div>`;
-  }else{
-    const sc=toScore(correct,total);
-    if(sc>=PASS&&(d.bonus||0)<BONUS_MAX){earned=earn(REV_PT);d.bonus=(d.bonus||0)+1}
-    head=`<div class="badge ${earned?'':'ng'}"><ruby>復習<rt>ふくしゅう</rt></ruby></div><div class="big">${sc}<small>点</small></div>`;
-    body=earned?`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div><div class="sub">ナイス！ 今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイント ゲット！</div>`
-      :(d.bonus||0)>=BONUS_MAX?`<div class="sub">おつかれさま。今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイントは終了。</div>`
-      :`<div class="sub">80点以上で +${REV_PT}pt。もう一度！</div>`;
   }
-  if(mode==='fix'||mode==='free')for(const r of results)if(r.ok){S.fixQ=(S.fixQ||[]).filter(id=>id!==r.id);if(S.fixMsg)delete S.fixMsg[r.id]} // 書けたら なおし完了（ひとことも けす）
+  if(mode==='fix')for(const r of results)if(r.ok){S.fixQ=(S.fixQ||[]).filter(id=>id!==r.id);if(S.fixMsg)delete S.fixMsg[r.id]} // 書けたら なおし完了（ひとことも けす）
   body=body.replace(/合計 \d+pt/,`合計 ${S.points}pt`)+daySummary();
   if(streakGot)body+=`<div class="sub" style="color:var(--red)">${STREAK_DAYS}日連続ボーナス +${streakGot}pt！</div>`;
   save();
-  addLog({t:Date.now(),date:todayKey(),mode,rw:mode==='practice'?d.rewrites:mode==='chpractice'?d.ch.rewrites:0,ai:aiState==='ai'||aiState==='partial',earned,
+  addLog({t:Date.now(),date:todayKey(),mode,rw:mode==='chpractice'?d.ch.rewrites:0,ai:aiState==='ai'||aiState==='partial',earned,
     items:results.map((r,i)=>{const b=BANK[r.id]||{};return {id:r.id,p:'地図の ',y:b.yomi,o:b.post,a:b.ans,ok:r.ok,img:thumb(b.ans||'',(written[i]||{}).strokes||[])}})});
   syncSoon();
   $('scoreBox').innerHTML=head+body+gachaGot()+(badC.length&&W.apps.kanji&&W.apps.kanji.last?`<div class="linkmsg">「${badC.map(x=>esc(x.c)).join('」「')}」は、かんじクエストの 問題にも 出てくるよ。</div>`:'');
   const miss=results.filter(r=>!r.ok);
   $('missBox').hidden=!miss.length;
   $('missBox').innerHTML=`<h3>まちがえた県</h3>`+miss.map(r=>{const b=BANK[r.id];return `<div class="miss"><span class="t"><b>${esc(b.yomi)}</b>（${REGIONS[b.reg]}）</span><span class="k">${esc(fullName(b))}</span></div>`}).join('');
-  const R=isCh()?d.ch:d,more=mode!=='free'&&mode!=='fix'&&R.pending.length;
+  const more=isCh()&&d.ch.pending.length;
   $('resultBtns').innerHTML=(more?`<button class="btn" id="practiceBtn">書けるまで練習！</button>`:'')+`<button class="btn ${more?'white':'green'}" id="homeBtn">${more?'あとで':'ホームへ'}</button>`;
   $('homeBtn').onclick=()=>{renderHome();show('home')};
-  if($('practiceBtn'))$('practiceBtn').onclick=()=>openLearn(isCh());
+  if($('practiceBtn'))$('practiceBtn').onclick=openLearn;
   show('result');
-  if(earned||((mode==='practice'||mode==='chpractice')&&!wrong.length)){sfx('clear');rain()}
+  if(earned||(mode==='chpractice'&&!wrong.length)){sfx('clear');rain()}
 }
+
+/* ===== おぼえる・復習（1問ずつ） =====
+   LS：今 やっているもの。今日の分は S.today そのもの（1つ すすむごとに 保存＝とちゅうで やめても つづきから）。復習は その場かぎり（rv:true）
+   だんかい k：see 見る → pick えらぶ → find 地図で さがす → trace なぞる → write 書く
+   まちがえた県は すぐ なぞって（trace を さしこむ）、さいごに もう一度 書く（つぎの周 r） */
+let LS=null,stTimer=0,fdMiss=0,fdDone=false,peek=false;
+const AI1_PER_DAY=80; // 1問ずつの 丸つけは 1日 この数まで（使いすぎ防止）
+const tagOf=st=>st.g==='tap'||st.g==='rev'?'おさらい':st.g==='rv'?'復習':LS.r?'もう一度':st.g==='last'?'今日の まとめ':'あたらしい県';
+function startLesson(){ensureToday();mode='lesson';LS=S.today;stepShow()}
+// 復習：だんかいが ひくい県（まちがえた県）から 5つ
+function startReview(){const k=shuffle(known()).sort((a,b)=>S.L[a].b-S.L[b].b||(S.L[b].m||0)-(S.L[a].m||0)).slice(0,5);if(!k.length)return;
+  mode='lesson';LS={rv:true,neu:[],q:shuffle(k).map(id=>({k:'write',id,g:'rv'})),i:0,r:0,res:{},ng:[],log:[]};stepShow()}
+function stepShow(){clearTimeout(stTimer);const st=LS.q[LS.i];if(!st){roundEnd();return}
+  const same=cur&&cur.id===st.id&&LS.i>0;cur=BANK[st.id];if(!LS.rv)save();
+  if(st.k==='write'||st.k==='trace')openWrite(st,same);else openStep(st,same)}
+const stepNext=()=>{LS.i++;stepShow()};
+const barW=()=>Math.round(LS.i/Math.max(1,LS.q.length)*100)+'%';
+const nameRuby=q=>`<ruby>${esc(fullName(q))}<rt>${esc(kenYomi(q))}</rt></ruby>`;
+function quitLesson(){const out=()=>{clearTimeout(stTimer);if(aiCtl)aiCtl.abort();if(!$('study').hidden&&$('study').classList.contains('check')&&marks[0]!==null)commitWrite(marks[0]===true);if(!LS.rv)save();mode='chal';renderHome();show('home')};
+  ask(LS.rv?'復習を やめる？ 今回は記録されません。':'ここで やめる？ つづきから できるよ。','やめる',out)}
+
+/* --- 見る・えらぶ・さがす --- */
+function regView(r,id){let a=1e9,b=1e9,c=0,d=0;const near=r===5&&id!==47; // 九州：沖縄を さがすとき以外は 九州を 大きく（南の島まで 入れると 小さくなりすぎる）
+  for(const q of BANK)if(q&&q.reg===r&&!(near&&q.id>45)){const [x,y,w,h]=JMAP[q.id].b;a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x+w);d=Math.max(d,y+h)}
+  if(near)d+=(d-b)*.22;const p=Math.max(c-a,d-b)*.05;return [a-p,b-p,c-a+p*2,d-b+p*2]}
+function openStep(st,same){const el=$('study');el.className='screen '+st.k;show('study');
+  T.all=false;$('smAll').textContent='日本ぜんぶ';$('stBar').style.width=barW();$('stNum').textContent=`あと ${LS.q.length-LS.i}`;
+  if(st.k==='find'){$('ssvg').innerHTML=jmPaths();T.home=regView(cur.reg,cur.id);if(LS.i&&LS.q[LS.i-1].k==='find')T.fly(T.home);else{T.stop();T.set(T.home)}}
+  else{$('ssvg').innerHTML=`<use href="#jmAll"/>${hitPath(cur.id)}`;T.home=jmView(cur.id);if(same){T.stop();T.set(T.home)}else{T.set(JM_ALL.slice());T.fly(T.home,350)}}
+  const tag=`<span class="st-tag">${tagOf(st)}・${{see:'見る',pick:'えらぶ',find:'さがす'}[st.k]}</span>`;
+  if(st.k==='see'){if(!S.L[st.id]){S.L[st.id]={b:0,due:addDays(1),t:0,w:0,n:0};save()}
+    const nb=nearOf(st.id),kn=nb.filter(i=>S.L[i]),nl=nb.map(i=>kn.includes(i)?`<b>${esc(fullName(BANK[i]))}</b>`:esc(fullName(BANK[i]))).join('・');
+    $('stP').innerHTML=`${tag}<div class="st-name">${nameRuby(cur)}</div><p class="st-near"><b>ヒント</b> ${esc(cur.hint)}<br>となりは ${nl}</p>${factsHTML(st.id)}
+      <div class="st-btns"><button class="btn white" id="stKnow">もう 知ってる</button><button class="btn" id="stGo">見た！</button></div>`;
+    $('stGo').onclick=stepNext;
+    $('stKnow').onclick=()=>{LS.q=LS.q.filter((s,k)=>k<=LS.i||s.id!==st.id||s.k==='write');stepNext()}} // 知っている県は すぐ 書くへ
+  else if(st.k==='pick'){const op=pickOpts(st.id);
+    $('stP').innerHTML=`${tag}<p class="st-q">オレンジの ところは どこ？</p><div class="opts">${op.map(i=>`<button data-o="${i}">${esc(fullName(BANK[i]))}${st.g==='tap'?'':`<small>${esc(kenYomi(BANK[i]))}</small>`}</button>`).join('')}</div><p class="st-msg" id="stMsg" aria-live="polite"></p>`}
+  else{fdMiss=0;fdDone=false;
+    $('stP').innerHTML=`${tag}<p class="st-q"><b>${esc(fullName(cur))}</b>は どこ？${st.g==='tap'?'':`<br><small>（${esc(kenYomi(cur))}）</small>`}</p><p class="st-msg" id="stMsg" aria-live="polite">地図を おしてね</p>`}
+  scrollTo(0,0)}
+function pickOpts(id){const near=shuffle(nearOf(id).slice()),same=shuffle(BANK.filter(q=>q&&q.reg===BANK[id].reg&&q.id!==id).map(q=>q.id));
+  return shuffle([id,...[...new Set([...near.slice(0,2),...same,...near])].slice(0,3)])}
+// ok＝1回で できた。できなかったら、書く前に もう一度 出す
+function tapDone(ok,msg,near){const st=LS.q[LS.i],go=LS.i;if(st.g==='tap'&&!st.re)markL(st.id,ok,true);
+  if(!ok&&(st.re||0)<2){let j=LS.q.findIndex((s,k)=>k>LS.i&&(s.k==='trace'||s.k==='write'));if(j<0)j=LS.q.length;LS.q.splice(j,0,{...st,re:(st.re||0)+1})}
+  const m=$('stMsg');m.className='st-msg '+(ok||near?'ok':'ng');m.innerHTML=msg;sfx(ok||near?'coin':'miss');
+  const nx=()=>{if(mode==='lesson'&&LS.i===go&&!$('study').hidden){clearTimeout(stTimer);stepNext()}};
+  if(ok||near)stTimer=setTimeout(nx,ok?1200:1700);
+  else{m.insertAdjacentHTML('afterend','<div class="st-btns"><button class="btn" id="stGo">つぎへ</button></div>');$('stGo').onclick=nx}}
+$('stP').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||b.disabled)return;const ok=+b.dataset.o===cur.id;
+  $('stP').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===cur.id)x.classList.add('ok')});if(!ok)b.classList.add('ng');
+  tapDone(ok,ok?`せいかい！ ${esc(kenYomi(cur))}`:`ここは ${esc(fullName(cur))}（${esc(kenYomi(cur))}）だよ`)});
+$('smap').addEventListener('click',e=>{if(mode!=='lesson'||!LS||e.target.closest('button')||!smPZ.tapped()||fdDone)return;const st=LS.q[LS.i];if(!st||st.k!=='find'||!$('study').classList.contains('find'))return;
+  const p=prefAt($('ssvg'),e);if(!p)return;const id=+p.dataset.p,right=$('ssvg').querySelector(`path[data-p="${cur.id}"]`);p.parentNode.appendChild(p);
+  if(id===cur.id){fdDone=true;p.classList.add('hit');tapDone(!fdMiss,`${fdMiss?'そう、ここ！':'せいかい！'} ${esc(fullName(cur))}（${esc(kenYomi(cur))}）`,true);return}
+  if(p.classList.contains('ng'))return;p.classList.add('ng');fdMiss++;
+  if(fdMiss<2){sfx('miss');const m=$('stMsg');m.className='st-msg ng';m.innerHTML=`そこは ${esc(fullName(BANK[id]))}。もう1回！<br><span class="st-near"><b>ヒント</b> ${esc(cur.hint)}</span>`;return}
+  fdDone=true;right.parentNode.appendChild(right);right.classList.add('hit');tapDone(false,`${esc(fullName(cur))}は オレンジの ところだよ`)});
+
+/* --- なぞる・書く（書く画面は チャレンジと 同じもの） --- */
+function openWrite(st,same){traceOn=st.k==='trace';peek=false;strokes=[];redoS=[];
+  const z=$('quiz');z.classList.add('lesson');$('fixNote').hidden=true;$('prevBtn').hidden=true;
+  $('dots').innerHTML=`<div class="lbar"><i style="width:${barW()}"></i></div>`;$('qnum').textContent=`あと ${LS.q.length-LS.i}`;
+  show('quiz');z.style.setProperty('--bh',Math.min((z.clientWidth-16)/cur.ans.length,250)+18+'px');
+  writeText();drawQMap(same);layout();updateBtns()}
+function writeText(yomi){const st=LS.q[LS.i],hint=`<span class="hint" id="hint"><b>ヒント</b> ${esc(cur.hint)}</span>`;
+  $('nextBtn').textContent=traceOn?'できた':'丸つけ';
+  $('sentence').innerHTML=traceOn?`<span class="st-tag">${tagOf(st)}・なぞる</span><span>うすい字を なぞろう</span><span><b>${esc(kenYomi(cur))||''}</b></span>${peek?'<span class="hint">あとで もう一度 書くよ</span>':''}`
+    :`<span class="st-tag">${tagOf(st)}・書く</span><span>オレンジの ところは？</span><span><span class="blank">？</span>${cur.post}</span>${hint}<span class="hintrow">${yomi?`<span class="yomi">よみ：<b>${esc(kenYomi(cur))}</b></span>`:'<button data-h="y">よみを 見る</button>'}<button data-h="m">お手本を 見る</button></span>`}
+$('sentence').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||mode!=='lesson')return;
+  if(b.dataset.h==='y'){writeText(true);layout();return}
+  peek=traceOn=true;strokes=[];redoS=[];writeText();layout();updateBtns()}); // お手本を 見たら なぞる練習に かえて、あとで もう一度 書く
+function lessonNext(){const st=LS.q[LS.i];if(!strokes.length)return;
+  if(st.k==='trace'){sfx('reveal');stepNext();return}
+  if(peek){marks=[false];bads=[''];written=[{id:cur.id,strokes:[]}];commitWrite(false,true);stepShow();return}
+  sfx('reveal');checkWrite({id:cur.id,strokes:strokes.slice(),...snapshot(cur,strokes)})}
+
+/* --- 1問ずつの 丸つけ --- */
+async function checkWrite(w){const st=LS.q[LS.i],d=dayRec();written=[w];marks=[null];whys=[''];bads=[''];
+  $('study').className='screen check';show('study');T.all=false;$('smAll').textContent='日本ぜんぶ';$('ssvg').innerHTML=`<use href="#jmAll"/>${hitPath(cur.id)}`;T.home=jmView(cur.id);T.stop();T.set(T.home);
+  $('stBar').style.width=barW();$('stNum').textContent=`あと ${LS.q.length-LS.i}`;
+  if(!aiMode()||(d.ai1||0)>=AI1_PER_DAY){aiState=aiMode()?'limit':'manual';renderCheck();return}
+  aiState='wait';renderCheck();aiCtl=new AbortController();const ctl=aiCtl;d.ai1=(d.ai1||0)+1;if(!LS.rv)save();let s;
+  try{await gradeWorker(ctl.signal);s=marks[0]===null?'failed':'ai'}catch(e){s=e&&(e.code==='http_429'||e.code==='http_503')?'limit':'failed'}
+  if(ctl.signal.aborted||mode!=='lesson'||LS.q[LS.i]!==st)return;aiState=s;renderCheck()}
+function renderCheck(){const w=written[0],m=marks[0],wait=aiState==='wait'&&m===null,
+    pair=`<div class="ck-col"><small>自分</small><img src="${w.url}" alt="自分の字"><small>答え</small><div class="rv-ans">${[...cur.ans].map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>`;
+  let h;
+  if(wait)h=`<div class="ck"><img src="${w.url}" alt="自分の字"></div><div class="ck-wait"><span class="coin"></span>丸つけ中…</div><button class="flip" id="ckSelf">自分で 丸つけする</button>`;
+  else if(m===null)h=`<div class="ck">${pair}</div><p class="st-q">${{limit:'AIの丸つけは 今日は おしまい。',failed:'AIの丸つけが できませんでした。',manual:''}[aiState]||''}<br>答えと くらべて、丸つけしよう</p><div class="self"><button class="mk ok" data-m="1" aria-label="正解">○</button><button class="mk ng" data-m="0" aria-label="まちがい">×</button></div>`;
+  else h=`<div class="ck"><span class="ck-mk ${m?'ok':'ng'}" role="img" aria-label="${m?'正解':'まちがい'}">${m?'○':'×'}</span>${pair}</div>
+    <p class="st-msg ${m?'ok':'ng'}">${m?'書けた！':esc(whys[0]||'おしい！ なぞって おぼえよう')}</p><button class="flip" id="ckFlip">丸つけが ちがうとき：${m?'×':'○'}に かえる</button>`;
+  $('stP').innerHTML=`${h}${wait?'':`<details class="fd" open><summary>${esc(fullName(cur))}（${esc(kenYomi(cur))}）の とくちょう</summary>${factsHTML(cur.id)}</details>`}${m===null?'':`<div class="st-btns"><button class="btn" id="stGo">${m?'つぎへ':'なぞって おぼえる'}</button></div>`}`;
+  if(m!==null&&aiState!=='flip')sfx(m?'coin':'miss');
+  if($('ckSelf'))$('ckSelf').onclick=()=>{aiCtl.abort();marks=[null];whys=[''];bads=[''];aiState='manual';renderCheck()};
+  if($('ckFlip'))$('ckFlip').onclick=()=>{marks[0]=!marks[0];whys=[''];bads=[''];aiState='flip';renderCheck()};
+  if($('stGo'))$('stGo').onclick=()=>{commitWrite(marks[0]===true);stepShow()};
+  $('stP').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{marks[0]=b.dataset.m==='1';renderCheck()})}
+// 1問の けっかを 記録して つぎへ すすめる（seen＝お手本を 見た）
+function commitWrite(ok,seen){const st=LS.q[LS.i],id=st.id,w=written[0];
+  LS.log.push({id,p:'地図の ',y:cur.yomi,o:cur.post,a:cur.ans,ok,img:thumb(cur.ans,w.strokes)});if(aiState==='ai')LS.ai=1;
+  if(!LS.r){LS.res[id]=ok;markTry(id,ok)}else if(ok&&S.L[id]){S.L[id].w++;S.L[id].n=(S.L[id].n||0)+1}
+  if(!ok){if(!LS.ng.includes(id))LS.ng.push(id);
+    const bad=[...new Set(bads[0]||'')].map(c=>({c,w:cur.ans}));if(bad.length){linkqPut('kanji',bad);LS.bad=[...new Set([...(LS.bad||[]),...bad.map(x=>x.c)])]}
+    if(!seen)LS.q.splice(LS.i+1,0,{k:'trace',id,g:st.g})}
+  aiState='';LS.i++;if(!LS.rv)save()}
+
+/* --- ひとまわり おわったら 点数・ポイント --- */
+function roundEnd(){const d=dayRec(),r=LS.r,rv=LS.rv,ids=Object.keys(LS.res).map(Number),good=ids.filter(i=>LS.res[i]).length,score=toScore(good,ids.length),miss=LS.ng.slice(),was=d.passed;let earned=0,head,body;streakGot=0;
+  if(rv){if(score>=PASS&&(d.bonus||0)<BONUS_MAX){earned=earn(REV_PT);d.bonus=(d.bonus||0)+1}
+    head=`<div class="badge ${score>=PASS?'':'ng'}"><ruby>復習<rt>ふくしゅう</rt></ruby></div><div class="big">${score}<small>点</small></div>`;
+    body=earned?'<div class="sub">ナイス！ 今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイント ゲット！</div>':(d.bonus||0)>=BONUS_MAX?'<div class="sub">おつかれさま。今日の<ruby>復習<rt>ふくしゅう</rt></ruby>ポイントは終了。</div>':`<div class="sub">80点以上で +${REV_PT}pt。もう一度！</div>`}
+  else if(!r){d.tries++;d.best=Math.max(d.best,score);d.testDone=true;d.rewrites=0;d.pending=[];if(score>=PASS&&!was)earned=award(d,0);
+    head=`<div class="badge ${score>=PASS?'':'ng'}">${score>=PASS?(earned?'一発合格！':'よく できました！'):'もう少し！'}</div><div class="big">${score}<small>点</small></div>`;
+    body=miss.length?`<div class="sub">まちがえた${miss.length}つを もう一度 書こう。${d.passed?'':'<br>ぜんぶ書けたら合格！'}</div>`:`<div class="sub">全問正解！ 合計 ${S.points}pt</div>`}
+  else{d.rewrites=r;if(!was&&!miss.length)earned=award(d,r);const n=LS.log.filter(x=>x.ok).length;
+    head=`<div class="badge ${miss.length?'ng':''}">${miss.length?`あと${miss.length}つ！`:earned?'合格！':'全部書けた！'}</div><div class="big">${n}<small>/${LS.log.length}</small></div>`;
+    body=miss.length?'<div class="sub">もう一度 書こう。</div>':`<div class="sub">${earned?`書き直し${r}回で合格。`:'今日の分 クリア！'} 合計 ${S.points}pt</div>`}
+  if(earned)body=`<div class="earn"><span class="coin"></span><span class="pixel">+${earned}</span>pt</div>`+body;
+  body+=daySummary();if(streakGot)body+=`<div class="sub" style="color:var(--red)">${STREAK_DAYS}日連続ボーナス +${streakGot}pt！</div>`;
+  const items=LS.log,done=!miss.length;
+  if(!rv){if(done){LS.done=true;LS.q=[]}else LS.q=shuffle(miss.slice()).map(id=>({k:'write',id,g:'last'}));LS.i=0;LS.r=r+1;LS.ng=[];LS.log=[]}
+  const bad=LS.bad||[];LS.bad=[];save();addLog({t:Date.now(),date:todayKey(),mode:rv?'free':r?'practice':'test',rw:rv?0:r,ai:!!LS.ai,earned,items});syncSoon();
+  const cards=!rv&&done&&LS.neu.length?`<div class="sub"><b>今日 おぼえた県</b></div><div class="today-new">${LS.neu.map(i=>`<div><div class="sea">${jmMini(i)}</div><b>${esc(fullName(BANK[i]))}</b></div>`).join('')}</div>`:'';
+  $('scoreBox').innerHTML=head+body+cards+gachaGot()+(bad.length&&W.apps.kanji&&W.apps.kanji.last?`<div class="linkmsg">「${bad.map(esc).join('」「')}」は、かんじクエストの 問題にも 出てくるよ。</div>`:'');
+  $('missBox').hidden=done;$('missBox').innerHTML='<h3>まちがえた県</h3>'+miss.map(i=>{const b=BANK[i];return `<div class="miss"><span class="t"><b>${esc(b.yomi)}</b>（${REGIONS[b.reg]}）</span><span class="k">${esc(fullName(b))}</span></div>`}).join('');
+  const more=!rv&&!done,again=rv&&score<PASS&&(d.bonus||0)<BONUS_MAX;
+  $('resultBtns').innerHTML=(more?'<button class="btn" id="practiceBtn">もう一度 書く</button>':again?'<button class="btn" id="practiceBtn">もう一度 復習</button>':'')+`<button class="btn ${more||again?'white':'green'}" id="homeBtn">${more||again?'あとで':'ホームへ'}</button>`;
+  $('homeBtn').onclick=()=>{mode='chal';renderHome();show('home')};if($('practiceBtn'))$('practiceBtn').onclick=more?startLesson:startReview;
+  show('result');if(earned||(!rv&&done)){sfx('clear');rain()}}
 
 /* ===== きろく（過去の問題） ===== */
 const LOGKEY='chimeiQuest.log';
@@ -1516,7 +1690,7 @@ function syncPayload(){
   for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
   const log=LOG.filter(s=>s.date>=cut).map(s=>({...s,items:s.items.map(it=>({...it}))}));
   const g=goalItem();
-  const out={v:1,at:Date.now(),sep:W.linked?undefined:1,name:S.share.name||'',ok:BANK.filter(q=>q&&stOf(q.id).o>0).length,points:S.points,reqs:S.reqs.slice(-30),tickets:S.tickets.slice(-50),shop:S.shop,shopV:S.shopV||0,streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log,gacha:gachaSum()};
+  const out={v:1,at:Date.now(),sep:W.linked?undefined:1,name:S.share.name||'',ok:canWrite(),points:S.points,reqs:S.reqs.slice(-30),tickets:S.tickets.slice(-50),shop:S.shop,shopV:S.shopV||0,streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log,gacha:gachaSum()};
   let j=JSON.stringify(out);
   for(let i=0;j.length>800000&&i<log.length;i+=5){log.slice(i,i+5).forEach(s=>s.items.forEach(it=>delete it.img));j=JSON.stringify(out)}
   while(j.length>800000&&log.length){log.splice(0,10);j=JSON.stringify(out)}
@@ -1615,7 +1789,7 @@ function applyFixes(map){fixMap=map||{};S.fixDone=S.fixDone||{};S.fixQ=S.fixQ||[
   for(const [fid,raw] of Object.entries(fixMap)){if(S.fixDone[fid])continue;let f;try{f=JSON.parse(raw)}catch(e){continue}
     if(f.app!==APP)continue;const r=fixItem(f);let amt=0;
     if(r&&f.deduct&&r.earned>0){amt=Math.min(S.points,Math.max(1,Math.round(r.earned/r.n)));S.points-=amt}
-    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null){fixAdd(r.q);const m=String(f.msg||'').trim();if(m){S.fixMsg=S.fixMsg||{};S.fixMsg[r.q]=m.slice(0,60)}}ch=true}
+    S.fixDone[fid]={amt,at:Date.now()};if(r&&r.q!=null){fixAdd(r.q);if(S.L[r.q])markL(r.q,false);const m=String(f.msg||'').trim();if(m){S.fixMsg=S.fixMsg||{};S.fixMsg[r.q]=m.slice(0,60)}}ch=true}
   if(ch)save();return ch}
 // ほかの教科に なおしが来ているか（同じ端末なので その教科の保存を見る）
 function otherFix(){
@@ -1630,18 +1804,17 @@ function renderFixBox(){const b=$('fixBox');if(!b)return;const n=(S.fixQ||[]).le
   const a=document.querySelector(`.subjects a[data-app="${oth}"]`),href=a?a.getAttribute('href'):(oth==='hissan'?'hissan/':'../');
   b.innerHTML=`<div class="fx-h">${wesc(appName(oth))}に なおしが きてる！</div><div class="fx-s">おうちの人が 見なおしてくれたよ。</div><a class="btn fx-go" href="${href}">${wesc(appName(oth))}を ひらく</a>`}
 {const _rhF=renderHome;renderHome=function(...a){const r=_rhF.apply(this,a);try{renderFixBox();checkDecisions()}catch(e){}return r}}
-/* ===== せってい（出す地方・問題数） ===== */
-let suRegs=new Set(),suQn=10,suFrom='home';
-function renderQn(){$('qnRow').innerHTML=QN_OPTS.map(n=>`<button class="${n===suQn?'on':''}" data-qn="${n}">${n}<small>問</small></button>`).join('');
-  $('qnNote').textContent=`1問 ${100/suQn}点。80点以上で合格。`}
-$('qnRow').addEventListener('click',e=>{const b=e.target.closest('[data-qn]');if(!b)return;suQn=+b.dataset.qn;sfx('tap');renderQn()});
-function renderRegs(){$('regRow').innerHTML=`<button data-r="all" class="${suRegs.size?'':'on'}" style="grid-column:1/-1">日本ぜんぶ<small>47都道府県</small></button>`
-    +REGIONS.map((r,i)=>`<button data-r="${i}" class="${suRegs.has(i)?'on':''}">${r}<small>${REGIONS_Y[i]}・${BANK.filter(q=>q&&q.reg===i).length}こ</small></button>`).join('');
-  const n=suRegs.size?BANK.filter(q=>q&&suRegs.has(q.reg)).length:47;$('suCount').innerHTML=`<b>${n}</b>この 都道府県`}
-$('regRow').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;sfx('tap');if(b.dataset.r==='all')suRegs.clear();else{const r=+b.dataset.r;suRegs.has(r)?suRegs.delete(r):suRegs.add(r);if(suRegs.size===REGIONS.length)suRegs.clear()}renderRegs()});
-function openSetup(from){suFrom=from||'home';suQn=qn();suRegs=new Set(S.regs);renderRegs();renderQn();show('setup')}
+/* ===== せってい（はじめる地方・1日の数・チャレンジ） ===== */
+let suReg=1,suNw=3,suAll=false,suFrom='home';
+function renderSu(){$('regRow').innerHTML=REG_ORDER.map(r=>{const a=BANK.filter(q=>q&&q.reg===r),n=a.filter(q=>S.L[q.id]&&S.L[q.id].w>0).length;return `<button data-r="${r}" class="${suReg===r?'on':''}">${REGIONS[r]}<small>${REGIONS_Y[r]}</small><small>書ける ${n} / ${a.length}</small></button>`}).join('');
+  $('qnRow').innerHTML=NEW_OPTS.map(n=>`<button class="${n===suNw?'on':''}" data-qn="${n}">${n}<small>つ</small></button>`).join('');
+  const rest=47-known().length;$('qnNote').textContent=rest?`のこり ${rest}。毎日やると、あと ${Math.ceil(rest/suNw)}日で ひとまわりします。`:'47都道府県、ぜんぶ 見ました！';
+  $('chRow').innerHTML=[[0,'おぼえた県','見たことのある県だけ'],[1,'日本ぜんぶ','はじめての県も 出ます']].map(([v,a,b])=>`<button data-c="${v}" class="${+suAll===v?'on':''}">${a}<small>${b}</small></button>`).join('');
+  $('suCount').innerHTML=`<b>${REGIONS[suReg]}</b>から 1日${suNw}つ`}
+$('setup').addEventListener('click',e=>{const b=e.target.closest('[data-r],[data-qn],[data-c]');if(!b)return;sfx('tap');if(b.dataset.r)suReg=+b.dataset.r;else if(b.dataset.qn)suNw=+b.dataset.qn;else suAll=b.dataset.c==='1';renderSu()});
+function openSetup(from){suFrom=from||'home';suReg=S.start;suNw=S.nw;suAll=!!S.chAll;renderSu();show('setup')}
 $('suBack').onclick=()=>{if(suFrom==='admin'){openAdmin();return}renderHome();show('home')};
-$('suSave').onclick=()=>{S.qn=suQn;S.regs=[...suRegs].sort();if(!(S.days[todayKey()]||{}).tries)S.today=null;save();sfx('reveal');renderHome();show('home')};
+$('suSave').onclick=()=>{const ch=S.start!==suReg||S.nw!==suNw;S.start=suReg;S.nw=suNw;S.chAll=suAll;if(ch&&S.today&&!S.today.done&&!S.today.i&&!S.today.r)S.today=null;save();sfx('reveal');renderHome();show('home')}; // 今日の分を はじめていたら あしたから
 $('setupBtn').onclick=()=>openSetup();
 /* ===== 管理メニュー ===== */
 function openAdmin(){famStep='';syncErr='';renderParent();renderLinkAdm();renderFam();if(!mv)renderMove();show('admin')}
@@ -1659,15 +1832,16 @@ $('amYes').onclick=()=>{S.agreed=TERMS_V;save();sfx('clear');$('agreeModal').hid
 function openWelcome(){$('wlMap').innerHTML=`<svg class="jm" viewBox="${JM_ALL.join(' ')}" aria-hidden="true">${jmPaths(k=>['','ok1','ok2','hit'][(k*7)%4])}</svg>`;show('welcome')}
 $('wlGo').onclick=()=>{sfx('reveal');openOb(false)};
 const OB=[
-  {pic:()=>`<div class="sea" style="width:210px;height:150px">${jmMini(17)}</div>`,h:'地図を見て 名前を書く',p:'オレンジの ところの 都道府県の名前を、漢字で書きます。下の「ヒント」も 見てね。'},
-  {pic:()=>`<div class="ob-mark">80点</div>`,h:'AIが採点',p:'10問書いたら、AIがまとめて丸つけ。80点以上で一発合格です。使えないときは自分で○×をつけます。'},
-  {pic:()=>icon('star'),h:'書けるまで練習！',p:'まちがえた県は、場所と漢字を見て覚えて、書けるまでくり返します。書けた県は、ホームの地図に色がつきます。'},
-  {pic:()=>icon('gem'),h:'ポイントでごほうび',p:'ためたポイントで、自分で決めたごほうびと交換。合格のあと、ほかの県に チャレンジすると+'+CH_PTS[0]+'pt、復習（ふくしゅう）で+'+REV_PT+'pt。'},
+  {pic:()=>`<div class="sea" style="width:210px;height:150px">${jmMini(13)}</div>`,h:'東京から はじめよう',p:'1日に 新しい県を 3つ。おぼえた県の となりへ、少しずつ 広げていきます。'},
+  {pic:()=>`<div class="ob-board"><span style="color:#F6B489">東</span></div>`,h:'見る → えらぶ → さがす → なぞる',p:'場所と 名前を おぼえてから、漢字を なぞります。まちがえても だいじょうぶ。すぐに もう一度 出ます。'},
+  {pic:()=>`<div class="ob-mark">80点</div>`,h:'さいごに 書いてみる',p:'1問ずつ、AIが 丸つけします。80点以上で 合格。わからないときは「よみ」や「お手本」を 見てもいいよ。'},
+  {pic:()=>icon('star'),h:'わすれたころに また出る',p:'1日後、3日後、1週間後に、同じ県が もう一度 出ます。おぼえるほど、ホームの地図の 色が かわります。'},
+  {pic:()=>icon('gem'),h:'ポイントでごほうび',p:'ためたポイントで、自分で決めたごほうびと交換。今日の分で+'+PTS[0]+'pt、チャレンジで+'+CH_PTS[0]+'pt、復習（ふくしゅう）で+'+REV_PT+'pt。'},
 ];
 let obStep=0,obFromHome=false;
 function openOb(fromHome){obFromHome=fromHome;obStep=0;renderOb();show('onboard')}
-function renderOb(){const last=obStep===OB.length-1,o=OB[obStep],qq=t=>t.replace(/10問/g,qn()+'問');
-  $('obCard').innerHTML=`<div class="ob-pic" style="width:auto">${o.pic()}</div><h2>${qq(o.h)}</h2><p>${qq(o.p)}</p>`;
+function renderOb(){const last=obStep===OB.length-1,o=OB[obStep];
+  $('obCard').innerHTML=`<div class="ob-pic" style="width:auto">${o.pic()}</div><h2>${o.h}</h2><p>${o.p}</p>`;
   $('obDots').innerHTML=OB.map((_,i)=>`<i class="${i===obStep?'on':''}"></i>`).join('');
   $('obBack').hidden=obStep===0;$('obNext').textContent=last?(obFromHome?'閉じる':'はじめる'):'つぎへ';$('obAdmin').hidden=true;$('obSkip').hidden=last}
 function obDone(){if(!obFromHome){S.onboarded=true;save()}renderHome();show('home')}
@@ -1860,7 +2034,7 @@ function rain(){for(let i=0;i<26;i++){const c=document.createElement('span');c.c
 $('startBtn').onclick=home;
 // ボタンを押したときの 効果音（ほかの音を出すボタンは そちらを優先）
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('button,.amz-links a');if(!t||t.disabled)return;sfx('tap')},true);
-$('learnGo').onclick=()=>startQuiz(learnCh?'chpractice':'practice');
+$('learnGo').onclick=()=>startQuiz('chpractice');
 $('chalBtn').onclick=()=>startQuiz('chal');
 $('learnHome').onclick=()=>{renderHome();show('home')};
 $('shopBtn').onclick=()=>{renderShop();show('shop')};
@@ -1868,9 +2042,9 @@ $('backBtn').onclick=()=>{renderHome();show('home')};
 $('undoBtn').onclick=()=>{if(strokes.length)redoS.push(strokes.pop());redraw();updateBtns()};
 $('redoBtn').onclick=()=>{if(redoS.length)strokes.push(redoS.pop());redraw();updateBtns()}; // もどしすぎたときに 1つずつ すすむ
 $('clearBtn').onclick=()=>{strokes=[];redoS=[];redraw();updateBtns()};
-$('nextBtn').onclick=nextQ;
+$('nextBtn').onclick=()=>mode==='lesson'?lessonNext():nextQ();
 $('prevBtn').onclick=prevQ;
-$('quitBtn').onclick=()=>ask('テストをやめる？ 今回は記録されません。','やめる',()=>{renderHome();show('home')});
+$('quitBtn').onclick=$('stQuit').onclick=()=>mode==='lesson'?quitLesson():ask('チャレンジを やめる？ 今回は記録されません。','やめる',()=>{renderHome();show('home')});
 new ResizeObserver(()=>layout()).observe(stage);
 // 書く画面では 長押しメニュー・選択・ドラッグを止める
 ['contextmenu','selectstart','dragstart'].forEach(t=>$('quiz').addEventListener(t,e=>e.preventDefault()));
