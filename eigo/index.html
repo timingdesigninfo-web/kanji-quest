@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>英語クエスト</title>
-<meta name="claude:search" content="英語クエストは、中学1年の英語を練習するゲーム風の学習ページ。5つのレベルから選び、単語・聞き取り・文章の3つを10問で練習する。単語は指で書き、英語の音声を聞いて答え、カードを並べて文を作る。青い空とレンガの地面、歩くアルファベットのドット絵。英単語クイズ、リスニング練習、English quiz game。">
+<meta name="claude:search" content="英語クエストは、中学1年の英語を練習するゲーム風の学習ページ。単語帳で1日5語ずつおぼえてから、5つのレベルの10問（単語・聞き取り・文章）に挑戦する。単語は指で書き、英語の音声を聞いて答え、カードを並べて文を作る。青い空とレンガの地面、歩くアルファベットのドット絵。英単語クイズ、リスニング練習、English quiz game。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>if(location.pathname==='/eigo')location.replace('/eigo/')</script>
 <meta name="description" content="中学1年の英語を、単語・聞き取り・文章の10問で練習するアプリ。5つのレベルから選べて、単語は指で書いてAIが丸つけ。無料・登録なし。">
@@ -50,6 +50,9 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 .lv[aria-pressed=true]{border-color:var(--ink);background:#FFF4C2;box-shadow:0 4px 0 var(--ink)}.lv[aria-pressed=true] .no{background:var(--yellow)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}
 .steps button{padding:8px 4px;border-radius:12px;border:3px solid;line-height:1.3;font-size:16px;background:#fff}.steps small{display:block;font-size:13px;font-weight:500;color:var(--ink)}
+.stp{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:8px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);font:20px/1 var(--px);vertical-align:-6px}
+.meter{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:10px 0 14px;font-size:15px}.meter s{height:20px;border:3px solid var(--ink);border-radius:12px;background:var(--sky-lite);overflow:hidden;text-decoration:none}.meter i{display:block;height:100%;background:var(--green)}.meter b{font:20px/1 var(--px)}
+.btn small{display:block;font-size:14px;font-weight:500}
 .cw{color:var(--red-d)}.cl{color:var(--violet-d)}.cs{color:var(--green-d)}
 .ground{position:relative;height:56px;margin:auto calc(50% - 50vw) 0;background:linear-gradient(var(--green) 0 10px,var(--green-d) 10px 14px,transparent 14px),repeating-linear-gradient(90deg,transparent 0 30px,var(--brick-d) 30px 33px),repeating-linear-gradient(0deg,var(--brick) 0 18px,var(--brick-d) 18px 21px)}
 .legal{font-size:13px;font-weight:500;line-height:1.7;text-align:center}.legal a{color:var(--ink);font-weight:800;margin:0 6px}
@@ -65,12 +68,16 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
   <h1><img class="logo" src="logo.png" width="900" height="202" alt="英語クエスト"></h1>
   <p class="lead">読めて、聞けて、書けますか？</p>
   <section class="panel">
-    <h2 style="font-size:20px">レベルを えらぼう</h2>
-    <div id="levels"></div>
+    <h2 style="font-size:20px"><span class="stp">1</span>単語を おぼえる</h2>
+    <div class="meter"><s><i id="wbBar"></i></s><span>おぼえた <b id="wbN"></b>語</span></div>
+    <button class="btn green" id="wbGo" style="width:100%;font-size:22px"></button>
+    <button class="btn white" id="wbSee" style="width:100%;margin:16px 0 4px">単語帳を 見る</button>
   </section>
   <section class="panel">
-    <h2 style="font-size:20px" id="todayT">今日の10問</h2>
-    <button class="btn" id="startAll" style="width:100%;font-size:24px;margin:10px 0 18px">はじめる</button>
+    <h2 style="font-size:20px"><span class="stp">2</span>10問に ちょうせん</h2>
+    <p class="sm" id="wbNote" style="margin-top:6px"></p>
+    <div id="levels"></div>
+    <button class="btn" id="startAll" style="width:100%;font-size:22px;margin:16px 0 18px"></button>
     <p class="sm">ひとつだけ 練習する</p>
     <div class="steps" style="margin-bottom:0">
       <button class="cw" data-part="w">単語<small>5問・書く</small></button>
@@ -114,6 +121,46 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
   <div class="tools"><button class="btn white" id="undo">もどす</button><button class="btn white" id="clear">けす</button><button class="btn white" id="skip">わからない</button><button class="btn" id="next">次へ</button></div>
 </main>
 
+<!-- ============ 単語を おぼえる ============ -->
+<style>
+#tango{min-height:calc(100dvh - env(safe-area-inset-top,0px));padding:8px 0 calc(18px + env(safe-area-inset-bottom,0px));gap:14px}
+.tbar{flex:1;height:22px;border:3px solid var(--ink);border-radius:12px;background:#fff;overflow:hidden}.tbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.word{display:grid;gap:8px;justify-items:center;text-align:center}.word .pc{font-size:76px;line-height:1.15}.word .e{font:700 46px/1.2 var(--en)}.word .j{font-size:26px;line-height:1.35}.word .play{width:100%}
+.exm{width:100%;background:#F3F9FF;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:500}.exm .en{display:block;font-size:18px;font-weight:400}.exm b{color:var(--red-d)}
+#tArea{display:grid;gap:12px}.opt.good{background:#BFEFC8;border-color:var(--green-d);box-shadow:0 5px 0 var(--green-d)}.opt.miss{background:#E3EDFB;border-color:var(--blue);box-shadow:0 5px 0 var(--blue)}
+.spell{display:flex;justify-content:center;gap:4px;min-height:58px;padding:8px;background:#fff;border:4px solid var(--ink);border-radius:18px}.spell button,.spell span{flex:0 1 36px;height:46px;padding:0;border-bottom:4px solid var(--ink);font:700 30px/40px var(--en);text-align:center}.spell .bad{color:var(--blue);border-color:var(--blue)}.spell .gd{color:var(--green-d);border-color:var(--green-d)}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.keys .tile{min-width:48px;min-height:52px;font-size:26px;padding:4px 10px}
+.say{font-size:20px;text-align:center;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;min-height:1.5em}
+#tFoot{margin-top:auto;display:flex;gap:8px}#tFoot .btn{flex:1}#tFoot .btn:first-child:not(:last-child){flex:0 1 auto;font-size:16px}
+</style>
+<main id="tango" class="screen" hidden>
+  <div class="qbar"><button id="tQuit" aria-label="やめて ホームに もどる">×</button><div class="tbar"><i id="tBar"></i></div></div>
+  <section class="panel word" id="tAsk"></section>
+  <div id="tArea"></div>
+  <p class="say" id="tSay" role="status"></p>
+  <div id="tFoot"></div>
+</main>
+
+<!-- ============ 単語帳を 見る ============ -->
+<style>
+#book{padding:12px 0 32px}
+.bks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bks button{padding:8px 0 6px;border:3px solid var(--ink);border-radius:14px;background:#fff;font:24px/1.1 var(--px)}.bks small{display:block;font:500 13px/1.3 var(--jp)}.bks [aria-pressed=true]{background:var(--yellow)}
+.wl{display:grid;margin-top:12px}.wl button{display:grid;grid-template-columns:34px 1fr 1fr 28px;gap:8px;align-items:center;text-align:left;min-height:52px;padding:4px 0;border-top:2px solid #D8E6FA}.wl .pc{font-size:24px;line-height:1}.wl .en{font-size:20px;line-height:1.25}.wl .j{font-size:15px;line-height:1.35}
+.wl.nopic .pc{visibility:hidden}.wl .hid{background:var(--red);color:transparent;border-radius:6px}.wl .st{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);justify-self:end}.wl .st.b{background:var(--green);border-color:var(--green-d)}.wl .st.w{background:var(--yellow);border-color:var(--yellow-d)}
+.key{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;font-weight:500}.key i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+</style>
+<main id="book" class="screen" hidden>
+  <div class="qbar"><button id="bBack">◀ ホーム</button></div>
+  <div class="bks" id="bks" role="group" aria-label="単語帳を えらぶ"></div>
+  <section class="panel">
+    <div class="mini"><button data-hide="en">英語を かくす</button><button data-hide="j">日本語を かくす</button></div>
+    <p class="key" style="margin-top:12px"><span><i style="background:var(--green);border-color:var(--green-d)"></i>おぼえた</span><span><i style="background:var(--yellow);border-color:var(--yellow-d)"></i>自分で 書けた</span></p>
+    <p class="sm" style="margin-top:4px">おすと、音が 出ます。</p>
+    <div class="wl" id="wl"></div>
+  </section>
+  <button class="btn green" id="bGo"></button>
+</main>
+
 <!-- ============ 採点中 ============ -->
 <style>
 #grading{justify-content:center;align-items:center;text-align:center;gap:22px;min-height:100dvh}
@@ -149,6 +196,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 <div class="pop" id="pop" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="やめる確認"><p style="font-size:18px">とちゅうで やめますか？</p><button class="btn" id="popNo">つづける</button><button class="btn white" id="popYes">やめて ホームへ</button></div></div>
 
 <script src="questions.js"></script>
+<script src="words.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,17 +204,17 @@ const RECO=3; // 今のおすすめ（「三単現の文までわかる」とこ
 const SEC={w:['単語','w'],a:['聞き取り','l'],b:['聞き取り','l'],c:['聞き取り','l'],t:['文章','s'],r:['文章','s']};
 const PLAN={all:{w:4,a:1,b:1,c:1,t:2,r:1},w:{w:5},l:{a:2,b:1,c:2},s:{t:4,r:1}};
 const KEY='eigo-quest-v1';
-let S={lv:RECO,seen:{},hist:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let S={lv:RECO,seen:{},hist:{},wb:{},bk:1};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let G=null,scr='home'; // G：今といている問題 {part,lv,qi,items:[{k,lv,i,ord}],ans:[{st,pick,tiles,skip}],res:[{ok,why,read}]}
+let G=null,T=null,scr='home'; // G：今といている問題 {part,lv,qi,items:[{k,lv,i,ord}],ans:[{st,pick,tiles,skip}],res:[{ok,why,read}]}
 const data=it=>LEVELS[it.lv-1][it.k][it.i];
 const isW=k=>k==='w'||k==='c',isC=k=>k==='a'||k==='b'||k==='r';
 
 /* ---- 音 ---- */
 let ac=null;
 function sfx(k){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();let t=ac.currentTime;
-  for(const [f,d] of {tap:[[880,.035],[1175,.05]],next:[[784,.06]],clear:[[523,.1],[659,.1],[784,.1],[1047,.3]]}[k]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
+  for(const [f,d] of {tap:[[880,.035],[1175,.05]],next:[[784,.06]],ok:[[988,.07],[1319,.14]],ng:[[247,.14]],clear:[[523,.1],[659,.1],[784,.1],[1047,.3]]}[k]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8}}catch(e){}}
 
 /* ---- 英語の読み上げ：Claudeの声 → なければ端末の英語の声 ---- */
 let tts=null,sample=null,sayNo=0,started=0;
@@ -188,17 +236,18 @@ async function playBtn(b,it,slow){document.querySelectorAll('.on[data-say]').for
   if(!ok){const w=$('noSnd');if(w)w.hidden=false}}
 
 /* ---- 画面 ---- */
-function show(id){scr=id;for(const x of ['home','quiz','grading','result'])$(x).hidden=x!==id;scrollTo(0,0)}
-function home(){hush();G=null;
+function show(id){scr=id;for(const x of ['home','quiz','grading','result','tango','book'])$(x).hidden=x!==id;scrollTo(0,0)}
+function home(){hush();G=T=null;
   $('levels').innerHTML=LEVELS.map(l=>{const h=S.hist[l.n];return `<button class="lv" data-lv="${l.n}" aria-pressed="${l.n===S.lv}"><span class="no">${l.n}</span><span class="nm">${l.name}</span><span class="ex en">${esc(l.ex)}</span><span class="rt">${h?`前回<b>${h.last}/10</b>`:l.n===RECO?'<span class="rec">おすすめ</span>':l.unit}</span></button>`}).join('');
-  $('todayT').textContent=`レベル${S.lv}　今日の10問`;nav();show('home')}
+  $('startAll').textContent=`レベル${S.lv}の 10問を はじめる`;wbHome();nav();show('home')}
 $('levels').onclick=e=>{const b=e.target.closest('[data-lv]');if(!b)return;S.lv=+b.dataset.lv;save();home();$('levels').querySelector(`[data-lv="${S.lv}"]`).focus({preventScroll:true})};
 const SAY=[['A','A. Apple.'],['B','B. Book.'],['C','C. Cat.'],['D','D. Dog.'],['E','E. Elephant.'],['G','G. Guitar.']];
 $('ground').innerHTML=SAY.map((c,i)=>`<button class="ch" data-c="${i}" aria-label="${c[0]} の音を聞く" style="--i:${i};background-position-x:${-54*i}px;animation-delay:${-i*5.6}s,${-i*.13}s"></button>`).join('');
 $('ground').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;b.classList.add('hop');say(SAY[b.dataset.c][1]);setTimeout(()=>b.classList.remove('hop'),450)};
 
 /* ---- 出題：まだ出していない問題から先に出す ---- */
-function draw(lv,k,n){const id=lv+k,all=LEVELS[lv-1][k].map((_,i)=>i),seen=S.seen[id]||[];const fresh=shuf(all.filter(i=>!seen.includes(i)));
+function draw(lv,k,n){if(k==='w'){const m=known(),got=[...shuf(m.filter(x=>!S.wb[x].w)),...shuf(m.filter(x=>S.wb[x].w))].slice(0,n);if(got.length===n)return got.map(wItem)}
+  const id=lv+k,all=LEVELS[lv-1][k].map((_,i)=>i),seen=S.seen[id]||[];const fresh=shuf(all.filter(i=>!seen.includes(i)));
   return (fresh.length>=n?fresh.slice(0,n):[...fresh,...shuf(seen).slice(0,n-fresh.length)]).map(i=>mk(k,lv,i))}
 function mk(k,lv,i){const d=LEVELS[lv-1][k][i],it={k,lv,i};if(isC(k))it.ord=shuf([0,1,2]);if(k==='t')it.ord=shuf([...d[1].split('/')[0].split('|'),...d[2]]);return it}
 function begin(part,items){G={part,lv:S.lv,qi:0,items:items||Object.entries(PLAN[part]).flatMap(([k,n])=>draw(S.lv,k,n)),ans:[],res:[]};show('quiz');showQ()}
@@ -249,7 +298,7 @@ $('clear').onclick=()=>{const A=G.ans[G.qi];sfx('tap');if(A.st){A.st=[];paint()}
 const step=()=>{sfx('next');G.qi++;if(G.qi<G.items.length){showQ();scrollTo(0,0)}else grade()};
 $('next').onclick=step;$('skip').onclick=()=>{G.ans[G.qi]={skip:true,hint:G.ans[G.qi].hint};step()};
 $('prev').onclick=()=>{sfx('tap');if(G.qi){G.qi--;showQ()}};
-$('quit').onclick=()=>{hush();$('pop').hidden=false;$('popNo').focus()};$('popNo').onclick=()=>$('pop').hidden=true;$('popYes').onclick=()=>{$('pop').hidden=true;home()};
+$('quit').onclick=()=>{hush();$('pop').hidden=false;$('popNo').focus()};$('popNo').onclick=()=>$('pop').hidden=true;$('tQuit').onclick=$('quit').onclick;$('popYes').onclick=()=>{$('pop').hidden=true;home()};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=$('lk').hidden=true});
 
 /* ---- 教科の切りかえ（本番サイトだけ）。連携の状態は かんじ・ひっさんと同じ questWallet.v1 を見る。
@@ -302,17 +351,18 @@ JSONの配列だけで答える: [{"n":1,"read":"...","ok":true,"why":""}]`,{ima
 
 /* ---- 結果 ---- */
 function finish(){for(const it of G.items){const id=it.lv+it.k,s=new Set(S.seen[id]||[]);s.add(it.i);S.seen[id]=s.size>=LEVELS[it.lv-1][it.k].length?[it.i]:[...s]}
-  G.done=true;renderResult();show('result');if(G.res.every(r=>r.ok))sfx('clear')}
+  G.done=true;G.wb0=Object.fromEntries(G.items.filter(it=>it.k==='w').map(it=>[it.lv+'-'+it.i,S.wb[it.lv+'-'+it.i]||null]));renderResult();show('result');if(G.res.every(r=>r.ok))sfx('clear')}
 const MK=ok=>`<svg viewBox="0 0 48 48" role="img" aria-label="${ok?'正解':ok===false?'まちがい':'まだ 採点していない'}">${ok?'<circle cx="24" cy="24" r="18" stroke="#F0402F"/>':ok===false?'<path d="M10 10l28 28M38 10L10 38" stroke="#1C6FE0"/>':'<path d="M14 24h20" stroke="#9DBCEB"/>'}</svg>`;
 function renderResult(){const N=G.items.length,ok=G.res.filter(r=>r.ok).length,wait=G.res.filter(r=>r.ok===null).length,bad=N-ok-wait,all=G.part==='all';
+  wbMark();
   if(all&&!wait){const h=S.hist[G.lv]||{best:0};S.hist[G.lv]={last:ok,best:Math.max(h.best,ok)}}save();
   const msg=wait?`あと ${wait}問、自分で ○か×を えらぼう`:ok===N?'ぜんぶ できた！':ok>=N*.8?'すごい！ あと少し':ok>=N*.5?'いい調子。まちがえた ところを 見なおそう':'答えを 見て、もう1回 やってみよう';
   const by=[['w','単語'],['l','聞き取り'],['s','文章']].map(([c,n])=>{const ix=G.items.flatMap((it,i)=>SEC[it.k][1]===c?[i]:[]);if(!ix.length)return '';const g=ix.filter(i=>G.res[i].ok).length;return `<div class="${c}"><span>${n}</span><s><i style="width:${g/ix.length*100}%"></i></s><span>${g}/${ix.length}</span></div>`}).join('');
-  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">レベル${G.lv}　${LEVELS[G.lv-1].name}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>`;
+  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'?'おぼえた 単語を 書く':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>`;
   const b=[];if(bad&&!wait)b.push(`<button class="btn" data-act="retry">まちがえた ${bad}問を もう1回</button>`);
   if(all&&!wait&&ok>=9&&G.lv<5)b.push(`<button class="btn green" data-act="up">レベル${G.lv+1}に 進む</button>`);
   if(all&&!wait&&ok<=5&&G.lv>1)b.push(`<button class="btn white" data-act="down">レベル${G.lv-1}で 練習する</button>`);
-  if(!wait&&G.part!=='retry')b.push(`<button class="btn white" data-act="more">ちがう ${N}問を やる</button>`);
+  if(!wait&&PLAN[G.part])b.push(`<button class="btn white" data-act="more">ちがう ${N}問を やる</button>`);
   $('acts').innerHTML=b.join('');$('acts').hidden=!b.length;
   $('list').innerHTML=G.items.map((it,i)=>{const d=data(it),r=G.res[i],A=G.ans[i]||{},[nm,c]=SEC[it.k],k=it.k,sp=[].concat(spoken(it)).join(' '),P=[];
     const en=(t,x='')=>`<p class="a en ${x}">${esc(t)}</p>`,jp=t=>`<p class="q">${esc(t)}</p>`,you=(t,e)=>r.ok?'':`<p class="you ${e?'en':''}">あなたの答え：${esc(t)}</p>`,none=r.skip?'<p class="you">あなたの答え：わからない</p>':'';
@@ -332,9 +382,75 @@ $('acts').onclick=e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)
   if(a==='more')begin(G.part);if(a==='up'||a==='down'){S.lv=G.lv+(a==='up'?1:-1);save();begin('all')}};
 $('home2').onclick=home;
 
+/* ---- 単語帳：カードで見る → 意味をえらぶ → 英語をえらぶ → つづりをならべる。
+   S.wb['冊-番号']={b:段階, due:つぎに おさらいする日, w:ヒントなしで書けた回数}。b=0 は「書けなかったので つぎに おぼえる」 ---- */
+const NEW=5,GAP=[0,1,3,7,14],ALL=LEVELS.flatMap(l=>l.w.map((d,i)=>l.n+'-'+i));
+const wItem=id=>({k:'w',lv:+id.split('-')[0],i:+id.split('-')[1]}),wd=id=>data(wItem(id)),EN=id=>wd(id)[1].split('/')[0];
+const dayAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return DKEY(d)};
+function known(){return ALL.filter(id=>S.wb[id]?.b>=1)}
+const dueW=()=>known().filter(id=>S.wb[id].due<=dayAt(0)).sort((a,b)=>S.wb[a].due<S.wb[b].due?-1:1).slice(0,NEW);
+function newW(){const no=ALL.filter(id=>!(S.wb[id]?.b>=1)),bk=id=>(+id.split('-')[0]-S.bk+5)%5; // えらんだ冊から順に、短いことばから
+  return no.sort((a,b)=>(S.wb[b]?1:0)-(S.wb[a]?1:0)||bk(a)-bk(b)||EN(a).length-EN(b).length).slice(0,NEW)}
+const setW=(id,b,x={})=>{S.wb[id]={...(S.wb[id]||{}),b,due:dayAt(GAP[b]),...x}};
+function wbHome(){const k=known().length,d=dueW().length,n=newW().length;$('wbN').textContent=`${k}/${ALL.length}`;$('wbBar').style.width=k/ALL.length*100+'%';
+  $('wbGo').innerHTML=`<span>${S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語'}<small>${[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')||'今日の おさらいは ありません'}</small></span>`;$('wbGo').disabled=!d&&!n;
+  $('wbNote').textContent=k>=4?'単語の 問題は、1で おぼえた ことばから 出ます。':'先に 1で 単語を おぼえると、ときやすく なります。'}
+// 10問で書いた結果も 単語帳に つける（○×を直したら つけなおす）
+function wbMark(){if(G.part==='retry')return;G.items.forEach((it,i)=>{if(it.k!=='w'||!G.wb0)return;const id=it.lv+'-'+it.i,o=G.wb0[id],r=G.res[i],A=G.ans[i]||{};if(o)S.wb[id]={...o};else delete S.wb[id];
+  if(r.ok===true&&!A.hint)setW(id,Math.min(4,Math.max(2,(o?.b||0)+1)),{w:(o?.w||0)+1});else if(r.ok===false)setW(id,o?.b>=1?1:0,{w:0})})}
+
+const EXM=LEVELS.flatMap(l=>[...l.c.map(d=>[d[0],d[3]]),...l.t.map(d=>[sent(d[1].split('/')[0].split('|'),d[3]),d[0]]),...l.a.filter(d=>typeof d[0]==='string').map(d=>[d[0],d[1][0]])]).sort((a,b)=>a[0].length-b[0].length);
+function exm(w){for(const x of ['','(?:s|es)']){const re=new RegExp('\\b'+w+x+'\\b','i'),h=EXM.find(e=>re.test(e[0]));if(h)return `<div class="exm"><span class="en">${esc(h[0]).replace(re,m=>`<b>${m}</b>`)}</span>${esc(h[1])}</div>`}return ''}
+
+function startT(neu){const rev=neu?[]:dueW();neu=neu||newW();const st=t=>x=>({t,id:x});
+  const q=[...rev.map(id=>({t:'spell',id,rev:1})),...neu.map(st('card')),...shuf(neu).map(st('mean')),...shuf(neu).map(st('en')),...shuf(neu).map(st('spell'))];if(!q.length)return;
+  T={q,i:0,tot:q.length,ok:0,rev,neu,miss:{},know:{}};show('tango');showT()}
+$('wbGo').onclick=()=>startT();
+function showT(){hush();const s=T.q[T.i];$('tBar').style.width=Math.min(100,T.ok/T.tot*100)+'%';$('tSay').textContent='';$('tArea').innerHTML=$('tFoot').innerHTML='';if(!s)return endT();
+  const d=wd(s.id),e=EN(s.id),pc=PIC[e]?`<div class="pc" aria-hidden="true">${PIC[e]}</div>`:'',tag=t=>`<p class="sm">${t}</p>`,hint=d[2]?`<p class="sm">${esc(d[2])}</p>`:'';
+  const play=`<div class="play"><button class="btn violet" data-say="0">${SPK}聞く</button><button class="btn white" data-say="1">ゆっくり</button></div>`;
+  if(s.t==='card'){const n=T.neu.indexOf(s.id);$('tAsk').innerHTML=tag(`新しい ことば ${n+1}/${T.neu.length}`)+pc+`<p class="e">${esc(e)}</p><p class="j">${esc(d[0])}</p>${hint}${play}${exm(e)}`;
+    $('tFoot').innerHTML=`<button class="btn white" data-t="know">もう 知ってる</button><button class="btn" data-t="next">次へ</button>`;auto()}
+  if(s.t==='mean'||s.t==='en'){const jp=s.t==='mean';s.o=s.o||shuf([s.id,...shuf(ALL.filter(x=>x!==s.id&&x.split('-')[0]===s.id.split('-')[0]&&wd(x)[0]!==d[0])).slice(0,3)]);
+    $('tAsk').innerHTML=jp?tag('意味は どれ？')+`<p class="e">${esc(e)}</p>${play}`:tag('英語は どれ？')+pc+`<p class="j">${esc(d[0])}</p>${hint}`;
+    $('tArea').innerHTML=s.o.map(x=>`<button class="opt ${jp?'':'en'}" data-x="${x}">${esc(jp?wd(x)[0]:EN(x))}</button>`).join('');if(jp)auto()}
+  if(s.t==='spell'){s.L=s.L||shuf([...e].map((c,j)=>[c,j]));s.p=[];$('tAsk').innerHTML=tag(s.rev?'おさらい：つづりを ならべよう':'つづりを ならべよう')+pc+`<p class="j">${esc(d[0])}</p>${hint}${play}`;spell()}}
+const auto=()=>{const b=$('tAsk').querySelector('[data-say]');if(b&&(tts||'speechSynthesis' in window))playBtn(b,wItem(T.q[T.i].id))};
+function spell(){const s=T.q[T.i],e=EN(s.id);$('tArea').innerHTML=`<div class="spell">${[...e].map((_,j)=>s.p[j]!=null?`<button data-un="${j}" aria-label="${s.L[s.p[j]][0]} を もどす">${s.L[s.p[j]][0]}</button>`:'<span></span>').join('')}</div><div class="keys">${s.L.map((c,j)=>`<button class="tile" data-k="${j}" ${s.p.includes(j)?'disabled':''}>${c[0]}</button>`).join('')}</div>`}
+function judge(ok){const s=T.q[T.i];sfx(ok?'ok':'ng');if(ok){T.ok++;if(s.t==='spell')got(s)}else{T.miss[s.id]=1;const c={t:s.t,id:s.id,rev:s.rev};T.q.splice(Math.min(T.i+3,T.q.length),0,c)} // まちがえたら 少しあとに もう1回
+  save();$('tSay').textContent=ok?'正解！':s.t==='spell'?'おしい！ 正しい つづりは 上の とおり':'正しい 答えは 緑の ほう';
+  if(s.t!=='mean')say(EN(s.id));$('tFoot').innerHTML='<button class="btn" data-t="next">次へ</button>';$('tFoot').firstChild.focus({preventScroll:true})}
+function got(s){const o=S.wb[s.id],m=T.miss[s.id];setW(s.id,m?1:s.rev?Math.min(4,o.b+1):T.know[s.id]?3:1)}
+$('tArea').onclick=e=>{const s=T.q[T.i],x=e.target.closest('[data-x]'),k=e.target.closest('[data-k]'),u=e.target.closest('[data-un]');if(!s||s.end)return;
+  if(x){s.end=1;const ok=x.dataset.x===s.id;$('tArea').querySelectorAll('.opt').forEach(b=>{b.classList.toggle('good',b.dataset.x===s.id);b.classList.toggle('miss',b===x&&!ok)});judge(ok)}
+  else if(k||u){if(k)s.p.push(+k.dataset.k);else s.p.splice(+u.dataset.un,1);sfx('tap');spell();const w=EN(s.id);
+    if(s.p.length===w.length){s.end=1;const me=s.p.map(j=>s.L[j][0]),ok=me.join('')===w;$('tArea').innerHTML=(ok?'':`<div class="spell">${me.map((c,j)=>`<span class="${c===w[j]?'':'bad'}">${c}</span>`).join('')}</div>`)+`<div class="spell">${[...w].map(c=>`<span class="gd">${c}</span>`).join('')}</div>`;judge(ok)}}};
+$('tAsk').onclick=e=>{const b=e.target.closest('[data-say]');if(b)playBtn(b,wItem(T.q[T.i].id),b.dataset.say==='1')};
+$('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i];if(!t)return;
+  if(t==='next'){if(s?.t==='card'){T.ok++;sfx('next')}T.i++;showT();scrollTo(0,0)}
+  if(t==='know'){sfx('tap');T.know[s.id]=1;T.ok++;const n=T.q.length;T.q=T.q.filter((x,j)=>j<=T.i||x.id!==s.id||x.t==='spell');T.tot-=n-T.q.length;T.i++;showT()} // 知っている → つづりだけ たしかめる
+  if(t==='write')begin('write',[...T.neu,...T.rev].slice(0,5).map(id=>mk('w',wItem(id).lv,wItem(id).i)));if(t==='more')startT();if(t==='home')home()};
+function endT(){S.td={d:dayAt(0)};save();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
+  const ls=[...T.neu,...T.rev];$('tAsk').innerHTML=`<p style="font-size:24px">${T.neu.length?`${T.neu.length}語 おぼえた！`:'おさらい できた！'}</p><p class="sm">忘れたころに、おさらいで もう1回 出ます。</p><div class="wl" style="width:100%">${ls.map(wRow).join('')}</div>`;
+  $('tArea').innerHTML=`<button class="btn" data-t="write">この 単語を 自分で 書いてみる</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
+$('tArea').addEventListener('click',e=>{if(e.target.closest('[data-t]'))$('tFoot').onclick(e)});$('tAsk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)say(EN(b.dataset.w))});
+
+/* 単語帳の一覧（英語・日本語を かくして、おぼえたか ためせる） */
+let bk=1,hid='';
+const wRow=id=>{const x=S.wb[id],e=EN(id);return `<button data-w="${id}"><span class="pc" aria-hidden="true">${PIC[e]||''}</span><span class="en">${esc(e)}</span><span class="j">${esc(wd(id)[0])}</span><span class="st ${x?.w?'w':x?.b>=1?'b':''}" role="img" aria-label="${x?.w?'自分で 書けた':x?.b>=1?'おぼえた':'まだ'}"></span></button>`};
+function book(){const of=n=>ALL.filter(id=>+id.split('-')[0]===n);
+  $('bks').innerHTML=LEVELS.map(l=>`<button data-b="${l.n}" aria-pressed="${l.n===bk}">${l.n}<small>${of(l.n).filter(id=>S.wb[id]?.b>=1).length}/${of(l.n).length}</small></button>`).join('');
+  $('wl').innerHTML=of(bk).sort((a,b)=>EN(a).length-EN(b).length).map(wRow).join('');if(hid)$('wl').querySelectorAll('.'+hid).forEach(x=>x.classList.add('hid'));$('wl').classList.toggle('nopic',hid==='j');
+  document.querySelectorAll('[data-hide]').forEach(b=>b.classList.toggle('on',b.dataset.hide===hid));$('bGo').textContent=`単語帳${bk}から おぼえる`;$('bGo').disabled=!of(bk).some(id=>!(S.wb[id]?.b>=1))}
+$('wbSee').onclick=()=>{bk=S.bk;hid='';book();show('book')};$('bBack').onclick=home;
+$('bks').onclick=e=>{const b=e.target.closest('[data-b]');if(b){bk=+b.dataset.b;sfx('tap');book()}};
+document.querySelector('#book .mini').onclick=e=>{const b=e.target.closest('[data-hide]');if(b){hid=hid===b.dataset.hide?'':b.dataset.hide;book()}};
+$('wl').onclick=e=>{const b=e.target.closest('[data-w]');if(b){b.querySelector('.hid')?.classList.remove('hid');b.querySelector('.pc').style.visibility='visible';say(EN(b.dataset.w))}};
+$('bGo').onclick=()=>{S.bk=bk;save();startT()};
+
 /* ---- ページが新しくなっても、といている途中から つづける ---- */
-const hot=window.claude?.hot;hot?.snapshot?.(()=>G?{G,scr}:{});
-const boot=o=>{home();if(o?.G?.items){G=o.G;if(o.scr==='result'&&G.done){renderResult();show('result')}else{G.qi=Math.min(G.qi,G.items.length-1);show('quiz');showQ()}}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>G||T?{G,T,scr}:{});
+const boot=o=>{home();if(o?.T?.q&&o.scr==='tango'){T=o.T;show('tango');showT()}else if(o?.G?.items){G=o.G;if(o.scr==='result'&&G.done){renderResult();show('result')}else{G.qi=Math.min(G.qi,G.items.length-1);show('quiz');showQ()}}};
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script>
