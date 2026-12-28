@@ -38,6 +38,10 @@ function send(res, code, body) {
 }
 
 // サイト全体の1日の回数を数える。データベースがなければ制限なし（Anthropic側の上限金額で止まる）
+// 地名クエストから（bad:true）：×のとき「どの漢字が 書けていなかったか」も 返してもらう（かんじクエストの練習に つなげる）
+const BAD_RULE = `
+×のときは "bad" も つけて、正しい答えの漢字のうち 書きまちがえた字だけを 入れてください（例: 正しい答えが「岐阜」で 阜だけ ちがうなら "bad":"阜"）。ぜんぜん ちがう地名を 書いたとき、何も 書いていないときは "bad":"" にしてください。`;
+
 async function overDailyLimit(n) { // n字ぶん数える（10問で1回）
   if (!DB_URL || !DB_TOKEN) return false;
   try {
@@ -89,7 +93,7 @@ module.exports = async (req, res) => {
 
 ${lines.join('\n')}
 
-${RULES}`,
+${RULES}${body.bad ? BAD_RULE : ''}`,
   });
 
   if (await overDailyLimit(items.length)) return send(res, 429, { error: 'きょうのAIまるつけは おしまい' });
@@ -121,7 +125,8 @@ ${RULES}`,
     if (!results.length) { console.error('parse_failed', data.stop_reason, text.slice(0, 300)); throw new Error('no results'); }
     if (data.stop_reason === 'max_tokens') console.warn('truncated', results.length);
     return send(res, 200, {
-      results: results.map(x => ({ n: Number(x && x.n) || 0, ok: !!x && x.ok === true, sure: !(x && x.sure === false), why: String((x && x.why) || '').slice(0, 60) })),
+      results: results.map(x => ({ n: Number(x && x.n) || 0, ok: !!x && x.ok === true, sure: !(x && x.sure === false), why: String((x && x.why) || '').slice(0, 60),
+        ...(body.bad ? { bad: [...String((x && x.bad) || '')].filter(c => String((items[(Number(x && x.n) || 0) - 1] || {}).ans || '').includes(c)).join('').slice(0, 4) } : {}) })),
     });
   } catch (e) {
     console.error(e);

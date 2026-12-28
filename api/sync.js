@@ -1,8 +1,8 @@
-// かんじクエスト・ひっさんクエスト：家族と共有（記録を ほかの端末から見られるようにする）
+// かんじクエスト・ひっさんクエスト・地名クエスト：家族と共有（記録を ほかの端末から見られるようにする）
 //
 // 名前やメールアドレスは使わない。ランダムな ID と、書きこみ用のカギだけ。
 // POST   /api/sync {id, key, data}  記録を保存（最初に使ったカギの持ち主だけが上書きできる）
-// POST   /api/sync {id, key, part:"hissan", data}  ひっさんクエストの記録（同じ共有の中に 教科ごとに保存し、見るときに合わせる）
+// POST   /api/sync {id, key, part:"hissan", data}  ひっさんクエストの記録（同じ共有の中に 教科ごとに保存し、見るときに合わせる）。part:"chimei" は 地名クエスト
 // GET    /api/sync?id=...           記録を見る（読みとり専用）
 // DELETE /api/sync {id, key}        共有をやめる（記録を消す）
 // ごほうびの交換を おうちの人がOKする：
@@ -23,6 +23,7 @@ const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST
 const TTL = 180 * 24 * 3600;
 const MAX = 900 * 1024;
 const IMG_DAYS = 30, IMG_TTL = IMG_DAYS * 86400; // ひっさんの答えの画像を残す日数
+const PARTS = ['hissan', 'chimei']; // かんじ いがいの教科（kq:data:ID:教科 に 保存）
 const ID_RE = /^[A-Za-z0-9]{16,32}$/, KEY_RE = /^[A-Za-z0-9]{32,64}$/, REQ_RE = /^[A-Za-z0-9]{6,20}$/;
 
 function send(res, code, body) {
@@ -89,20 +90,27 @@ async function handle(req, res) {
       let pset = null; try { pset = psr && psr.result ? JSON.parse(psr.result) : null; } catch {} // ポイントを なおす（管理する人が 数を 決める）
       return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh, pset });
     }
-    const [d, hs] = await db([['GET', 'kq:data:' + id], ['GET', 'kq:data:' + id + ':hissan']]);
-    if (!d.result && !hs.result) return send(res, 404, { error: 'not_found' });
-    if (!hs.result) return send(res, 200, d.result);
-    let main = {}, h = {};
-    try { main = d.result ? JSON.parse(d.result) : {}; } catch {}
-    try { h = JSON.parse(hs.result); } catch {}
-    // かんじの記録がまだない（ひっさんだけ）ときは、ひっさんの名前・ポイントなどを使う
-    if (!d.result) main = { v: 1, at: h.at, name: h.name, grade: h.grade, points: h.points, reqs: h.reqs, tickets: h.tickets, shop: h.shop, shopV: h.shopV, streak: 0, goal: h.goal, days: {}, log: [], noKanji: true };
-    // ポイント・ごほうび・おねがいは 2教科で共通の財布。新しく送られたほうを使う
-    else if (!h.sep && (h.at || 0) > (main.at || 0)) { // sep＝連携を切って ポイントが別々
-      for (const k of ['points', 'reqs', 'tickets', 'goal']) if (h[k] !== undefined) main[k] = h[k];
-      if ((h.shopV || 0) >= (main.shopV || 0) && h.shop) { main.shop = h.shop; main.shopV = h.shopV; }
+    // 3教科を 1回の命令（MGET）で 読む
+    const [mg] = await db([['MGET', 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p)]]);
+    const [d, ...ps] = mg.result || [];
+    if (!d && !ps.some(Boolean)) return send(res, 404, { error: 'not_found' });
+    if (!ps.some(Boolean)) return send(res, 200, d);
+    let main = {};
+    try { main = d ? JSON.parse(d) : {}; } catch {}
+    const sub = {};
+    PARTS.forEach((p, i) => { if (ps[i]) { try { sub[p] = JSON.parse(ps[i]); } catch {} } });
+    const list = Object.values(sub).sort((a, b) => (b.at || 0) - (a.at || 0)); // 新しく送られた順
+    // かんじの記録がまだないときは、いちばん新しい教科の 名前・ポイントなどを使う
+    if (!d) { const h = list[0] || {}; main = { v: 1, at: h.at, name: h.name, grade: (list.find(x => x.grade) || {}).grade, points: h.points, reqs: h.reqs, tickets: h.tickets, shop: h.shop, shopV: h.shopV, streak: 0, goal: h.goal, days: {}, log: [], noKanji: true }; }
+    // ポイント・ごほうび・おねがいは 連携中は 共通の財布。いちばん新しく送られたものを使う
+    else {
+      const h = list.find(x => !x.sep); // sep＝連携していなくて ポイントが別々
+      if (h && (h.at || 0) > (main.at || 0)) {
+        for (const k of ['points', 'reqs', 'tickets', 'goal']) if (h[k] !== undefined) main[k] = h[k];
+        if ((h.shopV || 0) >= (main.shopV || 0) && h.shop) { main.shop = h.shop; main.shopV = h.shopV; }
+      }
     }
-    main.hissan = h;
+    Object.assign(main, sub);
     return send(res, 200, main);
   }
 
@@ -118,7 +126,7 @@ async function handle(req, res) {
   if (req.method === 'POST' && (b.act === 'claim' || b.act === 'decide' || b.act === 'shop' || b.act === 'fix' || b.act === 'gift' || b.act === 'sq' || b.act === 'gr' || b.act === 'cfg' || b.act === 'pset')) {
     const admin = String(b.admin || '');
     if (!KEY_RE.test(admin)) return send(res, 400, { error: 'bad_admin' });
-    const [ex] = await db([['EXISTS', 'kq:data:' + id, 'kq:data:' + id + ':hissan']]);
+    const [ex] = await db([['EXISTS', 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p)]]);
     if (!Number(ex.result)) return send(res, 404, { error: 'not_found' });
     const mine = sha(admin);
     if (b.act === 'claim') {
@@ -141,7 +149,7 @@ async function handle(req, res) {
     if (b.act === 'gift') {
       // ポイントのプレゼント（お手伝い・特別な日など）。子どもの端末が受けとって 財布に足す
       const g = b.gift || {};
-      const gid = String(g.gid || ''), pt = Math.round(Number(g.pt)), app = g.app === 'hissan' ? 'hissan' : 'kanji';
+      const gid = String(g.gid || ''), pt = Math.round(Number(g.pt)), app = PARTS.includes(g.app) ? g.app : 'kanji';
       const msg = String(g.msg || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
       if (!REQ_RE.test(gid) || !(pt >= 1 && pt <= 1000)) return send(res, 400, { error: 'bad_gift' });
       await db([['HSET', 'kq:gift:' + id, gid, JSON.stringify({ pt, msg, app, at: Date.now() })], ['EXPIRE', 'kq:gift:' + id, TTL]]);
@@ -149,7 +157,7 @@ async function handle(req, res) {
     }
     if (b.act === 'pset') {
       const pt = Math.floor(Number(b.points)); if (!(pt >= 0 && pt <= 999999)) return send(res, 400, { error: 'bad_points' });
-      const at = Date.now(); await db([['SET', 'kq:pset:' + id, JSON.stringify(b.app === 'kanji' || b.app === 'hissan' ? { points: pt, at, app: b.app } : { points: pt, at }), 'EX', TTL]]);
+      const at = Date.now(); await db([['SET', 'kq:pset:' + id, JSON.stringify(b.app === 'kanji' || PARTS.includes(b.app) ? { points: pt, at, app: b.app } : { points: pt, at }), 'EX', TTL]]);
       return send(res, 200, { ok: true, at });
     }
     if (b.act === 'cfg') {
@@ -194,7 +202,7 @@ async function handle(req, res) {
     if (b.act === 'fix') {
       // なおし：管理する人が「この ○ は まちがい」と決めた問題。子どもの端末が読んで ×にし、なおしの練習に出す
       const f = b.fix || {};
-      const fid = String(f.fid || ''), app = f.app === 'hissan' ? 'hissan' : f.app === 'kanji' ? 'kanji' : '';
+      const fid = String(f.fid || ''), app = f.app === 'kanji' || PARTS.includes(f.app) ? f.app : '';
       const t = Number(f.t), i = Number(f.i);
       if (!REQ_RE.test(fid) || !app || !Number.isInteger(t) || t <= 0 || !Number.isInteger(i) || i < 0 || i > 30) return send(res, 400, { error: 'bad_fix' });
       const msg = String(f.msg || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 60); // おうちの人の ひとこと（なくてもよい）
@@ -224,9 +232,9 @@ async function handle(req, res) {
       await db([['SET', ik, JSON.stringify({ imgs: ok }), 'EX', IMG_TTL], ['SADD', 'kq:imgs:' + id, t], ['EXPIRE', 'kq:imgs:' + id, TTL]]);
       return send(res, 200, { ok: true });
     }
-    const dk = 'kq:data:' + id + (b.part === 'hissan' ? ':hissan' : '');
+    const dk = 'kq:data:' + id + (PARTS.includes(b.part) ? ':' + b.part : '');
     // ほかのキーの期限（180日）の延長は ときどきでよい（データベースの回数を へらす）
-    const more = Math.random() < 0.05 ? [['EXPIRE', 'kq:data:' + id, TTL], ['EXPIRE', 'kq:data:' + id + ':hissan', TTL], ['EXPIRE', 'kq:own:' + id, TTL], ['EXPIRE', 'kq:adm:' + id, TTL], ['EXPIRE', 'kq:dec:' + id, TTL], ['EXPIRE', 'kq:shop:' + id, TTL]] : [];
+    const more = Math.random() < 0.05 ? [['EXPIRE', 'kq:data:' + id, TTL], ...PARTS.map(p => ['EXPIRE', 'kq:data:' + id + ':' + p, TTL]), ['EXPIRE', 'kq:own:' + id, TTL], ['EXPIRE', 'kq:adm:' + id, TTL], ['EXPIRE', 'kq:dec:' + id, TTL], ['EXPIRE', 'kq:shop:' + id, TTL]] : [];
     await db([['SET', dk, data, 'EX', TTL], ...more]);
     return send(res, 200, { ok: true });
   }
@@ -235,7 +243,7 @@ async function handle(req, res) {
     if (cur.result && cur.result !== owner) return send(res, 403, { error: 'not_owner' });
     const [im] = await db([['SMEMBERS', 'kq:imgs:' + id]]);
     const ik = (im.result || []).filter(t => /^\d{10,14}$/.test(t)).map(t => 'kq:img:' + id + ':' + t);
-    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, 'kq:data:' + id + ':hissan', 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqh:' + id, 'kq:pset:' + id]]);
+    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p), 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqh:' + id, 'kq:pset:' + id]]);
     return send(res, 200, { ok: true });
   }
   return send(res, 405, { error: 'method' });
