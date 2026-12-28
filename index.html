@@ -798,7 +798,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
         <div class="news-d">ベータ版 1.6（2026年12月28日）：地名クエスト・ポイントのルール</div>
         <ul>
           <li>日本地図を見て、47都道府県の名前を漢字で書く「地名クエスト」ができました。画面の上の「ちめい」から開けます。</li>
-          <li>もらえるポイントを、かんじ・ひっさん・地名で同じにしました（えいごのポイントは準備中です）。今日の問題 一発合格+30（書き直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
+          <li>もらえるポイントを、かんじ・ひっさん・えいご・地名で同じにしました。今日の問題 一発合格+30（書き直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
           <li>教科の連携：ポイントを教科の数でわる計算と、「×1.5」の連携ボーナスをやめました。連携しても、しなくても、もらえるポイントは同じです。</li>
           <li>連続ボーナスは、連携中は ぜんぶの教科で1つにしました。どれか1教科に合格した日がつながり、15日で+150ptです。</li>
           <li>ガチャけんは、同じ日に2教科合格で1まい、3教科ならもう1まいになりました。</li>
@@ -4706,7 +4706,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,input,
 })();
 {const m=/view=([A-Za-z0-9]{16,32})/.exec(location.hash),mm=/move=([A-Za-z0-9]{24,40})/.exec(location.hash);
   if(mm){history.replaceState(null,'',location.pathname+location.search);if(S.onboarded){renderHome();show('home')}else openWelcome();$('agreeModal').hidden=true;receiveMove(mm[1])}
-  else if(m){{const t=/[&?]t=(hissan|chimei)/.exec(location.hash),f=/[&?]from=(hissan|chimei)/.exec(location.hash);if(t)wvTab=t[1];if(f)backTo=SUBJECTS[f[1]].path}history.replaceState(null,'',location.pathname+location.search);openWatch(m[1])}else renderHome();
+  else if(m){{const t=/[&?]t=(hissan|chimei)/.exec(location.hash),f=/[&?]from=(hissan|chimei)/.exec(location.hash);if(t)wvTab=t[1];if(f)backTo=SUBJECTS[f[1]].path}history.replaceState(null,'',location.pathname+location.search);openWatch(m[1])}else{renderHome();if(location.hash==='#shop'&&S.onboarded){history.replaceState(null,'',location.pathname);renderShop();show('shop')}}
   if(S.share)syncSoon();}
 </script>
 

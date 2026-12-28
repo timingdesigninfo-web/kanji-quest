@@ -840,7 +840,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
         <div class="news-d">ベータ版 1.7（2026年12月28日）：地名クエスト・ポイントのルール</div>
         <ul>
           <li>日本地図を見て、47都道府県の名前を漢字で書く「地名クエスト」ができました。画面の上の「ちめい」から開けます。</li>
-          <li>もらえるポイントを、かんじ・ひっさん・地名で同じにしました（えいごのポイントは準備中です）。今日の問題 一発合格+30（とき直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
+          <li>もらえるポイントを、かんじ・ひっさん・えいご・地名で同じにしました。今日の問題 一発合格+30（とき直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
           <li>教科の連携：ポイントを教科の数でわる計算と、「×1.5」の連携ボーナスをやめました。連携しても、しなくても、もらえるポイントは同じです。</li>
           <li>連続ボーナスは、連携中は ぜんぶの教科で1つにしました。どれか1教科に合格した日がつながり、15日で+150ptです。</li>
           <li>ガチャけんは、同じ日に2教科合格で1まい、3教科ならもう1まいになりました。</li>
@@ -2736,7 +2736,7 @@ function askAgree(){if(S.agreed===TERMS_V||!$('moveModal').hidden)return;
 $('amChk').onchange=()=>{$('amYes').disabled=!$('amChk').checked};
 $('amYes').onclick=()=>{S.agreed=TERMS_V;save();sfx('clear');$('agreeModal').hidden=true};
 if(S.share){syncSoon();setTimeout(checkDecisions,1500)} // かんじで始めた共有にも、ひっさんの記録を入れる
-{const mm=location.hash.match(/^#move=([A-Za-z0-9]{16,64})$/);if(mm){history.replaceState(null,'',location.pathname+location.search);receiveMove(mm[1])}else askAgree()}
+{const mm=location.hash.match(/^#move=([A-Za-z0-9]{16,64})$/);if(mm){history.replaceState(null,'',location.pathname+location.search);receiveMove(mm[1])}else{askAgree();if(location.hash==='#shop'&&S.onboarded){history.replaceState(null,'',location.pathname);renderShop();show('shop')}}}
 </script>
 
 </body>

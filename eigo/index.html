@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&text=0123456789%2FLv.&display=swap">
+<link rel="stylesheet" href="/quest.css">
 <style>
 /* かんじクエスト・ひっさんクエストと同じ色と部品。英文だけ、手書きに近い形の Andika を使う */
 :root{color-scheme:light;--sky:#5EC4FF;--sky-lite:#C8EEFF;--red:#F0402F;--red-d:#B3241A;--yellow:#FFCF1F;--yellow-d:#D49500;--green:#33B84A;--green-d:#1E8631;--brick:#D9692A;--brick-d:#8C3C10;--ink:#1C2A5C;--line:#9DBCEB;--violet:#7A4DFF;--violet-d:#4F25C9;--blue:#1C6FE0;
@@ -56,6 +57,9 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 .cw{color:var(--red-d)}.cl{color:var(--violet-d)}.cs{color:var(--green-d)}
 .ground{position:relative;height:56px;margin:auto calc(50% - 50vw) 0;background:linear-gradient(var(--green) 0 10px,var(--green-d) 10px 14px,transparent 14px),repeating-linear-gradient(90deg,transparent 0 30px,var(--brick-d) 30px 33px),repeating-linear-gradient(0deg,var(--brick) 0 18px,var(--brick-d) 18px 21px)}
 .legal{font-size:13px;font-weight:500;line-height:1.7;text-align:center}.legal a{color:var(--ink);font-weight:800;margin:0 6px}
+.ptp{display:grid;gap:10px;padding:12px 16px}.ptp .top{display:flex;align-items:center;gap:8px;font-size:15px}.ptp .top .n{font:34px/1 var(--px)}.ptp .top .coin{font-size:28px}.ptp .top .btn{margin-left:auto;min-height:44px;padding:8px 16px;font-size:16px}.cal-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px}.cal-head b,.pt{color:var(--red)}.ptl{float:right;font-size:15px;line-height:32px}.ptl b{font:20px/1 var(--px);color:var(--red)}.ptl.ok{color:var(--green-d)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rate button{min-height:48px;border:3px solid var(--line);border-radius:12px;background:#fff;font-size:15px;line-height:1.3}.rate [aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
+.earn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;background:#FFF4C2;border:3px solid var(--yellow-d);border-radius:14px;padding:8px}.earn b{font:36px/1 var(--px);color:var(--red)}.ptx{grid-column:1/-1;text-align:center;font-size:15px}
 .walk{height:72px;margin-top:auto}.ground{margin-top:0}
 .ch{position:absolute;left:0;bottom:55px;width:54px;height:66px;padding:0;background:url(chars.png) 0 0/324px 132px;image-rendering:pixelated;animation:go 34s linear infinite,step .5s steps(1) infinite}
 @keyframes go{from{transform:translateX(-60px)}to{transform:translateX(100vw)}}@keyframes step{50%{background-position-y:-66px}}
@@ -67,23 +71,35 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
   <nav class="subjects" id="subjects" aria-label="教科" hidden><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a><a href="/eigo/" data-app="eigo" aria-current="page">えいご</a><a href="/chimei/" data-app="chimei">ちめい</a></nav>
   <h1><img class="logo" src="logo.png" width="900" height="202" alt="英語クエスト"></h1>
   <p class="lead">読めて、聞けて、書けますか？</p>
+  <section class="panel ptp" id="ptP" hidden>
+    <div class="top"><span class="coin"></span><span class="n" id="ptsBig">0</span><span>pt</span><button class="btn violet" id="ptShop">ごほうび</button></div>
+    <div class="gachabox" id="gachaBox" hidden></div>
+    <div class="cal-head"><span>15日カレンダー</span><span id="streak"></span></div>
+    <div class="stamp-row" id="stampRow"></div>
+    <div class="legend"><span><i class="st gold"></i>一発合格</span><span><i class="st silver"></i>書き直して合格</span></div>
+  </section>
   <section class="panel">
-    <h2 style="font-size:20px"><span class="stp">1</span>単語を おぼえる</h2>
+    <h2 style="font-size:20px"><span class="stp">1</span>単語を おぼえる<span class="ptl" id="ptl1"></span></h2>
     <div class="meter"><s><i id="wbBar"></i></s><span>おぼえた <b id="wbN"></b>語</span></div>
     <button class="btn green" id="wbGo" style="width:100%;font-size:22px"></button>
     <button class="btn white" id="wbSee" style="width:100%;margin:16px 0 4px">単語帳を 見る</button>
   </section>
   <section class="panel">
-    <h2 style="font-size:20px"><span class="stp">2</span>10問に ちょうせん</h2>
+    <h2 style="font-size:20px"><span class="stp">2</span>10問に ちょうせん<span class="ptl" id="ptl2"></span></h2>
     <p class="sm" id="wbNote" style="margin-top:6px"></p>
     <div id="levels"></div>
     <button class="btn" id="startAll" style="width:100%;font-size:22px;margin:16px 0 18px"></button>
-    <p class="sm">ひとつだけ 練習する</p>
+    <p class="sm">ひとつだけ 練習する<span class="ptl" id="ptl3" style="line-height:1.4"></span></p>
     <div class="steps" style="margin-bottom:0">
       <button class="cw" data-part="w">単語<small>5問・書く</small></button>
       <button class="cl" data-part="l">聞き取り<small>5問・聞く</small></button>
       <button class="cs" data-part="s">文章<small>5問・ならべる</small></button>
     </div>
+  </section>
+  <section class="panel">
+    <h2 style="font-size:17px">英語を 読む はやさ</h2>
+    <div class="rate" id="rate" role="group" aria-label="英語を 読む はやさ"><button data-r="0">とても<br>ゆっくり</button><button data-r="1">ゆっくり</button><button data-r="2">ふつう</button></div>
+    <p class="sm" style="margin-top:8px">問題の「ゆっくり」ボタンは、これより もっと ゆっくり 読みます。</p>
   </section>
   <div class="legal"><p>書いた字の画像と 問題・答えは、採点のためだけに Anthropic社の AIに 送ります。記録は、この端末の 中だけに 保存します。</p><p><a href="https://kanji-quest-black.vercel.app/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://kanji-quest-black.vercel.app/privacy.html" target="_blank" rel="noopener">プライバシー</a>© 2026 TIMING</p></div>
   <div class="walk"></div>
@@ -192,9 +208,9 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
   <div id="list" style="display:grid;gap:16px"></div>
   <button class="btn white" id="home2">ホームに もどる</button>
 </main>
-<div class="pop" id="lk" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="lkT"><p style="font-size:20px" id="lkT"></p><p class="sm" id="lkB" style="text-align:left;line-height:1.7"></p><button class="btn green" id="lkGo">連携する</button><button class="btn white" id="lkNo">今はしない</button></div></div>
 <div class="pop" id="pop" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="やめる確認"><p style="font-size:18px">とちゅうで やめますか？</p><button class="btn" id="popNo">つづける</button><button class="btn white" id="popYes">やめて ホームへ</button></div></div>
 
+<script src="/quest.js"></script>
 <script src="questions.js"></script>
 <script src="words.js"></script>
 <script>
@@ -204,8 +220,9 @@ const RECO=3; // 今のおすすめ（「三単現の文までわかる」とこ
 const SEC={w:['単語','w'],a:['聞き取り','l'],b:['聞き取り','l'],c:['聞き取り','l'],t:['文章','s'],r:['文章','s']};
 const PLAN={all:{w:4,a:1,b:1,c:1,t:2,r:1},w:{w:5},l:{a:2,b:1,c:2},s:{t:4,r:1}};
 const KEY='eigo-quest-v1';
-let S={lv:RECO,seen:{},hist:{},wb:{},bk:1};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let S={lv:RECO,seen:{},hist:{},wb:{},bk:1,rt:1,days:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(PT)saveW()};
+const site=!/claude|usercontent/.test(location.host)&&location.protocol!=='file:',PT=site&&typeof startWallet==='function'; // PT：ポイントが つく（本番サイトだけ。/quest.js が いる）
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let G=null,T=null,scr='home'; // G：今といている問題 {part,lv,qi,items:[{k,lv,i,ord}],ans:[{st,pick,tiles,skip}],res:[{ok,why,read}]}
 const data=it=>LEVELS[it.lv-1][it.k][it.i];
@@ -221,11 +238,12 @@ let tts=null,sample=null,sayNo=0,started=0;
 (async()=>{try{tts=await window.claude?.use?.('tts')||null;tts?.onState(({state})=>{if(state==='speaking')started=sayNo})}catch(e){tts=null}})();
 (async()=>{try{const s=await window.claude?.use?.('sample');if(s&&(await s.limits()).images)sample=s}catch(e){}})();
 try{speechSynthesis.getVoices()}catch(e){}
+const RATE=[[.5,.35],[.7,.5],[.9,.6]],rateOf=slow=>(RATE[S.rt]||RATE[1])[slow?1:0]; // 読む はやさ [ふつうに きく, ゆっくりボタン]。ホームで えらぶ
 function deviceSay(txt,slow){return new Promise(ok=>{try{const v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),u=new SpeechSynthesisUtterance(txt);
-  u.lang='en-US';u.voice=v.find(x=>/Samantha|Google US|Aria|Jenny|Ava/i.test(x.name))||v.find(x=>/US/i.test(x.lang))||v[0]||null;u.rate=slow?.6:.9;let on=false;
+  u.lang='en-US';u.voice=v.find(x=>/Samantha|Google US|Aria|Jenny|Ava/i.test(x.name))||v.find(x=>/US/i.test(x.lang))||v[0]||null;u.rate=rateOf(slow);let on=false;
   u.onstart=()=>on=true;u.onend=()=>ok(true);u.onerror=e=>ok(/interrupted|canceled/.test(e.error));speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(()=>{if(!on)ok(false)},4000)}catch(e){ok(false)}})}
 async function say(s,slow){const me=++sayNo,arr=[].concat(s);
-  if(tts){try{const rate=slow?.7:1;await (arr.length>1?tts.speak(arr.map((text,i)=>({text,voice:i%2?'airy':'buttery',language:'en',rate}))):tts.speak(arr[0],{language:'en',rate}));return true}
+  if(tts){try{const rate=Math.min(1,rateOf(slow)+.1);await (arr.length>1?tts.speak(arr.map((text,i)=>({text,voice:i%2?'airy':'buttery',language:'en',rate}))):tts.speak(arr[0],{language:'en',rate}));return true}
     catch(e){if(me!==sayNo||started===me)return true}}
   return deviceSay(arr.join(' '),slow)}
 const hush=()=>{sayNo++;try{tts?.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}};
@@ -239,7 +257,8 @@ async function playBtn(b,it,slow){document.querySelectorAll('.on[data-say]').for
 function show(id){scr=id;for(const x of ['home','quiz','grading','result','tango','book'])$(x).hidden=x!==id;scrollTo(0,0)}
 function home(){hush();G=T=null;
   $('levels').innerHTML=LEVELS.map(l=>{const h=S.hist[l.n];return `<button class="lv" data-lv="${l.n}" aria-pressed="${l.n===S.lv}"><span class="no">${l.n}</span><span class="nm">${l.name}</span><span class="ex en">${esc(l.ex)}</span><span class="rt">${h?`前回<b>${h.last}/10</b>`:l.n===RECO?'<span class="rec">おすすめ</span>':l.unit}</span></button>`}).join('');
-  $('startAll').textContent=`レベル${S.lv}の 10問を はじめる`;wbHome();nav();show('home')}
+  $('startAll').textContent=`レベル${S.lv}の 10問を はじめる`;$('rate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.rt));wbHome();nav();show('home');ptHome()}
+$('rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;S.rt=+b.dataset.r;save();$('rate').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));say('I like cats.')};
 $('levels').onclick=e=>{const b=e.target.closest('[data-lv]');if(!b)return;S.lv=+b.dataset.lv;save();home();$('levels').querySelector(`[data-lv="${S.lv}"]`).focus({preventScroll:true})};
 const SAY=[['A','A. Apple.'],['B','B. Book.'],['C','C. Cat.'],['D','D. Dog.'],['E','E. Elephant.'],['G','G. Guitar.']];
 $('ground').innerHTML=SAY.map((c,i)=>`<button class="ch" data-c="${i}" aria-label="${c[0]} の音を聞く" style="--i:${i};background-position-x:${-54*i}px;animation-delay:${-i*5.6}s,${-i*.13}s"></button>`).join('');
@@ -250,7 +269,7 @@ function draw(lv,k,n){if(k==='w'){const m=known(),got=[...shuf(m.filter(x=>!S.wb
   const id=lv+k,all=LEVELS[lv-1][k].map((_,i)=>i),seen=S.seen[id]||[];const fresh=shuf(all.filter(i=>!seen.includes(i)));
   return (fresh.length>=n?fresh.slice(0,n):[...fresh,...shuf(seen).slice(0,n-fresh.length)]).map(i=>mk(k,lv,i))}
 function mk(k,lv,i){const d=LEVELS[lv-1][k][i],it={k,lv,i};if(isC(k))it.ord=shuf([0,1,2]);if(k==='t')it.ord=shuf([...d[1].split('/')[0].split('|'),...d[2]]);return it}
-function begin(part,items){G={part,lv:S.lv,qi:0,items:items||Object.entries(PLAN[part]).flatMap(([k,n])=>draw(S.lv,k,n)),ans:[],res:[]};show('quiz');showQ()}
+function begin(part,items,pk){G={part,pk:pk||{all:'ch',w:'rev',l:'rev',s:'rev'}[part]||'',lv:S.lv,qi:0,items:items||Object.entries(PLAN[part]).flatMap(([k,n])=>draw(S.lv,k,n)),ans:[],res:[]};show('quiz');showQ()}
 $('startAll').onclick=()=>begin('all');document.querySelector('.steps').onclick=e=>{const b=e.target.closest('[data-part]');if(b)begin(b.dataset.part)};
 
 function showQ(){hush();const it=G.items[G.qi],d=data(it),k=it.k,A=G.ans[G.qi]=G.ans[G.qi]||{},N=G.items.length,[nm,c]=SEC[k];delete A.skip;
@@ -281,15 +300,15 @@ function tiles(){const it=G.items[G.qi],A=G.ans[G.qi],end=data(it)[3];
   $('bank').innerHTML=it.ord.map((w,j)=>`<button class="tile" data-t="${j}" ${A.tiles.includes(j)?'disabled':''}>${esc(w)}</button>`).join('')}
 
 /* ---- 書き板（英語の4本線。線は横はば=1 で保存） ---- */
-const R=.6,LN=[.17,.4,.63,.86];let cv=null,cx=null,W=0,cur=null;
+const R=.6,LN=[.17,.4,.63,.86];let cv=null,cx=null,BW=0,cur=null;
 function lines(x,w){LN.forEach((y,i)=>{x.strokeStyle=i===2?'#F28A7E':'#BBD3F5';x.lineWidth=Math.max(1.5,w/260);x.beginPath();x.moveTo(w*.02,y*w*R);x.lineTo(w*.98,y*w*R);x.stroke()})}
 function strokes(x,w,st){x.strokeStyle='#1C2A5C';x.lineWidth=Math.max(3,w*.0115);x.lineCap=x.lineJoin='round';for(const s of st){x.beginPath();x.moveTo(s[0][0]*w,s[0][1]*w);if(s.length===1)x.lineTo(s[0][0]*w+.1,s[0][1]*w);for(const p of s.slice(1))x.lineTo(p[0]*w,p[1]*w);x.stroke()}}
-function setupInk(){cv=$('ink');cx=cv.getContext('2d');fit();const at=e=>{const r=cv.getBoundingClientRect();return [+((e.clientX-r.left)/W).toFixed(4),+((e.clientY-r.top)/W).toFixed(4)]};
+function setupInk(){cv=$('ink');cx=cv.getContext('2d');fit();const at=e=>{const r=cv.getBoundingClientRect();return [+((e.clientX-r.left)/BW).toFixed(4),+((e.clientY-r.top)/BW).toFixed(4)]};
   cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cur=[at(e)];G.ans[G.qi].st.push(cur);paint();upd()};
   cv.onpointermove=e=>{if(!cur)return;for(const v of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]))cur.push(at(v));paint()};
   cv.onpointerup=cv.onpointercancel=()=>{cur=null}}
-function fit(){W=Math.min($('stage').clientWidth-8,600);const q=Math.min(devicePixelRatio||1,3);cv.width=W*q;cv.height=W*R*q;cv.style.width=W+'px';cv.style.height=W*R+'px';cx.setTransform(q,0,0,q,0,0);paint()}
-function paint(){cx.fillStyle='#fff';cx.fillRect(0,0,W,W*R);lines(cx,W);strokes(cx,W,G.ans[G.qi].st)}
+function fit(){BW=Math.min($('stage').clientWidth-8,600);const q=Math.min(devicePixelRatio||1,3);cv.width=BW*q;cv.height=BW*R*q;cv.style.width=BW+'px';cv.style.height=BW*R+'px';cx.setTransform(q,0,0,q,0,0);paint()}
+function paint(){cx.fillStyle='#fff';cx.fillRect(0,0,BW,BW*R);lines(cx,BW);strokes(cx,BW,G.ans[G.qi].st)}
 addEventListener('resize',()=>{if(scr==='quiz'&&G&&isW(G.items[G.qi].k))fit()});
 function pic(st){const w=640,c=document.createElement('canvas');c.width=w;c.height=w*R;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,w*R);x.globalAlpha=.45;lines(x,w);x.globalAlpha=1;strokes(x,w,st);return c}
 
@@ -299,23 +318,11 @@ const step=()=>{sfx('next');G.qi++;if(G.qi<G.items.length){showQ();scrollTo(0,0)
 $('next').onclick=step;$('skip').onclick=()=>{G.ans[G.qi]={skip:true,hint:G.ans[G.qi].hint};step()};
 $('prev').onclick=()=>{sfx('tap');if(G.qi){G.qi--;showQ()}};
 $('quit').onclick=()=>{hush();$('pop').hidden=false;$('popNo').focus()};$('popNo').onclick=()=>$('pop').hidden=true;$('tQuit').onclick=$('quit').onclick;$('popYes').onclick=()=>{$('pop').hidden=true;home()};
-addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=$('lk').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').hidden=true});
 
-/* ---- 教科の切りかえ（本番サイトだけ）。連携の状態は かんじ・ひっさんと同じ questWallet.v1 を見る。
-   えいごは まだポイントがないので W.apps には 何も書かない（わけあう教科の数 n に 入らないように） ---- */
-const WKEY='questWallet.v1',wallet=()=>{try{const w=JSON.parse(localStorage.getItem(WKEY));return w&&w.v===1?w:null}catch(e){return null}};
-const site=!/claude|usercontent/.test(location.host)&&location.protocol!=='file:';let lkTo='';
-function nav(){$('subjects').hidden=!site;if(!site)return;const on=!!wallet()?.linked;$('subjects').querySelectorAll('a').forEach(a=>a.classList.toggle('off','soon' in a.dataset||!on&&a.dataset.app!=='eigo'))}
-$('subjects').onclick=e=>{const a=e.target.closest('a.off');if(!a)return;e.preventDefault();const soon='soon' in a.dataset;lkTo=soon?'':a.getAttribute('href');
-  $('lkT').textContent=soon?a.textContent+'は いま 作っています':'教科を 連携しますか？';
-  $('lkB').innerHTML=soon?'できるまで まってね。':'・連携すると、上の 教科を ぜんぶ 切りかえて 使えます。<br>・ポイント・ごほうび・チケットは、かんじ・ひっさん・ちめいで 共通になります。もらえる ポイントは そのままです。<br>・えいごの ポイントは、いま 準備中です。<br>・連携は あとからでも できます。';
-  $('lkGo').hidden=soon;$('lkNo').textContent=soon?'とじる':'今はしない';$('lk').hidden=false;$('lkNo').focus()};
-$('lkNo').onclick=()=>$('lk').hidden=true;
-// startLink（かんじ・ひっさん側）と 同じ形で つなぐ。それぞれの教科の ポイントは、その教科を ひらいたときに 財布へ 入る
-$('lkGo').onclick=()=>{const w=wallet()||{v:1,apps:{},days:{},offerOff:{}},d=new Date();
-  if(!w.linked){Object.assign(w,{points:0,total:0,tickets:[],shop:[],shopV:0,reqs:[],pin:'',linked:true,linkAt:DKEY(d)});try{localStorage.setItem(WKEY,JSON.stringify(w))}catch(e){return}}location.href=lkTo};
+/* ---- 教科の切りかえ（本番サイトだけ。/quest.js の 連携を そのまま使う） ---- */
+function nav(){$('subjects').hidden=!site;if(PT)renderNav()}
 const DKEY=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-addEventListener('storage',e=>{if(e.key===WKEY)nav()});
 
 /* ---- 採点：えらぶ・ならべるは ここで、書いた字は AIが読む ---- */
 const wAns=it=>it.k==='w'?data(it)[1].split('/'):[data(it)[2]];
@@ -356,10 +363,11 @@ const MK=ok=>`<svg viewBox="0 0 48 48" role="img" aria-label="${ok?'正解':ok==
 function renderResult(){const N=G.items.length,ok=G.res.filter(r=>r.ok).length,wait=G.res.filter(r=>r.ok===null).length,bad=N-ok-wait,all=G.part==='all';
   wbMark();
   if(all&&!wait){const h=S.hist[G.lv]||{best:0};S.hist[G.lv]={last:ok,best:Math.max(h.best,ok)}}save();
+  if(!wait)settle(ok,N);
   const msg=wait?`あと ${wait}問、自分で ○か×を えらぼう`:ok===N?'ぜんぶ できた！':ok>=N*.8?'すごい！ あと少し':ok>=N*.5?'いい調子。まちがえた ところを 見なおそう':'答えを 見て、もう1回 やってみよう';
   const by=[['w','単語'],['l','聞き取り'],['s','文章']].map(([c,n])=>{const ix=G.items.flatMap((it,i)=>SEC[it.k][1]===c?[i]:[]);if(!ix.length)return '';const g=ix.filter(i=>G.res[i].ok).length;return `<div class="${c}"><span>${n}</span><s><i style="width:${g/ix.length*100}%"></i></s><span>${g}/${ix.length}</span></div>`}).join('');
-  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'?'おぼえた 単語を 書く':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>`;
-  const b=[];if(bad&&!wait)b.push(`<button class="btn" data-act="retry">まちがえた ${bad}問を もう1回</button>`);
+  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'||G.pk==='dayR'?'おぼえた 単語を 書く':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>${wait?'':G.pmsg||''}`;
+  const b=[];if(bad&&!wait)b.push(`<button class="btn" data-act="retry">まちがえた ${bad}問を もう1回${G.next?`（+${G.next}pt）`:''}</button>`);
   if(all&&!wait&&ok>=9&&G.lv<5)b.push(`<button class="btn green" data-act="up">レベル${G.lv+1}に 進む</button>`);
   if(all&&!wait&&ok<=5&&G.lv>1)b.push(`<button class="btn white" data-act="down">レベル${G.lv-1}で 練習する</button>`);
   if(!wait&&PLAN[G.part])b.push(`<button class="btn white" data-act="more">ちがう ${N}問を やる</button>`);
@@ -378,7 +386,7 @@ function renderResult(){const N=G.items.length,ok=G.res.filter(r=>r.ok).length,w
 $('list').onclick=e=>{const s=e.target.closest('[data-say]'),m=e.target.closest('[data-mk]');if(s)playBtn(s,G.items[s.dataset.i],s.dataset.say==='1');
   if(m){sfx('tap');const y=scrollY;G.res[m.dataset.mk].ok=m.dataset.v==='1';renderResult();scrollTo(0,y)}};
 $('acts').onclick=e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;sfx('tap');
-  if(a==='retry')begin('retry',G.items.filter((_,i)=>!G.res[i].ok).map(it=>mk(it.k,it.lv,it.i)));
+  if(a==='retry')begin('retry',G.items.filter((_,i)=>!G.res[i].ok).map(it=>mk(it.k,it.lv,it.i)),{day:'dayR',dayR:'dayR',ch:'chR',chR:'chR'}[G.pk]);
   if(a==='more')begin(G.part);if(a==='up'||a==='down'){S.lv=G.lv+(a==='up'?1:-1);save();begin('all')}};
 $('home2').onclick=home;
 
@@ -393,7 +401,9 @@ function newW(){const no=ALL.filter(id=>!(S.wb[id]?.b>=1)),bk=id=>(+id.split('-'
   return no.sort((a,b)=>(S.wb[b]?1:0)-(S.wb[a]?1:0)||bk(a)-bk(b)||EN(a).length-EN(b).length).slice(0,NEW)}
 const setW=(id,b,x={})=>{S.wb[id]={...(S.wb[id]||{}),b,due:dayAt(GAP[b]),...x}};
 function wbHome(){const k=known().length,d=dueW().length,n=newW().length;$('wbN').textContent=`${k}/${ALL.length}`;$('wbBar').style.width=k/ALL.length*100+'%';
-  $('wbGo').innerHTML=`<span>${S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語'}<small>${[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')||'今日の おさらいは ありません'}</small></span>`;$('wbGo').disabled=!d&&!n;
+  const w=PT?dayTodo():null,big=(a,b)=>$('wbGo').innerHTML=`<span>${a}<small>${b}</small></span>`; // w：今日の 書く問題が のこっているとき
+  if(w)w.miss?big(`まちがえた ${w.ids.length}語を もう1回`,`ぜんぶ 書けたら +${w.pt}pt`):big(`さいごに ${w.ids.length}語 書こう`,`80点以上で +${w.pt}pt`);
+  else big(S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語',[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')||'今日の おさらいは ありません');$('wbGo').disabled=!w&&!d&&!n;
   $('wbNote').textContent=k>=4?'単語の 問題は、1で おぼえた ことばから 出ます。':'先に 1で 単語を おぼえると、ときやすく なります。'}
 // 10問で書いた結果も 単語帳に つける（○×を直したら つけなおす）
 function wbMark(){if(G.part==='retry')return;G.items.forEach((it,i)=>{if(it.k!=='w'||!G.wb0)return;const id=it.lv+'-'+it.i,o=G.wb0[id],r=G.res[i],A=G.ans[i]||{};if(o)S.wb[id]={...o};else delete S.wb[id];
@@ -405,7 +415,7 @@ function exm(w){for(const x of ['','(?:s|es)']){const re=new RegExp('\\b'+w+x+'\
 function startT(neu){const rev=neu?[]:dueW();neu=neu||newW();const st=t=>x=>({t,id:x});
   const q=[...rev.map(id=>({t:'spell',id,rev:1})),...neu.map(st('card')),...shuf(neu).map(st('mean')),...shuf(neu).map(st('en')),...shuf(neu).map(st('spell'))];if(!q.length)return;
   T={q,i:0,tot:q.length,ok:0,rev,neu,miss:{},know:{}};show('tango');showT()}
-$('wbGo').onclick=()=>startT();
+$('wbGo').onclick=()=>{const w=PT&&dayTodo();w?dayWrite(w):startT()};
 function showT(){hush();const s=T.q[T.i];$('tBar').style.width=Math.min(100,T.ok/T.tot*100)+'%';$('tSay').textContent='';$('tArea').innerHTML=$('tFoot').innerHTML='';if(!s)return endT();
   const d=wd(s.id),e=EN(s.id),pc=PIC[e]?`<div class="pc" aria-hidden="true">${PIC[e]}</div>`:'',tag=t=>`<p class="sm">${t}</p>`,hint=d[2]?`<p class="sm">${esc(d[2])}</p>`:'';
   const play=`<div class="play"><button class="btn violet" data-say="0">${SPK}聞く</button><button class="btn white" data-say="1">ゆっくり</button></div>`;
@@ -429,10 +439,10 @@ $('tAsk').onclick=e=>{const b=e.target.closest('[data-say]');if(b)playBtn(b,wIte
 $('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i];if(!t)return;
   if(t==='next'){if(s?.t==='card'){T.ok++;sfx('next')}T.i++;showT();scrollTo(0,0)}
   if(t==='know'){sfx('tap');T.know[s.id]=1;T.ok++;const n=T.q.length;T.q=T.q.filter((x,j)=>j<=T.i||x.id!==s.id||x.t==='spell');T.tot-=n-T.q.length;T.i++;showT()} // 知っている → つづりだけ たしかめる
-  if(t==='write')begin('write',[...T.neu,...T.rev].slice(0,5).map(id=>mk('w',wItem(id).lv,wItem(id).i)));if(t==='more')startT();if(t==='home')home()};
-function endT(){S.td={d:dayAt(0)};save();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
+  if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',[...T.neu,...T.rev].slice(0,5).map(id=>mk('w',wItem(id).lv,wItem(id).i)));if(t==='more')startT();if(t==='home')home()};
+function endT(){S.td={d:dayAt(0)};if(PT)setWords([...T.neu,...T.rev]);save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
   const ls=[...T.neu,...T.rev];$('tAsk').innerHTML=`<p style="font-size:24px">${T.neu.length?`${T.neu.length}語 おぼえた！`:'おさらい できた！'}</p><p class="sm">忘れたころに、おさらいで もう1回 出ます。</p><div class="wl" style="width:100%">${ls.map(wRow).join('')}</div>`;
-  $('tArea').innerHTML=`<button class="btn" data-t="write">この 単語を 自分で 書いてみる</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
+  $('tArea').innerHTML=`<button class="btn" data-t="write">${w?`<span>さいごに 書いてみよう<small>80点以上で +${w.pt}pt</small></span>`:'この 単語を 自分で 書いてみる'}</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
 $('tArea').addEventListener('click',e=>{if(e.target.closest('[data-t]'))$('tFoot').onclick(e)});$('tAsk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)say(EN(b.dataset.w))});
 
 /* 単語帳の一覧（英語・日本語を かくして、おぼえたか ためせる） */
@@ -447,6 +457,40 @@ $('bks').onclick=e=>{const b=e.target.closest('[data-b]');if(b){bk=+b.dataset.b;
 document.querySelector('#book .mini').onclick=e=>{const b=e.target.closest('[data-hide]');if(b){hid=hid===b.dataset.hide?'':b.dataset.hide;book()}};
 $('wl').onclick=e=>{const b=e.target.closest('[data-w]');if(b){b.querySelector('.hid')?.classList.remove('hid');b.querySelector('.pc').style.visibility='visible';say(EN(b.dataset.w))}};
 $('bGo').onclick=()=>{S.bk=bk;save();startT()};
+
+/* ---- ポイント（ルール・財布・連続・ガチャけんは /quest.js。どの教科も同じ） ----
+   今日の問題30：単語を おぼえて、さいごに 5語 書く（80点以上。とどかなければ まちがえた語が ぜんぶ 書けたら 24・18・12・6）
+   チャレンジ15：10問で 80点以上（とどかなければ 書き直しの回数で 12・9・6・3）／復習10：「ひとつだけ 練習する」で 80点以上。どれも 1日1回
+   S.days[日付]＝ほかの教科と 同じ形 {tries,passed,passRw,best,earned,bonus,streakBonus,ch}。S.day＝今日の とちゅう {d,w:書く単語,miss:のこり,rw:書き直した回数,ch:10問を やった回数} */
+const dayRec=()=>S.days[dayAt(0)]||(S.days[dayAt(0)]={tries:0,passed:false,best:0,earned:0}),dayNow=()=>{if(S.day?.d!==dayAt(0))S.day={d:dayAt(0),w:null,miss:null,rw:0,ch:0};return S.day};
+// さいごに 書く 5語。たりないときは おぼえた単語から 足す（まだ 自分で 書けていないものを 先に）
+function setWords(ids){const D=dayNow();if(D.w||S.days[dayAt(0)]?.passed)return;const k=shuf(known()).sort((a,b)=>(S.wb[a].w||0)-(S.wb[b].w||0)||S.wb[a].b-S.wb[b].b);D.w=[...new Set([...ids,...k])].slice(0,5)}
+function dayTodo(){const D=dayNow();if(S.days[dayAt(0)]?.passed)return null;
+  if(!D.w&&(S.td?.d===dayAt(0)||!dueW().length&&!newW().length)&&known().length)setWords([]); // ポイントが つく前に 今日の単語を おえていた・150語 ぜんぶ おぼえた
+  if(!D.w)return null;return D.miss?.length?{miss:1,ids:D.miss,pt:PTS[Math.min(D.rw+1,4)]}:{ids:D.w,pt:PTS[0]}}
+const dayWrite=w=>begin(w.miss?'retry':'write',w.ids.map(id=>mk('w',wItem(id).lv,wItem(id).i)),w.miss?'dayR':'day');
+// 結果が 出そろったら ポイントを つける。○×を 直して 80点に なったときも ここで つく（つくのは 1回だけ）
+function settle(ok,N){if(!PT||!G.pk||!N)return;const d=dayRec(),D=dayNow(),sc=Math.round(ok/N*100),bad=N-ok,first=!G.cnt,miss=()=>G.items.flatMap((it,i)=>G.res[i].ok?[]:[it.lv+'-'+it.i]);let got=0,st=0;G.cnt=1;G.next=0;
+  const pass=rw=>{got=earn(PTS[Math.min(rw,4)]);Object.assign(d,{passed:true,earned:got,passRw:rw});markCleared();st=streakAward(d)},chOk=(c,rw)=>{got=earn(CH_PTS[Math.min(rw,4)]);Object.assign(c,{passed:true,earned:got,passRw:rw})};
+  if(G.pk==='day'){if(first){d.tries++;d.testDone=true}d.best=Math.max(d.best,sc);D.miss=bad?miss():null;if(!d.passed)sc>=80?pass(0):G.next=PTS[1]}
+  if(G.pk==='dayR'){if(first)G.rw=++D.rw;D.miss=bad?miss():null;d.rewrites=D.rw;if(!d.passed)bad?G.next=PTS[Math.min(G.rw+1,4)]:pass(G.rw)}
+  if(G.pk==='ch'||G.pk==='chR'){const c=d.ch=d.ch||{done:true,passed:false,earned:0,rewrites:0,pending:[]};if(first)G.rw=D.ch++;c.score=sc;if(!c.passed)(G.pk==='ch'?sc>=80:!bad)?chOk(c,G.rw):G.next=CH_PTS[Math.min(G.rw+1,4)]}
+  if(G.pk==='rev'&&sc>=80&&(d.bonus||0)<BONUS_MAX){got=earn(REV_PT);d.bonus=(d.bonus||0)+1}
+  if(got){G.pmsg=`<div class="earn"><span class="coin"></span><b>+${got}</b>pt</div>${st?`<p class="ptx pt">${STREAK_DAYS}日連続ボーナス +${st}pt！</p>`:''}<p class="ptx">合計 ${S.points}pt</p><div style="grid-column:1/-1">${daySummary()}${gachaGot()}</div>`;save();sfx('clear');rain()}
+  else if(!G.pmsg||G.next)G.pmsg=G.next?`<p class="ptx">${G.pk.endsWith('R')?'':'80点以上で 合格。'}まちがえた問題が ぜんぶ できたら <span class="pt">+${G.next}pt</span></p>`:G.pk==='rev'&&!(d.bonus>=BONUS_MAX)?`<p class="ptx">80点以上で <span class="pt">+${REV_PT}pt</span></p>`:''}
+function rain(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<26;i++){const c=document.createElement('span');c.className='coin fall';c.style.cssText=`left:${Math.random()*100}vw;animation-duration:${1.4+Math.random()*1.4}s;animation-delay:${Math.random()*.6}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}}
+function ptHome(){if(!PT)return;freshW();try{restoreLost()}catch(e){}touchApp();
+  const d=S.days[dayAt(0)]||{},c=d.ch||{},lb=(id,got,pt)=>{$(id).className='ptl'+(got?' ok':'');$(id).innerHTML=got?`✓ +${got}pt`:`<b>+${pt}</b>pt`};
+  lb('ptl1',d.passed&&d.earned,dayTodo()?.pt||PTS[0]);lb('ptl2',c.passed&&c.earned,CH_PTS[Math.min(dayNow().ch,4)]);lb('ptl3',d.bonus&&REV_PT,REV_PT);
+  $('ptP').hidden=false;$('ptsBig').textContent=S.points;renderGachaBox();renderStreak();
+  if(!S.ptn){S.ptn=1;if(W.linked)W.apps[APP].introSeen=true;save();linkModal(`<p style="font-size:13px;color:var(--red);letter-spacing:.1em;text-align:center">NEW</p><p style="font-size:20px;font-weight:800;text-align:center">えいごも ポイントが もらえるよ！</p><p style="font-size:15px;font-weight:500;text-align:left">・単語を おぼえて、さいごに 5語 書く <b>+${PTS[0]}</b><br>・10問に ちょうせん <b>+${CH_PTS[0]}</b><br>・ひとつだけ 練習する <b>+${REV_PT}</b><br>どれも 80点以上で、1日1回。${W.linked?'<br>ポイントは、ほかの教科と いっしょに たまります。':''}</p>`,[{t:'わかった！'}])}
+  else linkIntro();setTimeout(()=>{try{restoreNotice()}catch(e){}},600)}
+// ごほうびの交換は かんじ・ひっさん・地名の「ごほうび」で（連携中は 同じ財布）。いちばん 使っている教科を ひらく
+$('ptShop').onclick=()=>{if(!W.linked){openLinkOffer('kanji');return}const a=Object.keys(APP_KEYS).filter(id=>id!==APP&&W.apps[id]?.joined).sort((x,y)=>(W.apps[y].days||0)-(W.apps[x].days||0))[0]||'kanji';location.href=SUBJECTS[a].path+'#shop'};
+if(PT){const shop=[{id:'s1',icon:'cup',name:'コーヒー 1杯',desc:'',cost:50},{id:'s2',icon:'game',name:'ゲーム 1時間',desc:'',cost:50},{id:'s3',icon:'gem',name:'とっておきのごほうび',desc:'自分で決めよう',cost:1000}]; // ほかの教科の さいしょの一覧と 同じ
+  if(!S.walletJoined&&S.points===undefined)Object.assign(S,{points:0,total:0,tickets:[],shop:shop.map(x=>({...x})),shopV:0,reqs:[],pin:''});
+  Object.assign(window,{S,APP:'eigo',APP_NAME:'えいご',DEFAULT_SHOP:shop,$,save,sfx,rain,dkey:DKEY,todayKey:()=>dayAt(0),renderHome:home,syncSoon(){},onWalletChange(){if(scr==='home')home()}}); // /quest.js が 使う 名前
+  startWallet();addEventListener('storage',e=>{if(e.key===WKEY&&scr==='home')$('ptsBig').textContent=S.points})}
 
 /* ---- ページが新しくなっても、といている途中から つづける ---- */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G||T?{G,T,scr}:{});
