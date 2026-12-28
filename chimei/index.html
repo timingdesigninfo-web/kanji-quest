@@ -272,9 +272,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .st.gold{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow-d);color:var(--ink)}
 .st.silver{background:#D6DEEA;box-shadow:inset 0 0 0 2px #93A2BA;color:var(--ink)}
 .st.oth{background:#CDEFD3;box-shadow:inset 0 0 0 2px #7CC98A;color:var(--ink)}
-.subjects a{white-space:nowrap}
-.subjects .nv{font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:10px;line-height:16px}
-@media(max-width:420px){.subjects a{padding:6px 11px}}
+.subjects a{white-space:nowrap}@media(max-width:430px){.subjects{gap:4px}.subjects a{padding:6px 10px}} /* 4教科が スマホの はばに ならぶように */
+.subjects a{position:relative}.subjects .nv{position:absolute;top:-10px;right:-5px;font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 4px;font-size:9px;line-height:14px}
 .st.today{outline:2px dashed var(--red);outline-offset:1px}
 .legend{display:flex;gap:12px;font-size:11px;font-weight:500;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:4px}
@@ -766,7 +765,7 @@ details.fd>summary{cursor:pointer;font-size:14px;font-weight:800;padding:4px 0;c
 <!-- ============ ホーム ============ -->
 <main id="home" class="screen">
   <div class="top">
-    <nav class="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a><a href="/chimei/" data-app="chimei" aria-current="page">ちめい</a></nav>
+    <nav class="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a><a href="/eigo/" data-app="eigo">えいご</a><a href="/chimei/" data-app="chimei" aria-current="page">ちめい</a></nav>
     <i class="cloud hc1"></i><i class="cloud hc2"></i><i class="cloud hc3"></i>
     <div class="logo"><img class="logo-img" src="/chimei/logo.png" alt="地名クエスト" width="1000" height="215"><small id="gradeLabel">日本地図・47都道府県</small></div>
     <div class="watch-pills" id="homeWatch"></div>
@@ -1554,7 +1553,7 @@ function renderFam(){const b=$('famBox'),sh=S.share;
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())startShare(inp.value)};
     $('famGo').onclick=()=>startShare(inp.value);
     $('famCancel').onclick=async()=>{famStep='';syncErr='';if(sh){const s0=sh;S.share=null;save();try{await fetch(SYNC_URL,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s0.id,key:s0.key})})}catch(e){}}renderFam()};}
-  else if(!sh){b.innerHTML=`<h3>家族と共有</h3><p>管理する人のスマホなどから、この記録を見られるようにします。3つの教科で共通です。メールアドレスなどの登録はいりません。</p>${syncErr?`<div class="err">${syncErr}</div>`:''}<button class="btn" id="famStart">共有する</button>${wl}`;
+  else if(!sh){b.innerHTML=`<h3>家族と共有</h3><p>管理する人のスマホなどから、この記録を見られるようにします。かんじ・ひっさん・ちめいで共通です。メールアドレスなどの登録はいりません。</p>${syncErr?`<div class="err">${syncErr}</div>`:''}<button class="btn" id="famStart">共有する</button>${wl}`;
     $('famStart').onclick=()=>{famStep='name';syncErr='';renderFam()};}
   else{const url=viewURL(sh.id);
     b.innerHTML=`<h3>${esc(sh.name||'')}${sh.name?'さんの記録を':''}共有中</h3><p>見る人のスマホのカメラで、このQRを読みとってください。テストのたびに、自動で最新になります。</p>
@@ -1742,7 +1741,7 @@ function renderAmzRw(){const seen=new Set(),rows=[];
 const MOVE_URL='/api/move';
 let mv=null; // {code,url,until,timer,done}
 // 機種変更：同じサイトの ほかの教科のデータも いっしょに運ぶ
-const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink)/;
+const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink|eigo-quest)/;
 function otherData(own){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(OTHER_RE.test(k)&&!own.includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function putOther(x){if(x&&typeof x==='object')for(const k in x)if(OTHER_RE.test(k)&&typeof x[k]==='string')try{localStorage.setItem(k,x[k])}catch(e){}}
 function movePayload(){const st=JSON.parse(JSON.stringify(S));const lg=JSON.parse(JSON.stringify(LOG));

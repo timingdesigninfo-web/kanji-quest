@@ -7,6 +7,8 @@
 - `chimei/`：地名クエスト（日本地図・47都道府県）。`prefs.js`＝県名・よみ・ヒント、`facts.js`＝土地の とくちょう、`map.js`＝地図の形
 - `quest.js`：3教科で いっしょに使う部分（教科の一覧・ポイントのルール・財布・連続ボーナス・ガチャけん）
 - `api/kanji.js`：AI丸つけ（Vercel Functions → Claude API。かんじ・地名）
+- `eigo/`：英語クエスト（中1の英語。問題は `eigo/questions.js`）
+- `api/eigo.js`：英語クエストのAI丸つけ（環境変数 `EIGO_AI_PER_DAY`・`EIGO_MODEL` は任意）
 
 ## Vercel の環境変数
 

@@ -148,9 +148,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .st.gold{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow-d);color:var(--ink)}
 .st.silver{background:#D6DEEA;box-shadow:inset 0 0 0 2px #93A2BA;color:var(--ink)}
 .st.oth{background:#CDEFD3;box-shadow:inset 0 0 0 2px #7CC98A;color:var(--ink)}
-.subjects a{white-space:nowrap}
-.subjects .nv{font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:10px;line-height:16px}
-@media(max-width:420px){.subjects a{padding:6px 11px}}
+.subjects a{position:relative}.subjects .nv{position:absolute;top:-10px;right:-5px;font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 4px;font-size:9px;line-height:14px}
 .st.today{outline:2px dashed var(--red);outline-offset:1px}
 .legend{display:flex;gap:12px;font-size:11px;font-weight:500;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:4px}
@@ -625,6 +623,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 .subjects{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;display:flex;justify-content:center;gap:6px}
 .subjects a{display:flex;align-items:center;gap:6px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 var(--ink)}
 .subjects a[aria-current="page"]{background:var(--yellow)}
+.subjects a{white-space:nowrap}@media(max-width:430px){.subjects{gap:4px}.subjects a{padding:6px 10px}} /* 4教科が スマホの はばに ならぶように */
 .gachabox{padding:12px;border:3px solid #E0A100;border-radius:16px;background:linear-gradient(180deg,#FFF7D6,#FFE9A8);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gachabox .gb-t{font-weight:800;font-size:16px;flex:1;min-width:0;line-height:1.5}.gachabox .gb-t small{display:block;font-weight:600;font-size:12px;color:#7a5a00}
 .gachabox .gb-go{flex:none;padding:10px 16px;font-size:17px}.gachabox.hint{border-style:dashed;background:#FFFBEA}
@@ -763,7 +762,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
 <!-- ============ ホーム ============ -->
 <main id="home" class="screen">
   <div class="top">
-    <nav class="subjects" id="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan" aria-current="page">ひっさん</a></nav>
+    <nav class="subjects" id="subjects" aria-label="教科"><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan" aria-current="page">ひっさん</a><a href="/eigo/" data-app="eigo">えいご</a><a href="/chimei/" data-app="chimei">ちめい</a></nav>
     <i class="cloud hc1"></i><i class="cloud hc2"></i><i class="cloud hc3"></i>
     <div class="logo"><img class="logo-img" alt="ひっさんクエスト" width="1000" height="351"><small id="gradeLabel">4年生の計算</small></div>
     <div class="watch-pills" id="homeWatch"></div>
@@ -841,7 +840,7 @@ body:has(#quiz:not([hidden])){background-image:none!important;background-color:#
         <div class="news-d">ベータ版 1.7（2026年12月28日）：地名クエスト・ポイントのルール</div>
         <ul>
           <li>日本地図を見て、47都道府県の名前を漢字で書く「地名クエスト」ができました。画面の上の「ちめい」から開けます。</li>
-          <li>もらえるポイントを、どの教科も同じにしました。今日の問題 一発合格+30（とき直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
+          <li>もらえるポイントを、かんじ・ひっさん・地名で同じにしました（えいごのポイントは準備中です）。今日の問題 一発合格+30（とき直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
           <li>教科の連携：ポイントを教科の数でわる計算と、「×1.5」の連携ボーナスをやめました。連携しても、しなくても、もらえるポイントは同じです。</li>
           <li>連続ボーナスは、連携中は ぜんぶの教科で1つにしました。どれか1教科に合格した日がつながり、15日で+150ptです。</li>
           <li>ガチャけんは、同じ日に2教科合格で1まい、3教科ならもう1まいになりました。</li>
@@ -2399,7 +2398,7 @@ let mv=null,qrLib=null;
 function loadQR(){return qrLib||(qrLib=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='/qr.js';sc.onload=()=>ok(window.qrcode);sc.onerror=ng;document.head.appendChild(sc)}))}
 async function drawQR(el,text){try{const q=(await loadQR())(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent='QRを表示できませんでした'}}
 // 機種変更：同じサイトの ほかの教科のデータも いっしょに運ぶ
-const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink)/;
+const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink|eigo-quest)/;
 function otherData(own){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(OTHER_RE.test(k)&&!own.includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function putOther(x){if(x&&typeof x==='object')for(const k in x)if(OTHER_RE.test(k)&&typeof x[k]==='string')try{localStorage.setItem(k,x[k])}catch(e){}}
 function movePayload(){const out={v:1,kind:'hissanQuest',at:Date.now(),S:JSON.parse(JSON.stringify(S)),W:JSON.parse(JSON.stringify(W)),X:otherData([KEY])};

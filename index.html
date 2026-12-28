@@ -149,6 +149,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .subjects{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;display:flex;justify-content:center;gap:6px}
 .subjects a{display:flex;align-items:center;gap:6px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 var(--ink)}
 .subjects a[aria-current="page"]{background:var(--yellow)}
+.subjects a{white-space:nowrap}@media(max-width:430px){.subjects{gap:4px}.subjects a{padding:6px 10px}} /* 4教科が スマホの はばに ならぶように */
 .subjects a:active{translate:0 2px;box-shadow:0 1px 0 var(--ink)}
 .gachabox{padding:12px;border:3px solid #E0A100;border-radius:16px;background:linear-gradient(180deg,#FFF7D6,#FFE9A8);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gachabox .gb-t{font-weight:800;font-size:16px;flex:1;min-width:0;line-height:1.5}.gachabox .gb-t small{display:block;font-weight:600;font-size:12px;color:#7a5a00}
@@ -272,9 +273,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .st.gold{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow-d);color:var(--ink)}
 .st.silver{background:#D6DEEA;box-shadow:inset 0 0 0 2px #93A2BA;color:var(--ink)}
 .st.oth{background:#CDEFD3;box-shadow:inset 0 0 0 2px #7CC98A;color:var(--ink)}
-.subjects a{white-space:nowrap}
-.subjects .nv{font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 5px;font-size:10px;line-height:16px}
-@media(max-width:420px){.subjects a{padding:6px 11px}}
+.subjects a{position:relative}.subjects .nv{position:absolute;top:-10px;right:-5px;font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 4px;font-size:9px;line-height:14px}
 .st.today{outline:2px dashed var(--red);outline-offset:1px}
 .legend{display:flex;gap:12px;font-size:11px;font-weight:500;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:4px}
@@ -718,7 +717,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <!-- ============ ホーム ============ -->
 <main id="home" class="screen">
   <div class="top">
-    <nav class="subjects" aria-label="教科"><a href="/" data-app="kanji" aria-current="page">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a></nav>
+    <nav class="subjects" aria-label="教科"><a href="/" data-app="kanji" aria-current="page">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a><a href="/eigo/" data-app="eigo">えいご</a><a href="/chimei/" data-app="chimei">ちめい</a></nav>
     <i class="cloud hc1"></i><i class="cloud hc2"></i><i class="cloud hc3"></i>
     <div class="logo"><img class="logo-img" alt="かんじクエスト" width="1000" height="184"><small id="gradeLabel">4年生の漢字</small></div>
     <div class="watch-pills" id="homeWatch"></div>
@@ -799,7 +798,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
         <div class="news-d">ベータ版 1.6（2026年12月28日）：地名クエスト・ポイントのルール</div>
         <ul>
           <li>日本地図を見て、47都道府県の名前を漢字で書く「地名クエスト」ができました。画面の上の「ちめい」から開けます。</li>
-          <li>もらえるポイントを、どの教科も同じにしました。今日の問題 一発合格+30（書き直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
+          <li>もらえるポイントを、かんじ・ひっさん・地名で同じにしました（えいごのポイントは準備中です）。今日の問題 一発合格+30（書き直し1回+24・2回+18・3回+12・4回以上+6）、チャレンジ+15、復習+10（1日1回）。1教科で1日55ptまでです。</li>
           <li>教科の連携：ポイントを教科の数でわる計算と、「×1.5」の連携ボーナスをやめました。連携しても、しなくても、もらえるポイントは同じです。</li>
           <li>連続ボーナスは、連携中は ぜんぶの教科で1つにしました。どれか1教科に合格した日がつながり、15日で+150ptです。</li>
           <li>ガチャけんは、同じ日に2教科合格で1まい、3教科ならもう1まいになりました。</li>
@@ -997,9 +996,9 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <div class="shop-head"><h2 id="tmTitle">利用規約</h2><button class="btn white small" id="tmBack">もどる</button></div>
   <div class="hi-tabs" id="tmTabs"><button class="on" data-t="tos">利用規約</button><button data-t="pp">プライバシー</button></div>
   <section class="panel doc" id="tmTos">
-    <p class="doc-lead">かんじクエスト・ひっさんクエスト・地名クエスト（以下あわせて「本アプリ」）を使う前に、お読みください。本アプリを使うことで、この規約に同意したものとします。本アプリは TIMING（以下「運営者」）が運営しています。</p>
+    <p class="doc-lead">かんじクエスト・ひっさんクエスト・英語クエスト・地名クエスト（以下あわせて「本アプリ」）を使う前に、お読みください。本アプリを使うことで、この規約に同意したものとします。本アプリは TIMING（以下「運営者」）が運営しています。</p>
     <h3>1. 本アプリについて</h3>
-    <p>本アプリは、小学校で習う漢字（かんじクエスト）、計算・文章題（ひっさんクエスト）、都道府県の名前（地名クエスト）を練習するための無料のアプリです。3つは同じ運営者が提供する姉妹アプリで、この規約はすべてに適用されます。現在はベータ版（試験公開）です。</p>
+    <p>本アプリは、小学校で習う漢字（かんじクエスト）、計算・文章題（ひっさんクエスト）、中学1年の英語（英語クエスト）、都道府県の名前（地名クエスト）を練習するための無料のアプリです。4つは同じ運営者が提供する姉妹アプリで、この規約はすべてに適用されます。現在はベータ版（試験公開）です。</p>
     <h3>2. 問題と採点について</h3>
     <ul>
       <li>問題文・漢字・読みがな・計算問題・文章題・地図・土地の説明・学年や学期の分け方に、まちがいがふくまれることがあります。</li>
@@ -1031,14 +1030,14 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <h3>10. 運営者・お問い合わせ</h3>
     <p>運営者：TIMING</p>
     <p><a class="ml" data-u="info" data-d="timing.jp">（表示中…）</a></p>
-    <p class="doc-date">2026年10月16日 制定・2026年12月28日 改定（地名クエストを追加）</p>
+    <p class="doc-date">2026年10月16日 制定・2026年12月28日 改定（英語クエスト・地名クエストを追加）</p>
   </section>
   <section class="panel doc" id="tmPp" hidden>
-    <p class="doc-lead">かんじクエスト・ひっさんクエスト・地名クエスト（以下あわせて「本アプリ」）は、名前・メールアドレス・電話番号・住所などの個人情報を集めません。アカウント登録も、アクセス解析もありません。</p>
+    <p class="doc-lead">かんじクエスト・ひっさんクエスト・英語クエスト・地名クエスト（以下あわせて「本アプリ」）は、名前・メールアドレス・電話番号・住所などの個人情報を集めません。アカウント登録も、アクセス解析もありません。</p>
     <h3>1. 端末の中だけに保存するもの</h3>
     <p>ポイント、テストの記録、書いた字や筆算の画像、ごほうびの設定、PIN（そのままではなく変換した形）。「教科の連携」をしたときの共通のポイント・ごほうびも、同じく端末の中だけに保存します。これらは使っている端末のブラウザの中だけに保存され、運営者には送られません。</p>
     <h3>2. AI採点で送るもの</h3>
-    <p>AI採点のとき、<b>書いた字の画像</b>と<b>問題文・正しい答え</b>を、採点のためだけに Anthropic社（アメリカ）のAIに送ります（かんじクエスト・地名クエスト）。ひっさんクエストでは、<b>書いた筆算・答えの画像</b>と<b>問題の種類の説明</b>を、答えを読み取るためだけに送ります（正しい答えは送りません）。名前などはいっしょに送りません。送ったデータの扱いは、Anthropic社の規約に従います。AI採点を使わず、自分で採点することもできます。</p>
+    <p>AI採点のとき、<b>書いた字の画像</b>と<b>問題文・正しい答え</b>を、採点のためだけに Anthropic社（アメリカ）のAIに送ります（かんじクエスト・地名クエスト・英語クエスト）。ひっさんクエストでは、<b>書いた筆算・答えの画像</b>と<b>問題の種類の説明</b>を、答えを読み取るためだけに送ります（正しい答えは送りません）。名前などはいっしょに送りません。送ったデータの扱いは、Anthropic社の規約に従います。AI採点を使わず、自分で採点することもできます。</p>
     <h3>3. 「家族と共有」を使うときに保存するもの</h3>
     <ul>
       <li>保存するもの：表示名（ニックネーム）、学年、ポイント、記録（問題・○×・書いた字や筆算の画像）、ごほうびの設定と交換の記録。</li>
@@ -1064,7 +1063,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <h3>9. 運営者・お問い合わせ</h3>
     <p>運営者：TIMING</p>
     <p>データの取り扱いについてのご質問は、こちらへ。<br><a class="ml" data-u="info" data-d="timing.jp">（表示中…）</a></p>
-    <p class="doc-date">2026年10月16日 制定・2026年12月28日 改定（地名クエストを追加）</p>
+    <p class="doc-date">2026年10月16日 制定・2026年12月28日 改定（英語クエスト・地名クエストを追加）</p>
   </section>
   <div class="agree-wrap" id="tmAgree" hidden><section class="panel agree">
     <label class="agree-chk"><input type="checkbox" id="tmChk"><span>利用規約とプライバシーポリシーを読んで、同意します</span></label>
@@ -4420,7 +4419,7 @@ function renderAmzRw(){const seen=new Set(),rows=[];
 const MOVE_URL='/api/move';
 let mv=null; // {code,url,until,timer,done}
 // 機種変更：同じサイトの ほかの教科のデータも いっしょに運ぶ
-const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink)/;
+const OTHER_RE=/^(kanjiQuest|hissanQuest|chimeiQuest|questLink|eigo-quest)/;
 function otherData(own){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(OTHER_RE.test(k)&&!own.includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function putOther(x){if(x&&typeof x==='object')for(const k in x)if(OTHER_RE.test(k)&&typeof x[k]==='string')try{localStorage.setItem(k,x[k])}catch(e){}}
 function movePayload(){const st=JSON.parse(JSON.stringify(S));const lg=JSON.parse(JSON.stringify(LOG));

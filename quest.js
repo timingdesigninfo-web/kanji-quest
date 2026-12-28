@@ -1,15 +1,16 @@
-// かんじクエスト・ひっさんクエスト・地名クエスト で いっしょに 使う 部分
+// かんじクエスト・ひっさんクエスト・地名クエスト で いっしょに 使う 部分（英語クエストは ポイントが ないので、上の教科ボタンだけ）
 //   教科の一覧／ポイントのルール／財布（教科の連携）／連続ボーナス／ガチャけん／教科どうしの つながり
 // 使いかた：各アプリの <script> の前に 読みこむ。アプリの中で APP・APP_NAME・DEFAULT_SHOP・S・save を 決めてから startWallet() を よぶ。
-// 新しい教科を たすときは、SUBJECTS に 1行 たす（上の教科ボタン・連携・連続・ガチャけんに そのまま 入る）。
+// 新しい教科を たすときは、SUBJECTS に 1行 たす（上の教科ボタン・連携・連続・ガチャけんに そのまま 入る）。noPt:1＝まだ ポイントが ない教科（ボタンだけ）。
 const SUBJECTS={
   kanji:{name:'かんじ',full:'かんじクエスト',path:'/',key:'kanjiQuest4.v1'},
   hissan:{name:'ひっさん',full:'ひっさんクエスト',path:'/hissan/',key:'hissanQuest.v1'},
+  eigo:{name:'えいご',full:'英語クエスト',path:'/eigo/',isNew:1,noPt:1},
   chimei:{name:'ちめい',full:'地名クエスト',path:'/chimei/',key:'chimeiQuest.v1',isNew:1}};
-const SUBJ_IDS=Object.keys(SUBJECTS);
+const NAV_IDS=Object.keys(SUBJECTS),SUBJ_IDS=NAV_IDS.filter(id=>!SUBJECTS[id].noPt); // NAV_IDS＝上のボタン、SUBJ_IDS＝ポイントのある教科
 const APP_KEYS=Object.fromEntries(SUBJ_IDS.map(id=>[id,SUBJECTS[id].key]));
 
-/* ===== ポイントのルール（2026-12-28〜。どの教科も同じ） =====
+/* ===== ポイントのルール（2026-12-28〜。ポイントのある教科は ぜんぶ同じ） =====
    1教科の1日の最大＝今日の問題30＋チャレンジ15＋復習10＝55pt（ゲーム1時間＝50pt が めやす）
    前のルール（50／20／10×5回、連携中は 教科の数で わって ×1.5）は 教科が ふえると 1教科が へりすぎるので やめた */
 const PTS=[30,24,18,12,6];        // 今日の問題：一発合格・書き直し1回・2回・3回・4回以上
@@ -101,15 +102,17 @@ const LINK_TEXT=`<p style="font-size:15px;font-weight:500;line-height:1.7;text-a
   <div class="link-warn"><b>ご注意</b><br>・ごほうびの一覧は 1つに まとまります。連携したあとに、一度 確認してください。<br>・連携は あとからでも できます。</div>`;
 const appName=id=>(SUBJECTS[id]||{}).name||(W.apps[id]&&W.apps[id].name)||id;
 // 上の教科ボタン（SUBJECTS から 作る）：連携していない教科は うすい表示。押すと「連携しますか？」
-function renderNav(){const nav=document.querySelector('.subjects');if(!nav)return;
-  nav.innerHTML=SUBJ_IDS.map(id=>`<a href="${SUBJECTS[id].path}" data-app="${id}"${id===APP?' aria-current="page"':''}>${SUBJECTS[id].name}${SUBJECTS[id].isNew&&id!==APP&&!(W.apps[id]&&W.apps[id].last)?'<i class="nv">NEW</i>':''}</a>`).join('');
+function renderNav(){const nav=document.querySelector('.subjects');if(!nav)return;const seen=W.seenRelease||{};
+  nav.innerHTML=NAV_IDS.map(id=>`<a href="${SUBJECTS[id].path}" data-app="${id}"${id===APP?' aria-current="page"':''}>${SUBJECTS[id].name}${SUBJECTS[id].isNew&&id!==APP&&!seen[id]&&!(W.apps[id]&&W.apps[id].last)?'<i class="nv">NEW</i>':''}</a>`).join('');
   nav.querySelectorAll('a[data-app]').forEach(a=>{const id=a.dataset.app,off=id!==APP&&!W.linked;a.classList.toggle('off',off);
-    a.onclick=off?(e=>{e.preventDefault();e.stopPropagation();openLinkOffer(id)}):null})}
+    a.onclick=e=>{if(SUBJECTS[id].isNew&&!seen[id]){W.seenRelease={...seen,[id]:todayKey()};saveW();const n=a.querySelector('.nv');if(n)n.remove()} // NEW は 1回 おしたら 消す
+      if(off){e.preventDefault();e.stopPropagation();openLinkOffer(id)}}})}
+const EIGO_NOTE=id=>id==='eigo'?'<p style="font-size:14px;font-weight:500;margin:0;line-height:1.6">えいごの ポイントは、いま 準備中です。</p>':'';
 function openLinkOffer(id){
   if(W.linked){linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${linkedApps().length}教科 連携中</p>${LINK_TEXT}`,[{t:'とじる'}]);return}
-  id=id&&id!==APP?id:SUBJ_IDS.find(k=>k!==APP);const nm=(SUBJECTS[id]||{}).full||appName(id);
-  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">${wesc(nm)}と 連携しますか？</p>${LINK_TEXT}`,
-    [{t:'今はしない',cls:'white'},{t:'別々で ひらく',cls:'white',on:()=>goApp(id)},{t:'連携する',on:()=>startLink(id)}])}
+  id=id&&id!==APP?id:SUBJ_IDS.find(k=>k!==APP);
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">教科を 連携しますか？</p><p style="font-size:15px;font-weight:500;margin:0;line-height:1.6">連携すると、上の 教科を ぜんぶ 切りかえて 使えます。</p>${LINK_TEXT}${EIGO_NOTE(id)}`,
+    [{t:'今はしない',cls:'white'},...(APP_KEYS[id]?[{t:'別々で ひらく',cls:'white',on:()=>goApp(id)}]:[]),{t:'連携する',on:()=>startLink(id)}])}
 function goApp(id){const a=document.querySelector(`.subjects a[data-app="${id}"]`);if(a){a.classList.remove('off');a.onclick=null;a.click()}}
 function startLink(id){freshW();if(!W.linked){Object.assign(W,FUNDS());W.linked=true;W.linkAt=todayKey()}
   if(!S.walletJoined)joinWallet();W.apps[APP].introSeen=true;
@@ -291,5 +294,5 @@ function ruleNotice(){if(W.rule===2)return;const busy=[...document.querySelector
   linkModal(`<p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em;margin:0;text-align:center">NEW</p>
     <img src="/chimei/logo.png" alt="地名クエスト" width="1000" height="215" style="width:88%;height:auto;margin:0 auto;display:block">
     <p style="font-size:15px;font-weight:600;line-height:1.7;margin:0">日本地図を見て、都道府県の名前を 漢字で書く「地名クエスト」が できたよ！</p>
-    <div class="link-warn" style="font-size:14px;text-align:left"><b>ポイントが かわったよ</b><br>・どの教科も おなじ点に なったよ。<br>　今日の問題 <b>+${PTS[0]}</b>／チャレンジ <b>+${CH_PTS[0]}</b>／復習 <b>+${REV_PT}</b>（1日1回）<br>・2教科 合格で ガチャけん 1まい、3教科なら もう1まい！<br>・ためた ポイントは そのままだよ。</div>`,
+    <div class="link-warn" style="font-size:14px;text-align:left"><b>ポイントが かわったよ</b><br>・かんじ・ひっさん・ちめいは おなじ点に なったよ。<br>　今日の問題 <b>+${PTS[0]}</b>／チャレンジ <b>+${CH_PTS[0]}</b>／復習 <b>+${REV_PT}</b>（1日1回）<br>・2教科 合格で ガチャけん 1まい、3教科なら もう1まい！<br>・ためた ポイントは そのままだよ。</div>`,
     APP==='chimei'?[{t:'わかった！'}]:[{t:'わかった！',cls:'white'},{t:'やってみる',on:()=>goApp('chimei')}])}
