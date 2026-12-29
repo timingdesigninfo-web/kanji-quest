@@ -172,7 +172,7 @@ function renderStreak(){$('stampRow').innerHTML=stampRow();const st=streakNow();
   const lg=document.querySelector('#home .legend');if(lg&&W.linked&&linkN()>1&&!lg.querySelector('.oth'))lg.insertAdjacentHTML('beforeend','<span><i class="st oth"></i>ほかの教科で合格</span>')}
 
 /* ===== ガチャけん =====
-   同じ日に 2教科の テストに 合格すると ガチャけん 1まい、3教科なら もう1まい（1日2まいまで）。教科が ふえても ぜんぶ やる必要は ない。
+   同じ日に 2教科 合格する ごとに ガチャけん 1まい（2教科で 1まい・4教科で 2まい。3教科は 1まい。2026-12-30 から）。
    1回ひくと あたり +20pt／はずれ +5pt（半々）。連携していなくても 同じサイトの財布（questWallet.v1）の W.gacha で 数える。
    ポイントを使って ひくことは できない */
 const GACHA_HIT=20,GACHA_MISS=5,GACHA_P=.5,GACHA_RARE=.05,GACHA_P_R=.45; // レアがあるとき：+5 50%／+20 45%／レア 5%。レアがないとき：+5 50%／+20 50%
@@ -186,7 +186,7 @@ function passedToday(app){const t=todayKey();if(app===APP)return !!(S.days&&S.da
 // もれていたら 数えなおす（古い画面のまま合格した・別のタブで上書きされた とき）。ホームを開くたびに よぶ。d.got＝その日 もらった まい数
 function gachaCheck(){gSync();const g=gW(),t=todayKey(),d=g.days[t]||(g.days[t]={});let ch=false;
   for(const a of SUBJ_IDS)if(!d[a]&&passedToday(a)){d[a]=1;ch=true}
-  const k=SUBJ_IDS.filter(a=>d[a]).length,want=k>=3?2:k>=2?1:0,add=Math.max(0,want-(+d.got||0));
+  const k=SUBJ_IDS.filter(a=>d[a]).length,want=Math.floor(k/2),add=Math.max(0,want-(+d.got||0));
   if(add){d.got=want;g.n+=add;ch=true}
   if(ch)gSave();return add}
 function gW(){if(!W.gacha||typeof W.gacha!=='object')W.gacha={n:0,days:{},log:[]};const g=W.gacha;g.days=g.days||{};g.log=g.log||[];g.n=g.n||0;return g}
@@ -200,7 +200,7 @@ function drawGacha(){gSync();const g=gW();if(!(g.n>0))return null;const x=Math.r
   g.log=g.log.concat({t:Date.now(),pt,app:APP}).slice(-30);S.points+=pt;S.total=(S.total||0)+pt;save();gSave();return {hit,pt}}
 // 「あと1教科で ガチャけん」の ことば
 function gachaTail(){const d=gW().days[todayKey()]||{},k=SUBJ_IDS.filter(a=>d[a]).length;
-  return k>=3?'今日の ガチャけんは ぜんぶ もらったよ！':k===2?'もう1教科 合格すると、ガチャけんが もう1まい！':k===1?'あと1教科 合格すると、ガチャけん 1まい！':'2教科 合格すると、ガチャけん 1まい！'}
+  return (+d.got||0)>=Math.floor(SUBJ_IDS.length/2)?'今日の ガチャけんは ぜんぶ もらったよ！':`${k?`あと${2-k%2}教科`:'2教科'} 合格すると、${k>1?'ガチャけんが もう1まい！':'ガチャけん 1まい！'}`}
 const gachaGot=()=>{if(!gachaJust)return '';const n=gachaJust,k=SUBJ_IDS.filter(a=>(gW().days[todayKey()]||{})[a]).length;gachaJust=0;setTimeout(()=>sfx('clear'),400);return `<div class="gacha-got">${k}教科 合格！ ガチャけん ${n}まい ゲット！</div>`};
 // ポイントを なおす（管理する人が 数を 決める。2026-12-20）。連携中は 財布に 1回だけ（W.psetAt）、べつべつなら その教科に（S.psetAt）
 function applyPset(x){if(!x||typeof x!=='object')return false;const at=+x.at||0,pt=Math.floor(+x.points);if(!(pt>=0))return false;if(x.app&&!W.linked&&x.app!==APP)return false; // 財布が べつべつなら その教科だけ
@@ -262,7 +262,7 @@ gSync();const g=gW(),rare=(g.rare||'').trim();
   const m=document.createElement('div');m.className='modal link-intro gintro';
   m.innerHTML=`<div class="panel" style="text-align:center"><p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em">NEW</p>
     <p style="font-size:22px;font-weight:900">ガチャが できたよ！</p><svg class="gi-m" viewBox="0 0 180 200" aria-hidden="true"><rect x="16" y="104" width="148" height="90" rx="12" fill="#E5484D" stroke="#1B2A4A" stroke-width="5"/><path d="M12,108 V70 A78,70 0 0 1 168,70 V108 Z" fill="#DDF2FF" stroke="#1B2A4A" stroke-width="5"/><circle cx="50" cy="84" r="15" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="4"/><circle cx="88" cy="90" r="15" fill="#7FC8FF" stroke="#1B2A4A" stroke-width="4"/><circle cx="126" cy="82" r="15" fill="#FF6B6B" stroke="#1B2A4A" stroke-width="4"/><circle cx="70" cy="56" r="15" fill="#7BD88F" stroke="#1B2A4A" stroke-width="4"/><circle cx="108" cy="52" r="15" fill="#C59BFF" stroke="#1B2A4A" stroke-width="4"/><circle cx="90" cy="148" r="22" fill="#FFCF1F" stroke="#1B2A4A" stroke-width="5"/><rect x="86" y="128" width="8" height="40" rx="4" fill="#1B2A4A"/><rect x="128" y="160" width="26" height="20" rx="4" fill="#3A1D1D" stroke="#1B2A4A" stroke-width="4"/></svg>
-    <p style="font-size:15px;font-weight:600;line-height:1.8;text-align:left">同じ日に <b>2つの教科</b>の テストに 合格すると、<b>ガチャけん</b>が 1まい もらえるよ。<b>3つ</b>なら もう1まい！<br>ガチャを まわすと <b>ポイントが もらえる！</b>${rare?`<br>おうちの人が きめた レア <b>「${wesc(rare)}」</b>が 当たることも！`:''}</p>
+    <p style="font-size:15px;font-weight:600;line-height:1.8;text-align:left">同じ日に <b>2つの教科</b>の テストに 合格すると、<b>ガチャけん</b>が 1まい もらえるよ。<b>4つ</b>なら 2まい！<br>ガチャを まわすと <b>ポイントが もらえる！</b>${rare?`<br>おうちの人が きめた レア <b>「${wesc(rare)}」</b>が 当たることも！`:''}</p>
     <div class="row"><button class="btn green" id="giOk">わかった！</button></div></div>`;
   document.body.appendChild(m);$('giOk').onclick=()=>m.remove()}
 // おうちの人が レアを 決めた／かえたときの おしらせ（1回だけ）
@@ -293,5 +293,5 @@ function ruleNotice(){if(W.rule===2)return;const busy=[...document.querySelector
   linkModal(`<p style="font-size:13px;font-weight:900;color:#E5484D;letter-spacing:.1em;margin:0;text-align:center">NEW</p>
     <img src="/chimei/logo.png" alt="地名クエスト" width="1000" height="215" style="width:88%;height:auto;margin:0 auto;display:block">
     <p style="font-size:15px;font-weight:600;line-height:1.7;margin:0">日本地図を見て、都道府県の名前を 漢字で書く「地名クエスト」が できたよ！</p>
-    <div class="link-warn" style="font-size:14px;text-align:left"><b>ポイントが かわったよ</b><br>・どの教科も おなじ点に なったよ。<br>　今日の問題 <b>+${PTS[0]}</b>／チャレンジ <b>+${CH_PTS[0]}</b>／復習 <b>+${REV_PT}</b>（1日1回）<br>・2教科 合格で ガチャけん 1まい、3教科なら もう1まい！<br>・ためた ポイントは そのままだよ。</div>`,
+    <div class="link-warn" style="font-size:14px;text-align:left"><b>ポイントが かわったよ</b><br>・どの教科も おなじ点に なったよ。<br>　今日の問題 <b>+${PTS[0]}</b>／チャレンジ <b>+${CH_PTS[0]}</b>／復習 <b>+${REV_PT}</b>（1日1回）<br>・2教科 合格する ごとに ガチャけん 1まい！<br>・ためた ポイントは そのままだよ。</div>`,
     APP==='chimei'?[{t:'わかった！'}]:[{t:'わかった！',cls:'white'},{t:'やってみる',on:()=>goApp('chimei')}])}
