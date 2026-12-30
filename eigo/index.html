@@ -72,6 +72,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
   <nav class="subjects" id="subjects" aria-label="教科" hidden><a href="/" data-app="kanji">かんじ</a><a href="/hissan/" data-app="hissan">ひっさん</a><a href="/eigo/" data-app="eigo" aria-current="page">えいご</a><a href="/chimei/" data-app="chimei">ちめい</a></nav>
   <h1><img class="logo" src="logo.png" width="900" height="202" alt="英語クエスト"></h1>
   <p class="lead">読めて、聞けて、書けますか？</p>
+  <div class="watch-pills" id="homeWatch"></div>
   <section class="panel ptp" id="ptP" hidden>
     <div class="top"><span class="coin"></span><span class="n" id="ptsBig">0</span><span>pt</span><button class="btn violet" id="ptShop">ごほうび</button></div>
     <div class="gachabox" id="gachaBox" hidden></div>
@@ -106,7 +107,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
     <div class="rate" id="rate" role="group" aria-label="英語を 読む はやさ"><button data-r="0">とても<br>ゆっくり</button><button data-r="1">ゆっくり</button><button data-r="2">ふつう</button></div>
     <p class="sm" style="margin-top:8px">問題の「ゆっくり」ボタンは、これより もっと ゆっくり 読みます。</p>
   </section>
-  <div class="legal"><p>書いた字の画像と 問題・答えは、採点のためだけに Anthropic社の AIに 送ります。記録は、この端末の 中だけに 保存します。</p><p><a href="https://kanji-quest-black.vercel.app/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://kanji-quest-black.vercel.app/privacy.html" target="_blank" rel="noopener">プライバシー</a>© 2026 TIMING</p></div>
+  <div class="legal"><p>書いた字の画像と 問題・答えは、採点のためだけに Anthropic社の AIに 送ります。記録は、この端末の 中に 保存します。</p><p id="shLine" hidden></p><p><a href="https://kanji-quest-black.vercel.app/terms.html" target="_blank" rel="noopener">利用規約</a><a href="https://kanji-quest-black.vercel.app/privacy.html" target="_blank" rel="noopener">プライバシー</a>© 2026 TIMING</p></div>
   <div class="walk"></div>
   <div class="ground" id="ground"></div>
 </main>
@@ -369,7 +370,7 @@ const MK=ok=>`<svg viewBox="0 0 48 48" role="img" aria-label="${ok?'正解':ok==
 function renderResult(){const N=G.items.length,ok=G.res.filter(r=>r.ok).length,wait=G.res.filter(r=>r.ok===null).length,bad=N-ok-wait,all=G.part==='all';
   wbMark();
   if(all&&!wait){const h=S.hist[G.lv]||{best:0};S.hist[G.lv]={last:ok,best:Math.max(h.best,ok)}}save();
-  if(!wait)settle(ok,N);
+  if(!wait){settle(ok,N);logG();save()} // ホームに もどらずに 閉じても のこるように
   const msg=wait?`あと ${wait}問、自分で ○か×を えらぼう`:ok===N?'ぜんぶ できた！':ok>=N*.8?'すごい！ あと少し':ok>=N*.5?'いい調子。まちがえた ところを 見なおそう':'答えを 見て、もう1回 やってみよう';
   const by=[['w','単語'],['l','聞き取り'],['s','文章']].map(([c,n])=>{const ix=G.items.flatMap((it,i)=>SEC[it.k][1]===c?[i]:[]);if(!ix.length)return '';const g=ix.filter(i=>G.res[i].ok).length;return `<div class="${c}"><span>${n}</span><s><i style="width:${g/ix.length*100}%"></i></s><span>${g}/${ix.length}</span></div>`}).join('');
   $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'||G.pk==='dayR'?'おぼえた 単語で 文を 作る':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>${wait?'':G.pmsg||''}`;
@@ -458,7 +459,7 @@ $('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i
   if(t==='next'){if(s?.t==='card'){T.ok++;sfx('next')}T.i++;showT();scrollTo(0,0)}
   if(t==='know'){sfx('tap');T.know[s.id]=1;T.ok++;const n=T.q.length;T.q=T.q.filter((x,j)=>j<=T.i||x.id!==s.id||x.t==='spell');T.tot-=n-T.q.length;T.i++;showT()} // 知っている → つづりだけ たしかめる
   if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',useList(T.set==null?null:SET[T.set]).w.map(unIt));if(t==='more')startT();if(t==='home')home()};
-function endT(){S.td={d:dayAt(0)};if(PT)setUse(T.set==null?null:SET[T.set]);if(PT&&!T.end)T.got=payWords();save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
+function endT(){S.td={d:dayAt(0)};if(PT)setUse(T.set==null?null:SET[T.set]);if(PT&&!T.end){T.got=payWords();addLog({t:Date.now(),date:dayAt(0),mode:'words',earned:T.got,items:[...T.rev,...T.neu].map(id=>({q:wd(id)[0],a:EN(id),ok:!T.miss[id]}))})}save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
   const ls=[...T.neu,...T.rev];$('tAsk').innerHTML=`<p style="font-size:24px">${T.neu.length?`${T.neu.length}語 おぼえた！`:'おさらい できた！'}</p>${T.got?`<div class="earn" style="width:100%"><span class="coin"></span><b>+${T.got}</b>pt</div>`:''}<p class="sm">忘れたころに、おさらいで もう1回 出ます。</p><div class="wl" style="width:100%">${ls.map(wRow).join('')}</div>`;
   // 今日の「書く」が まだなら、つづけて 書くだけに する（ほかの ボタンは 出さない。「あとで」は 小さく）
   if(w){$('tArea').innerHTML=`<p class="sm" style="color:#fff;font-size:17px;text-align:center">あと 5問で 今日の 問題 クリア！</p><button class="btn" data-t="write"><span>つづけて 5問<small>おぼえた 単語で 文を 作ろう・80点以上で +${w.pt}pt</small></span></button>`;$('tFoot').innerHTML='<button class="linkb" data-t="home">あとで やる（ホームへ）</button>';T.end=1;return}
@@ -498,6 +499,7 @@ function settle(ok,N){if(!PT||!G.pk||!N)return;const d=dayRec(),D=dayNow(),sc=Ma
   if(G.pk==='dayR'){if(first)G.rw=++D.rw;D.miss=bad?miss():null;d.rewrites=D.rw;if(!d.passed)bad?G.next=CH_PTS[Math.min(G.rw+1,4)]+wordLeft():pass(G.rw)}
   if(G.pk==='ch'||G.pk==='chR'){const c=d.ch=d.ch||{done:true,passed:false,earned:0,rewrites:0,pending:[]};if(first)G.rw=D.ch++;c.score=sc;if(!c.passed)(G.pk==='ch'?sc>=80:!bad)?chOk(c,G.rw):G.next=CH_PTS[Math.min(G.rw+1,4)]}
   if((G.pk==='rev'||G.pk==='revR')&&(d.bonus||0)<BONUS_MAX){if(G.pk==='rev'?sc>=80:!bad){got=earn(REV_PT);d.bonus=(d.bonus||0)+1}else G.next=REV_PT}
+  G.earned=(G.earned||0)+got;
   if(got){G.pmsg=`<div class="earn"><span class="coin"></span><b>+${got}</b>pt</div>${st?`<p class="ptx pt">${STREAK_DAYS}日連続ボーナス +${st}pt！</p>`:''}<p class="ptx">合計 ${S.points}pt</p><div style="grid-column:1/-1">${daySummary()}${gachaGot()}</div>`;save();sfx('clear');rain()}
   else if(!G.pmsg||G.next)G.pmsg=G.next?`<p class="ptx">${G.pk.endsWith('R')?'':'80点以上で 合格。'}まちがえた問題が ぜんぶ できたら <span class="pt">+${G.next}pt</span></p>`:''}
 function rain(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<26;i++){const c=document.createElement('span');c.className='coin fall';c.style.cssText=`left:${Math.random()*100}vw;animation-duration:${1.4+Math.random()*1.4}s;animation-delay:${Math.random()*.6}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}}
@@ -511,15 +513,46 @@ let paid=0; // ひらいたときに つけた 前の分（お知らせに 使�
 function ptHome(){if(!PT)return;freshW();const pb=paid;paid=0;try{restoreLost()}catch(e){}touchApp();
   const d=S.days[dayAt(0)]||{},c=d.ch||{},lb=(id,got,pt)=>{$(id).className='ptl'+(got?' ok':'');$(id).innerHTML=got?`✓ +${got}pt`:`<b>+${pt}</b>pt`};
   lb('ptl1',d.passed&&d.earned,PTS[0]);lb('ptl2',c.passed&&c.earned,CH_PTS[Math.min(dayNow().ch,4)]);lb('ptl3',d.bonus&&REV_PT,REV_PT);
-  $('ptP').hidden=false;$('ptsBig').textContent=S.points;renderGachaBox();renderStreak();
+  $('ptP').hidden=false;$('ptsBig').textContent=S.points;shareHome();renderGachaBox();renderStreak();
   if(S.ptn!==2){S.ptn=2;if(W.linked)W.apps[APP].introSeen=true;save();linkModal(`<p style="font-size:20px;font-weight:800;text-align:center">${known().length?'えいごの 問題が かわったよ！':'えいごクエストの やりかた'}</p><p style="font-size:15px;font-weight:500;text-align:left"><b>今日の 問題</b><br>① 単語を 5つ おぼえる <b>+${WORD_PT}</b><br>② その単語で 文を 作る <b>+${CH_PTS[0]}</b><br><br>クリアすると、<b>チャレンジ</b>（+${CH_PTS[0]}）と <b>練習</b>（+${REV_PT}）が できるよ。</p>`,[{t:'わかった！'}])}
   else if(!pb)linkIntro();if(pb)linkModal(`<p style="font-size:20px;font-weight:800;text-align:center">前に やった分の ポイントを つけたよ</p><p style="font-size:34px;color:var(--red);text-align:center">+${pb}pt</p>`,[{t:'やった！'}]);setTimeout(()=>{try{restoreNotice()}catch(e){}},600)}
 // ごほうびの交換は かんじ・ひっさん・地名の「ごほうび」で（連携中は 同じ財布）。いちばん 使っている教科を ひらく
 $('ptShop').onclick=()=>{if(!W.linked){openLinkOffer('kanji');return}const a=Object.keys(APP_KEYS).filter(id=>id!==APP&&W.apps[id]?.joined).sort((x,y)=>(W.apps[y].days||0)-(W.apps[x].days||0))[0]||'kanji';location.href=SUBJECTS[a].path+'#shop'};
 if(PT){const shop=[{id:'s1',icon:'cup',name:'コーヒー 1杯',desc:'',cost:50},{id:'s2',icon:'game',name:'ゲーム 1時間',desc:'',cost:50},{id:'s3',icon:'gem',name:'とっておきのごほうび',desc:'自分で決めよう',cost:1000}]; // ほかの教科の さいしょの一覧と 同じ
   if(!S.walletJoined&&S.points===undefined)Object.assign(S,{points:0,total:0,tickets:[],shop:shop.map(x=>({...x})),shopV:0,reqs:[],pin:''});
-  Object.assign(window,{S,APP:'eigo',APP_NAME:'えいご',DEFAULT_SHOP:shop,$,save,sfx,rain,dkey:DKEY,todayKey:()=>dayAt(0),renderHome:home,syncSoon(){},onWalletChange(){if(scr==='home')home()}}); // /quest.js が 使う 名前
+  Object.assign(window,{S,APP:'eigo',APP_NAME:'えいご',DEFAULT_SHOP:shop,$,save,sfx,rain,dkey:DKEY,todayKey:()=>dayAt(0),renderHome:home,syncSoon,onWalletChange(){if(scr==='home')home()}}); // /quest.js が 使う 名前
   startWallet();paid=payBefore();if(paid)save();addEventListener('storage',e=>{if(e.key===WKEY&&scr==='home')$('ptsBig').textContent=S.points})}
+
+/* ---- 記録と「家族と共有」 ----
+   共有は かんじ・ひっさん・地名の「管理メニュー」で はじめる（questShare.v1。子ども1人に 1つ）。ここは 英語の記録を 送るだけ（part:'eigo'）
+   LOG：1回ごとの 記録 {t,date,mode,earned,items:[{q 問題,a 答え,ok,rd まちがえた答え,img 書いた字}]}。mode は index.html の EGMD */
+const LOGK='eigo-quest-log',SHK='questShare.v1';let LOG=[];try{const a=JSON.parse(localStorage.getItem(LOGK));if(Array.isArray(a))LOG=a}catch(e){}
+function saveLog(){if(LOG.length>2000)LOG=LOG.slice(-2000);for(let k=0;k<60;k++){try{localStorage.setItem(LOGK,JSON.stringify(LOG));return}catch(e){let n=0;for(const s of LOG)if(s.items.some(x=>x.img)){s.items.forEach(x=>delete x.img);if(++n>=10)break}if(!n)return}}} // 入りきらないときは 古い画像から けす
+function addLog(e){if(!PT)return;LOG.push(e);saveLog();syncSoon()}
+const thumb=st=>{const c=document.createElement('canvas');c.width=260;c.height=156;c.getContext('2d').drawImage(pic(st),0,0,260,156);const w=c.toDataURL('image/webp',.7);return w.startsWith('data:image/webp')?w:c.toDataURL('image/jpeg',.6)};
+// 結果が 出そろったら 記録する。○×を 直したときは 同じ記録を 書きかえる
+function logG(){if(!PT)return;const it1=(it,i)=>{const d=data(it),k=it.k,A=G.ans[i]||{},r=G.res[i],o={ok:!!r.ok};
+    if(k==='w'){o.q=d[0];o.a=wAns(it).join(' / ')}if(k==='c'){o.q='聞いて書く：'+d[1];o.a=d[2]}
+    if(k==='a'||k==='b'){o.q=(k==='a'?'聞いて 意味をえらぶ：':'聞いて 返事をえらぶ：')+[].concat(spoken(it)).join(' ');o.a=d[1][0]}if(k==='r'){o.q=d[1];o.a=d[2][0]}if(k==='t'){o.q=d[0];o.a=spoken(it)}
+    if(!r.ok)o.rd=A.skip?'わからない':isW(k)?r.read||'':k==='t'?(A.tiles?sent(A.tiles.map(j=>it.ord[j]),d[3]):''):A.pick!=null?(k==='r'?d[2]:d[1])[A.pick]:'';
+    if(isW(k)&&A.st?.length)o.img=thumb(A.st);return o};
+  const e={t:G.lt||(G.lt=Date.now()),date:dayAt(0),mode:{day:'use',dayR:'useR',ch:'chal',chR:'chR',rev:'rev',revR:'revR'}[G.pk]||'more',earned:G.earned||0,items:G.items.map(it1)},i=LOG.findIndex(x=>x.t===e.t);
+  if(i>=0){e.date=LOG[i].date;LOG[i]=e}else LOG.push(e);saveLog();syncSoon()}
+const getShare=()=>{try{const x=JSON.parse(localStorage.getItem(SHK)||'null');return x&&x.id&&x.key?x:null}catch(e){return null}};
+function syncPayload(sh){const cut=dayAt(-90),days={};for(const k in S.days)if(k>=cut){const d=S.days[k];days[k]={tries:d.tries,passed:d.passed,passRw:d.passRw,best:d.best,earned:d.earned,bonus:d.bonus,streakBonus:d.streakBonus}}
+  const log=LOG.filter(x=>x.date>=cut).map(x=>({...x,items:x.items.map(y=>({...y}))})),g=(S.shop||[]).reduce((a,b)=>!a||b.cost>a.cost?b:a,null);
+  const out={v:1,at:Date.now(),sep:W.linked?undefined:1,name:sh.name||'',known:known().length,points:S.points,reqs:(S.reqs||[]).slice(-30),tickets:(S.tickets||[]).slice(-50),shop:S.shop,shopV:S.shopV||0,streak:streakNow(),goal:g?{name:g.name,cost:g.cost}:null,days,log,gacha:gachaSum()};
+  let j=JSON.stringify(out);for(let i=0;j.length>800000&&i<log.length;i+=5){log.slice(i,i+5).forEach(x=>x.items.forEach(y=>delete y.img));j=JSON.stringify(out)}
+  while(j.length>800000&&log.length){log.splice(0,10);j=JSON.stringify(out)}return j}
+const sigOf=x=>{x=x.replace(/"at":\d+,?/,'');let h=0;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return x.length+':'+h}; // 前と 同じ中身なら 送らない
+let syncT=0;function syncSoon(){if(!PT||!getShare())return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+async function syncNow(){const sh=getShare();if(!sh)return;const pl=syncPayload(sh),sk=KEY+'.sig.'+sh.id;try{if(localStorage.getItem(sk)===sigOf(pl))return;
+    const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:`{"id":"${sh.id}","key":"${sh.key}","part":"eigo","data":${pl}}`});if(!r.ok)return;
+    localStorage.setItem(sk,sigOf(pl));const n=getShare();if(n&&n.id===sh.id)localStorage.setItem(SHK,JSON.stringify({...n,at:Date.now()}))}catch(e){}}
+function shareHome(){const sh=getShare(),l=$('shLine');l.hidden=!sh;l.textContent=sh?`${sh.name?sh.name+'さんの ':''}記録を「家族と共有」しています。英語の記録も、おうちの人の 画面に 出ます。`:'';
+  let ws=[];try{const k=JSON.parse(localStorage.getItem('kanjiQuest4.v1')||'null');ws=Array.isArray(k?.watch)?k.watch:[]}catch(e){} // 管理する人の スマホ：見ている記録へ
+  $('homeWatch').innerHTML=ws.map(w=>`<button class="wpill" data-wid="${esc(w.id)}">${esc(w.name?`${w.name}さんの記録`:'記録')}${w.pend?`<span class="bdg">おねがい${+w.pend}</span>`:''} ›</button>`).join('');syncSoon()}
+$('homeWatch').onclick=e=>{const b=e.target.closest('[data-wid]');if(b)location.href=`/#view=${b.dataset.wid}&t=eigo&from=eigo`};
 
 /* ---- ページが新しくなっても、といている途中から つづける ---- */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G||T?{G,T,scr}:{});

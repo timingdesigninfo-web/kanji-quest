@@ -1,8 +1,8 @@
-// かんじクエスト・ひっさんクエスト・地名クエスト：家族と共有（記録を ほかの端末から見られるようにする）
+// かんじクエスト・ひっさんクエスト・英語クエスト・地名クエスト：家族と共有（記録を ほかの端末から見られるようにする）
 //
 // 名前やメールアドレスは使わない。ランダムな ID と、書きこみ用のカギだけ。
 // POST   /api/sync {id, key, data}  記録を保存（最初に使ったカギの持ち主だけが上書きできる）
-// POST   /api/sync {id, key, part:"hissan", data}  ひっさんクエストの記録（同じ共有の中に 教科ごとに保存し、見るときに合わせる）。part:"chimei" は 地名クエスト
+// POST   /api/sync {id, key, part:"hissan", data}  ひっさんクエストの記録（同じ共有の中に 教科ごとに保存し、見るときに合わせる）。part:"chimei" は 地名クエスト、part:"eigo" は 英語クエスト
 // GET    /api/sync?id=...           記録を見る（読みとり専用）
 // DELETE /api/sync {id, key}        共有をやめる（記録を消す）
 // ごほうびの交換を おうちの人がOKする：
@@ -23,7 +23,7 @@ const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST
 const TTL = 180 * 24 * 3600;
 const MAX = 900 * 1024;
 const IMG_DAYS = 30, IMG_TTL = IMG_DAYS * 86400; // ひっさんの答えの画像を残す日数
-const PARTS = ['hissan', 'chimei']; // かんじ いがいの教科（kq:data:ID:教科 に 保存）
+const PARTS = ['hissan', 'chimei', 'eigo']; // かんじ いがいの教科（kq:data:ID:教科 に 保存）
 const ID_RE = /^[A-Za-z0-9]{16,32}$/, KEY_RE = /^[A-Za-z0-9]{32,64}$/, REQ_RE = /^[A-Za-z0-9]{6,20}$/;
 
 function send(res, code, body) {
@@ -90,7 +90,7 @@ async function handle(req, res) {
       let pset = null; try { pset = psr && psr.result ? JSON.parse(psr.result) : null; } catch {} // ポイントを なおす（管理する人が 数を 決める）
       return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh, pset });
     }
-    // 3教科を 1回の命令（MGET）で 読む
+    // ぜんぶの教科を 1回の命令（MGET）で 読む
     const [mg] = await db([['MGET', 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p)]]);
     const [d, ...ps] = mg.result || [];
     if (!d && !ps.some(Boolean)) return send(res, 404, { error: 'not_found' });

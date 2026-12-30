@@ -110,3 +110,5 @@
 .modal .row{display:flex;gap:10px}.modal .row .btn{flex:1;font-size:17px}
 .fall{position:fixed;top:-30px;font-size:26px;z-index:55;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.watch-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.watch-pills:empty{display:none}
+.wpill{font:800 15px var(--f-body);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--ink)}.wpill .bdg{display:inline-block;margin-left:6px;background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:13px;line-height:20px}

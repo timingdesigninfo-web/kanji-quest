@@ -372,6 +372,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .wv-body.tabbed{border-top-left-radius:0;border-top-right-radius:0}
 .wv-tabs{display:flex;gap:6px;align-items:flex-end;position:relative;z-index:1}
 .wv-tabs button{flex:1;border:4px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0;padding:8px 6px 6px;font:800 16px var(--f-body);background:var(--sky-lite);color:var(--ink);opacity:.8}
+.wv-tabs button{white-space:nowrap;min-width:0}@media(max-width:400px){.wv-tabs{gap:4px}.wv-tabs button{font-size:14px;padding-inline:2px}}
 .wv-tabs button.on{background:#fff;opacity:1;padding-bottom:12px;margin-bottom:-4px}
 .hs-it{display:flex;gap:10px;align-items:flex-start;border-top:2px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.5}
 .hs-it .hs-mk{flex:none;font:800 22px/1.2 var(--f-body);width:24px;text-align:center}
@@ -3615,6 +3616,17 @@ function renderHissanLog(){const h=wvH(),LG=(h.log||[]).slice().reverse(),DY=h.d
           <div class="hi-items">${its.map(it=>`<div class="hs-it ${it.ok?'ok':'ng'}"><span class="hs-mk">${it.ok?'○':'×'}</span><div class="hs-b"><div class="q">${esc(it.q)}</div>${hsImg(it.img||im[x.items.indexOf(it)])}<div class="a">答え：${esc(it.a)}${!it.ok&&it.rd?`<br>書いた答え：${esc(it.rd)}`:''}</div>${fixUI('hissan',x,it)}</div></div>`).join('')}</div></details>`}).join('')
       :`<div class="hi-old">${(DY[k]||{}).best||0}点</div>`)+`</section>`}
   $('hiList').innerHTML=html||`<div class="panel hi-empty">${hiFilter==='ng'?'まちがえた問題はありません。':'まだ ひっさんの記録がありません。'}</div>`}
+// 英語の記録：1回ごとに 問題・答え・書いた字。①は その日 おぼえた単語
+const EGMD={words:'① 単語をおぼえた',use:'② 文を作る',useR:'② 文を作る（やり直し）',chal:'チャレンジ',chR:'チャレンジ（やり直し）',rev:'練習',revR:'練習（やり直し）',more:'もっと（ポイントなし）'};
+function renderEigoLog(){const h=wvE(),LG=(h.log||[]).slice().reverse(),DY=h.days||{};$('hiTabs').querySelector('[data-f="ng"]').textContent='まちがえた問題だけ';
+  const byDay={};LG.forEach(s=>{(byDay[s.date]=byDay[s.date]||[]).push(s)});Object.keys(DY).forEach(k=>{if((DY[k].tries||DY[k].earned)&&!byDay[k])byDay[k]=[]});let html='';
+  for(const k of Object.keys(byDay).sort().reverse()){const ss=byDay[k].filter(x=>hiFilter!=='ng'||x.items.some(it=>!it.ok));if(hiFilter==='ng'&&!ss.length)continue;
+    html+=`<section class="panel hi-day"><div class="hi-dh"><b>${dLabel(k)}</b>${dayTag(DY[k])}</div>`
+      +(ss.length?ss.map(x=>{const its=hiFilter==='ng'?x.items.filter(it=>!it.ok):x.items,n=x.items.length,ng=x.items.filter(it=>!it.ok).length,w=x.mode==='words';
+        return `<details class="hi-s"><summary>${EGMD[x.mode]||''} ${w?`${n}語`:`${n-ng}/${n}`}${ng&&!w?`<span class="ng">×${ng}</span>`:''}${x.earned?` <small>+${+x.earned||0}pt</small>`:''}<span class="r">${hhmm(x.t)}</span></summary>
+          <div class="hi-items">${its.map(it=>`<div class="hs-it ${it.ok?'ok':'ng'}"><span class="hs-mk">${it.ok?'○':w?'△':'×'}</span><div class="hs-b"><div class="q">${esc(it.q)}</div>${hsImg(it.img)}<div class="a">${w?'英語':'答え'}：${esc(it.a)}${w&&!it.ok?'<br>1回まちがえて、もう一度やりました':''}${!it.ok&&it.rd?`<br>${it.img?'AIが読みとった字':'お子さんの答え'}：${esc(it.rd)}`:''}</div></div></div>`).join('')}</div></details>`}).join('')
+      :`<div class="hi-old">${(DY[k]||{}).tries?`${(DY[k]||{}).best||0}点`:`+${(DY[k]||{}).earned||0}pt`}（くわしい記録はありません）</div>`)+`</section>`}
+  $('hiList').innerHTML=(h.known!=null?`<div class="panel hi-empty" style="padding:10px">おぼえた単語 ${+h.known||0} / 150</div>`:'')+(html||`<div class="panel hi-empty">${hiFilter==='ng'?'まちがえた問題はありません。':'まだ えいごの記録がありません。'}</div>`)}
 const hsImg=u=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u||'')?`<img class="hs-img" src="${u}" alt="書いた筆算">`:'';
 // 答えの画像は ひらいたときに読みこむ（共有には 30日のこる）
 document.addEventListener('toggle',async e=>{const d=e.target;if(!d.open||!d.dataset||!d.dataset.imt||!HS)return;const t=d.dataset.imt;delete d.dataset.imt;
@@ -3625,6 +3637,7 @@ function renderHistory(){
   if(!HS)wvRestore();
   if(wvH()){document.querySelector('#history .shop-head h2').textContent=wName(HS);$('wvHead').hidden=false;renderWatchHead();renderHissanLog();return}
   if($('hiTabs'))$('hiTabs').querySelector('[data-f="ng"]').textContent=wvC()?'まちがえた問題だけ':'まちがえた字だけ';
+  if(wvE()){document.querySelector('#history .shop-head h2').textContent=wName(HS);$('wvHead').hidden=false;renderWatchHead();renderEigoLog();return}
   const {log:LG,days:DY}=hsrc();
   document.querySelector('#history .shop-head h2').textContent=HS?wName(HS):'きろく';
   $('wvHead').hidden=!HS;if(HS)renderWatchHead();
@@ -3844,7 +3857,7 @@ async function fetchDec(id){try{const r=await fetch(SYNC_URL+'?dec=1&id='+id,{ca
 // おねがい（連携を切って 財布が別々なら ひっさんの分も）
 // ポイントのプレゼント（管理する人だけ）：お手伝い・特別な日などに
 function openGift(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;let pt=50,msg='';
-  const x=wvX(),app=x&&x.sep?wvTab:'kanji',sepAny=!!((HS.hissan&&HS.hissan.sep)||(HS.chimei&&HS.chimei.sep)); // 財布が別々なら 見ている教科へ
+  const x=wvX(),app=x&&x.sep?wvTab:'kanji',sepAny=WV_SUB.some(a=>HS[a]&&HS[a].sep); // 財布が別々なら 見ている教科へ
   linkModal(`<p style="font-size:20px;font-weight:800;margin:0">ポイントをプレゼント</p>
     <div class="gift-pts">${[10,30,50,100,200].map(v=>`<button class="seg ${v===pt?'on':''}" data-gp="${v}">${v}pt</button>`).join('')}</div>
     <input class="nm gift-msg" maxlength="40" placeholder="ひとこと（例：お手伝いありがとう）" autocomplete="off">
@@ -3922,7 +3935,7 @@ async function sendSq(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを送りました</p><p style="font-size:14px;font-weight:500;margin:0">${SQP.g}年・${sel.length}字。子どもが次にアプリを開くと出てきます（24時間）。</p>`,[{t:'OK'}])}
   catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
 // ガチャのレア（管理する人だけ）：中身を書く。子どもが当てたら ここに出る（わたすのは おうちの人）
-function grCur(h){const a=[h.gacha,h.hissan&&h.hissan.gacha,h.chimei&&h.chimei.gacha].filter(Boolean);
+function grCur(h){const a=[h.gacha,...WV_SUB.map(k=>h[k]&&h[k].gacha)].filter(Boolean);
   const wins=[...new Map(a.flatMap(g=>g.wins||[]).map(w=>[w.t,w])).values()].sort((x,y)=>y.t-x.t);
   const txt=HS&&HS.gr?HS.gr.txt||'':(a[0]&&a[0].rare)||'';return {txt,wins}}
 function grStatus(h){const {txt,wins}=grCur(h);if(!txt&&!wins.length)return '';const fmt=t=>`${dLabel(dkey(new Date(t)))} ${hhmm(t)}`;
@@ -4039,7 +4052,7 @@ async function sendFix(app,t,i,deduct,msg){const w=S.watch.find(w=>w.id===HS.id)
     document.querySelectorAll('#hiList details.hi-s').forEach((x,k)=>{if(keep[k])x.open=true});
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">なおしを送りました</p><p style="font-size:14px;font-weight:500;margin:0">子どもが次にアプリを開くと、「なおしが きてる！」と出ます。${deduct?'ポイントもそのときに減ります。':''}</p>`,[{t:'OK'}])}
   catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
-const pendingOf=(data,dec)=>{const L=(data.reqs||[]).concat(...['hissan','chimei'].map(a=>data[a]&&data[a].sep?data[a].reqs||[]:[])),seen=new Set();return L.filter(q=>q.st==='wait'&&!(dec&&q.rid in dec)&&!seen.has(q.rid)&&seen.add(q.rid))};
+const pendingOf=(data,dec)=>{const L=(data.reqs||[]).concat(...WV_SUB.map(a=>data[a]&&data[a].sep?data[a].reqs||[]:[])),seen=new Set();return L.filter(q=>q.st==='wait'&&!(dec&&q.rid in dec)&&!seen.has(q.rid)&&seen.add(q.rid))};
 async function decide(q,ok){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin)return;
   try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'decide',id:HS.id,admin:w.admin,req:q.rid,ok})});
     if(r.ok){HS.dec[q.rid]=ok?'1':'0';w.pend=pendingOf(HS,HS.dec).length;save();sfx(ok?'clear':'miss');renderWatchHead();renderWatchPills()}}catch(e){}}
@@ -4065,12 +4078,14 @@ function tkHTML(h){const md=k=>{const [,m,d]=String(k||'').split('-');return m?`
       +(rows.length>5?`<details class="tk"><summary>もっと見る（あと${rows.length-5}件）</summary><div class="tkl">${rows.slice(5).map(row).join('')}</div></details>`:'')
     :`<div class="meta">まだありません。</div>`)
     +(old?`<div class="meta">※${esc(h.name||'')}${h.name?'さんの':''}端末のアプリを開き直すと、くわしく表示されます。</div>`:'')}
-let wvTab='kanji'; // 見る画面：かんじ／ひっさん／ちめい
+let wvTab='kanji'; // 見る画面：かんじ／ひっさん／えいご／ちめい
 const wvH=()=>HS&&HS.hissan&&wvTab==='hissan'?HS.hissan:null;
 const wvC=()=>HS&&HS.chimei&&wvTab==='chimei'?HS.chimei:null; // 地名（記録の形は かんじと同じ）
-const wvX=()=>wvH()||wvC();
-const wvPick=t=>{const has=['kanji','hissan','chimei'].filter(a=>a==='kanji'?!HS.noKanji:HS[a]);return has.includes(t)?t:has[0]||'kanji'};
-function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvX(),sep=!!((H.hissan&&H.hissan.sep)||(H.chimei&&H.chimei.sep));
+const wvE=()=>HS&&HS.eigo&&wvTab==='eigo'?HS.eigo:null; // 英語（記録の形は renderEigoLog）
+const wvX=()=>wvH()||wvC()||wvE();
+const WV_SUB=['hissan','eigo','chimei'],WV_ALL=['kanji',...WV_SUB]; // かんじ いがいの教科・タブの順
+const wvPick=t=>{const has=WV_ALL.filter(a=>a==='kanji'?!HS.noKanji:HS[a]);return has.includes(t)?t:has[0]||'kanji'};
+function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvX(),sep=WV_SUB.some(a=>H[a]&&H[a].sep);
   const h=hh&&hh.sep?{...H,points:hh.points,goal:hh.goal||H.goal,tickets:hh.tickets,reqs:hh.reqs}:H; // 財布が別々なら 選んでいる教科のポイント
   const g=h.goal,left=g?Math.max(0,g.cost-h.points):0;
   const pend=pendingOf(H,H.dec||{}),w=S.watch.find(w=>w.id===h.id)||{},isAdm=!!w.admin;
@@ -4083,8 +4098,8 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvX(),sep=!!((H.hissan&&
     ${tkHTML(h)}
     <div class="wv-edhost"></div></div>`;
   const sub=$('wvSub');sub.hidden=false;if(sub.contains($('hiTabs')))sub.after($('hiTabs'),$('hiList')); // 中身を作りなおす前に 一覧を外へ出しておく
-  sub.innerHTML=`${h.hissan||h.chimei?`<div class="wv-tabs" role="tablist">${['kanji','hissan','chimei'].filter(a=>a==='kanji'?!H.noKanji:H[a]).map(a=>`<button data-wt="${a}" class="${a===wvTab?'on':''}" role="tab" aria-selected="${a===wvTab}">${SUBJECTS[a].name}</button>`).join('')}</div>`:''}
-    <div class="panel wv wv-body ${h.hissan||h.chimei?'tabbed':''}"><div class="cal-head"><span>15日カレンダー</span><span>${(hh||h).streak?`${(hh||h).streak}日連続！`:''}</span></div>
+  sub.innerHTML=`${WV_SUB.some(a=>h[a])?`<div class="wv-tabs" role="tablist">${WV_ALL.filter(a=>a==='kanji'?!H.noKanji:H[a]).map(a=>`<button data-wt="${a}" class="${a===wvTab?'on':''}" role="tab" aria-selected="${a===wvTab}">${SUBJECTS[a].name}</button>`).join('')}</div>`:''}
+    <div class="panel wv wv-body ${WV_SUB.some(a=>h[a])?'tabbed':''}"><div class="cal-head"><span>15日カレンダー</span><span>${(hh||h).streak?`${(hh||h).streak}日連続！`:''}</span></div>
     <div class="stamp-row">${stampsHTML((hh||h).days||{})}</div>
     <div class="meta">${(hh||h).at?`${dLabel(dkey(new Date((hh||h).at)))} ${hhmm((hh||h).at)} の記録`:''}</div><div class="wv-slot"></div></div>`;
   sub.querySelector('.wv-slot').append($('hiTabs'),$('hiList')); // まちがえた字・問題の一覧も 同じタブの中に
@@ -4706,7 +4721,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,input,
 })();
 {const m=/view=([A-Za-z0-9]{16,32})/.exec(location.hash),mm=/move=([A-Za-z0-9]{24,40})/.exec(location.hash);
   if(mm){history.replaceState(null,'',location.pathname+location.search);if(S.onboarded){renderHome();show('home')}else openWelcome();$('agreeModal').hidden=true;receiveMove(mm[1])}
-  else if(m){{const t=/[&?]t=(hissan|chimei)/.exec(location.hash),f=/[&?]from=(hissan|chimei)/.exec(location.hash);if(t)wvTab=t[1];if(f)backTo=SUBJECTS[f[1]].path}history.replaceState(null,'',location.pathname+location.search);openWatch(m[1])}else{renderHome();if(location.hash==='#shop'&&S.onboarded){history.replaceState(null,'',location.pathname);renderShop();show('shop')}}
+  else if(m){{const t=/[&?]t=(hissan|chimei|eigo)/.exec(location.hash),f=/[&?]from=(hissan|chimei|eigo)/.exec(location.hash);if(t)wvTab=t[1];if(f)backTo=SUBJECTS[f[1]].path}history.replaceState(null,'',location.pathname+location.search);openWatch(m[1])}else{renderHome();if(location.hash==='#shop'&&S.onboarded){history.replaceState(null,'',location.pathname);renderShop();show('shop')}}
   if(S.share)syncSoon();}
 </script>
 

@@ -1727,7 +1727,7 @@ function renderFam(){const b=$('famBox'),sh=S.share;
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())startShare(inp.value)};
     $('famGo').onclick=()=>startShare(inp.value);
     $('famCancel').onclick=async()=>{famStep='';syncErr='';if(sh){const s0=sh;S.share=null;save();try{await fetch(SYNC_URL,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s0.id,key:s0.key})})}catch(e){}}renderFam()};}
-  else if(!sh){b.innerHTML=`<h3>家族と共有</h3><p>管理する人のスマホなどから、この記録を見られるようにします。かんじ・ひっさん・ちめいで共通です。メールアドレスなどの登録はいりません。</p>${syncErr?`<div class="err">${syncErr}</div>`:''}<button class="btn" id="famStart">共有する</button>${wl}`;
+  else if(!sh){b.innerHTML=`<h3>家族と共有</h3><p>管理する人のスマホなどから、この記録を見られるようにします。かんじ・ひっさん・えいご・ちめいで共通です。メールアドレスなどの登録はいりません。</p>${syncErr?`<div class="err">${syncErr}</div>`:''}<button class="btn" id="famStart">共有する</button>${wl}`;
     $('famStart').onclick=()=>{famStep='name';syncErr='';renderFam()};}
   else{const url=viewURL(sh.id);
     b.innerHTML=`<h3>${esc(sh.name||'')}${sh.name?'さんの記録を':''}共有中</h3><p>見る人のスマホのカメラで、このQRを読みとってください。テストのたびに、自動で最新になります。</p>
