@@ -59,7 +59,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 .legal{font-size:13px;font-weight:500;line-height:1.7;text-align:center}.legal a{color:var(--ink);font-weight:800;margin:0 6px}
 .ptp{display:grid;gap:10px;padding:12px 16px}.ptp .top{display:flex;align-items:center;gap:8px;font-size:15px}.ptp .top .n{font:34px/1 var(--px)}.ptp .top .coin{font-size:28px}.ptp .top .btn{margin-left:auto;min-height:44px;padding:8px 16px;font-size:16px}.cal-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px}.cal-head b,.pt{color:var(--red)}.ptl{float:right;font-size:15px;line-height:32px}.ptl b{font:20px/1 var(--px);color:var(--red)}.ptl.ok{color:var(--green-d)}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rate button{min-height:48px;border:3px solid var(--line);border-radius:12px;background:#fff;font-size:15px;line-height:1.3}.rate [aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
-.earn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;background:#FFF4C2;border:3px solid var(--yellow-d);border-radius:14px;padding:8px}.earn b{font:36px/1 var(--px);color:var(--red)}.ptx{grid-column:1/-1;text-align:center;font-size:15px}
+.earn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;background:#FFF4C2;border:3px solid var(--yellow-d);border-radius:14px;padding:8px}.earn b{font:36px/1 var(--px);color:var(--red)}.linkb{display:block;margin:4px auto;padding:10px 14px;min-height:44px;color:#fff;font-size:15px;text-decoration:underline;background:none;border:0}.ptx{grid-column:1/-1;text-align:center;font-size:15px}
 .walk{height:72px;margin-top:auto}.ground{margin-top:0}
 .ch{position:absolute;left:0;bottom:55px;width:54px;height:66px;padding:0;background:url(chars.png) 0 0/324px 132px;image-rendering:pixelated;animation:go 34s linear infinite,step .5s steps(1) infinite}
 @keyframes go{from{transform:translateX(-60px)}to{transform:translateX(100vw)}}@keyframes step{50%{background-position-y:-66px}}
@@ -403,7 +403,7 @@ const setW=(id,b,x={})=>{S.wb[id]={...(S.wb[id]||{}),b,due:dayAt(GAP[b]),...x}};
 function wbHome(){const k=known().length,d=dueW().length,n=newW().length;$('wbN').textContent=`${k}/${ALL.length}`;$('wbBar').style.width=k/ALL.length*100+'%';
   const w=PT?dayTodo():null,big=(a,b)=>$('wbGo').innerHTML=`<span>${a}<small>${b}</small></span>`; // w：今日の 書く問題が のこっているとき
   if(w)w.miss?big(`まちがえた ${w.ids.length}語を もう1回`,`ぜんぶ 書けたら +${w.pt}pt`):big(`さいごに ${w.ids.length}語 書こう`,`80点以上で +${w.pt}pt`);
-  else big(S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語',[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')||'今日の おさらいは ありません');$('wbGo').disabled=!w&&!d&&!n;
+  else big(S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語',[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')+(PT&&!S.days[dayAt(0)]?.passed&&(d||n)?' → 書く 5語':'')||'今日の おさらいは ありません');$('wbGo').disabled=!w&&!d&&!n;
   $('wbNote').textContent=k>=4?'単語の 問題は、1で おぼえた ことばから 出ます。':'先に 1で 単語を おぼえると、ときやすく なります。'}
 // 10問で書いた結果も 単語帳に つける（○×を直したら つけなおす）
 function wbMark(){if(G.part==='retry')return;G.items.forEach((it,i)=>{if(it.k!=='w'||!G.wb0)return;const id=it.lv+'-'+it.i,o=G.wb0[id],r=G.res[i],A=G.ans[i]||{};if(o)S.wb[id]={...o};else delete S.wb[id];
@@ -442,7 +442,9 @@ $('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i
   if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',[...T.neu,...T.rev].slice(0,5).map(id=>mk('w',wItem(id).lv,wItem(id).i)));if(t==='more')startT();if(t==='home')home()};
 function endT(){S.td={d:dayAt(0)};if(PT)setWords([...T.neu,...T.rev]);if(PT&&!T.end)T.got=payWords();save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
   const ls=[...T.neu,...T.rev];$('tAsk').innerHTML=`<p style="font-size:24px">${T.neu.length?`${T.neu.length}語 おぼえた！`:'おさらい できた！'}</p>${T.got?`<div class="earn" style="width:100%"><span class="coin"></span><b>+${T.got}</b>pt</div>`:''}<p class="sm">忘れたころに、おさらいで もう1回 出ます。</p><div class="wl" style="width:100%">${ls.map(wRow).join('')}</div>`;
-  $('tArea').innerHTML=`<button class="btn" data-t="write">${w?`<span>さいごに 書いてみよう<small>80点以上で +${w.pt}pt</small></span>`:'この 単語を 自分で 書いてみる'}</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
+  // 今日の「書く」が まだなら、つづけて 書くだけに する（ほかの ボタンは 出さない。「あとで」は 小さく）
+  if(w){$('tArea').innerHTML=`<p class="sm" style="color:#fff;font-size:17px;text-align:center">あと少し！ 書けたら 今日の分 クリア</p><button class="btn" data-t="write"><span>つづけて ${w.ids.length}語 書く<small>80点以上で +${w.pt}pt</small></span></button>`;$('tFoot').innerHTML='<button class="linkb" data-t="home">あとで 書く（ホームへ）</button>';T.end=1;return}
+  $('tArea').innerHTML=`<button class="btn" data-t="write">この 単語を 自分で 書いてみる</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
 $('tArea').addEventListener('click',e=>{if(e.target.closest('[data-t]'))$('tFoot').onclick(e)});$('tAsk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)say(EN(b.dataset.w))});
 
 /* 単語帳の一覧（英語・日本語を かくして、おぼえたか ためせる） */
