@@ -19,7 +19,9 @@ function check(l, seen) {
   const e = [];
   const m = l.match(/^(.*?)\[(.+?)\](.*)\|(.+)$/);
   if (!m) return ['形がちがう'];
-  const [, pre, yomi, post, ans0] = m, ans = ans0.trim();
+  // 送りがなも 書く問題（「続ける」）：よみの おわりが 同じ ひらがなのとき、漢字のところだけ 調べる
+  const [, pre, yomi, post, ans0] = m, full = ans0.trim(), oku = (full.match(/[ぁ-ゖ]+$/) || [''])[0], ans = full.slice(0, full.length - oku.length);
+  if (oku && (!yomi.endsWith(oku) || yomi === oku || !ans)) e.push('送りがなと よみが 合わない');
   if (!/^[ぁ-ゖー]+$/.test(yomi)) e.push('よみが ひらがなでない');
   if (![...ans].every(isK)) e.push('答えに 漢字いがいがある');
   if (![...ans].every(c => KG[c] || c === '々')) e.push('答えに 小学校で習わない字');
@@ -38,7 +40,7 @@ const args = process.argv.slice(2), addFile = args.find(a => !a.startsWith('--')
 let bad = 0;
 bank.forEach((l, i) => { const e = check(l, seen); if (e.length && !addFile) { bad++; console.log('#' + i, l, '→', e.join('／')) } });
 if (!addFile) {
-  const cnt = {}; for (const l of bank) for (const c of new Set(l.split('|')[1].trim())) cnt[c] = (cnt[c] || 0) + 1;
+  const cnt = {}; for (const l of bank) for (const c of new Set(l.split('|')[1].trim().replace(/[ぁ-ゖ]/g, ''))) cnt[c] = (cnt[c] || 0) + 1;
   G.forEach((s, i) => { const few = [...s].filter(c => (cnt[c] || 0) < 2); console.log((i + 1) + '年：' + s.length + '字 1問だけの字 ' + few.length + (few.length ? '（' + few.join('') + '）' : '')) });
   console.log(bad ? bad + ' 行に 問題あり' : 'OK');
   process.exit(0);

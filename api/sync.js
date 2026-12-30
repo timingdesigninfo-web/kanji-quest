@@ -196,7 +196,8 @@ async function handle(req, res) {
       const chars = [...new Set([...String((b.sq || {}).chars || '')].filter(c => /[\u4e00-\u9fff々]/.test(c)))].slice(0, 400).join('');
       const g = Math.min(6, Math.max(0, Math.floor(Number((b.sq || {}).g) || 0)));
       const t = Array.isArray((b.sq || {}).t) ? [...new Set(b.sq.t.map(Number).filter(x => x >= 0 && x <= 2))] : [];
-      await db([['SET', 'kq:sq:' + id, JSON.stringify({ sid, at, n: 50, chars, g, t }), 'EX', 3 * 86400]]);
+      const set = /^[a-z0-9]{1,12}$/.test(String((b.sq || {}).set || '')) ? { set: String(b.sq.set) } : {}; // 問題が 決まっている 特別クエスト（冬休み編など）
+      await db([['SET', 'kq:sq:' + id, JSON.stringify({ sid, at, n: 50, chars, g, t, ...set }), 'EX', 3 * 86400]]);
       return send(res, 200, { ok: true, at });
     }
     if (b.act === 'fix') {

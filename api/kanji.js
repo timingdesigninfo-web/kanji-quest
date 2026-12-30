@@ -42,6 +42,10 @@ function send(res, code, body) {
 const BAD_RULE = `
 ×のときは "bad" も つけて、正しい答えの漢字のうち 書きまちがえた字だけを 入れてください（例: 正しい答えが「岐阜」で 阜だけ ちがうなら "bad":"阜"）。ぜんぜん ちがう地名を 書いたとき、何も 書いていないときは "bad":"" にしてください。`;
 
+// 答えに 送りがなが ある問題（特別クエスト 冬休み編の「続ける」など）が あるとき
+const OKU_RULE = `
+正しい答えに ひらがな（送りがな）がある問題は、漢字と 送りがなの 両方が 合っていれば ○。ひらがなの うまさや 大きさは 気にしない。送りがなが ちがう・たりない・多いときは × にして、why に そのことを 書いてください。`;
+
 async function overDailyLimit(n) { // n字ぶん数える（10問で1回）
   if (!DB_URL || !DB_TOKEN) return false;
   try {
@@ -93,7 +97,7 @@ module.exports = async (req, res) => {
 
 ${lines.join('\n')}
 
-${RULES}${body.bad ? BAD_RULE : ''}`,
+${RULES}${body.bad ? BAD_RULE : ''}${items.some(it => /[ぁ-ゖ]/.test(String((it || {}).ans || ''))) ? OKU_RULE : ''}`,
   });
 
   if (await overDailyLimit(items.length)) return send(res, 429, { error: 'きょうのAIまるつけは おしまい' });
