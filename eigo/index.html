@@ -442,20 +442,26 @@ function showT(){hush();const s=T.q[T.i];$('tBar').style.width=Math.min(100,T.ok
     $('tFoot').innerHTML=`<button class="btn white" data-t="know">もう 知ってる</button><button class="btn" data-t="next">次へ</button>`;auto()}
   if(s.t==='mean'||s.t==='en'){const jp=s.t==='mean';s.o=s.o||shuf([s.id,...shuf(ALL.filter(x=>x!==s.id&&x.split('-')[0]===s.id.split('-')[0]&&wd(x)[0]!==d[0])).slice(0,3)]);
     $('tAsk').innerHTML=jp?tag('意味は どれ？')+`<p class="e">${esc(e)}</p>${play}`:tag('英語は どれ？')+pc+`<p class="j">${esc(d[0])}</p>${hint}`;
-    $('tArea').innerHTML=s.o.map(x=>`<button class="opt ${jp?'':'en'}" data-x="${x}">${esc(jp?wd(x)[0]:EN(x))}</button>`).join('');if(jp)auto()}
+    $('tArea').innerHTML=s.o.map(x=>`<button class="opt ${jp?'':'en'}" data-x="${x}" aria-pressed="${s.sel===x}">${esc(jp?wd(x)[0]:EN(x))}</button>`).join('');okBtn(!!s.sel);if(jp)auto()}
   if(s.t==='spell'){s.L=s.L||shuf([...e].map((c,j)=>[c,j]));s.p=[];$('tAsk').innerHTML=tag(s.rev?'おさらい：つづりを ならべよう':'つづりを ならべよう')+pc+`<p class="j">${esc(d[0])}</p>${hint}${play}`;spell()}}
 const auto=()=>{const b=$('tAsk').querySelector('[data-say]');if(b&&(tts||'speechSynthesis' in window))playBtn(b,wItem(T.q[T.i].id))};
-function spell(){const s=T.q[T.i],e=EN(s.id);$('tArea').innerHTML=`<div class="spell">${[...e].map((_,j)=>s.p[j]!=null?`<button data-un="${j}" aria-label="${s.L[s.p[j]][0]} を もどす">${s.L[s.p[j]][0]}</button>`:'<span></span>').join('')}</div><div class="keys">${s.L.map((c,j)=>`<button class="tile" data-k="${j}" ${s.p.includes(j)?'disabled':''}>${c[0]}</button>`).join('')}</div>`}
+// えらんだだけでは 答え合わせを しない。「けってい」を おすまでは なんどでも かえられる（まちがって おしたときのため）
+function okBtn(on){$('tFoot').innerHTML=`<button class="btn" data-t="ok" ${on?'':'disabled'}>けってい</button>`}
+function spell(){const s=T.q[T.i],e=EN(s.id);okBtn(s.p.length===e.length);$('tArea').innerHTML=`<div class="spell">${[...e].map((_,j)=>s.p[j]!=null?`<button data-un="${j}" aria-label="${s.L[s.p[j]][0]} を もどす">${s.L[s.p[j]][0]}</button>`:'<span></span>').join('')}</div><div class="keys">${s.L.map((c,j)=>`<button class="tile" data-k="${j}" ${s.p.includes(j)?'disabled':''}>${c[0]}</button>`).join('')}</div>`}
 function judge(ok){const s=T.q[T.i];sfx(ok?'ok':'ng');if(ok){T.ok++;if(s.t==='spell')got(s)}else{T.miss[s.id]=1;const c={t:s.t,id:s.id,rev:s.rev};T.q.splice(Math.min(T.i+3,T.q.length),0,c)} // まちがえたら 少しあとに もう1回
   save();$('tSay').textContent=ok?'正解！':s.t==='spell'?'おしい！ 正しい つづりは 上の とおり':'正しい 答えは 緑の ほう';
   if(s.t!=='mean')say(EN(s.id));$('tFoot').innerHTML='<button class="btn" data-t="next">次へ</button>';$('tFoot').firstChild.focus({preventScroll:true})}
 function got(s){const o=S.wb[s.id],m=T.miss[s.id];setW(s.id,m?1:s.rev?Math.min(4,o.b+1):T.know[s.id]?3:1)}
 $('tArea').onclick=e=>{const s=T.q[T.i],x=e.target.closest('[data-x]'),k=e.target.closest('[data-k]'),u=e.target.closest('[data-un]');if(!s||s.end)return;
-  if(x){s.end=1;const ok=x.dataset.x===s.id;$('tArea').querySelectorAll('.opt').forEach(b=>{b.classList.toggle('good',b.dataset.x===s.id);b.classList.toggle('miss',b===x&&!ok)});judge(ok)}
-  else if(k||u){if(k)s.p.push(+k.dataset.k);else s.p.splice(+u.dataset.un,1);sfx('tap');spell();const w=EN(s.id);
-    if(s.p.length===w.length){s.end=1;const me=s.p.map(j=>s.L[j][0]),ok=me.join('')===w;$('tArea').innerHTML=(ok?'':`<div class="spell">${me.map((c,j)=>`<span class="${c===w[j]?'':'bad'}">${c}</span>`).join('')}</div>`)+`<div class="spell">${[...w].map(c=>`<span class="gd">${c}</span>`).join('')}</div>`;judge(ok)}}};
+  if(x){s.sel=x.dataset.x;sfx('tap');$('tArea').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b===x));okBtn(true)}
+  else if(k||u){if(k)s.p.push(+k.dataset.k);else s.p.splice(+u.dataset.un,1);sfx('tap');spell()}};
+function decide(s){if(s.end)return;
+  if(s.t==='spell'){const w=EN(s.id);if(s.p.length!==w.length)return;s.end=1;const me=s.p.map(j=>s.L[j][0]),ok=me.join('')===w;
+    $('tArea').innerHTML=(ok?'':`<div class="spell">${me.map((c,j)=>`<span class="${c===w[j]?'':'bad'}">${c}</span>`).join('')}</div>`)+`<div class="spell">${[...w].map(c=>`<span class="gd">${c}</span>`).join('')}</div>`;judge(ok);return}
+  if(!s.sel)return;s.end=1;const ok=s.sel===s.id;$('tArea').querySelectorAll('.opt').forEach(b=>{b.setAttribute('aria-pressed',false);b.classList.toggle('good',b.dataset.x===s.id);b.classList.toggle('miss',b.dataset.x===s.sel&&!ok)});judge(ok)}
 $('tAsk').onclick=e=>{const b=e.target.closest('[data-say]');if(b)playBtn(b,wItem(T.q[T.i].id),b.dataset.say==='1')};
 $('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i];if(!t)return;
+  if(t==='ok'){decide(s);return}
   if(t==='next'){if(s?.t==='card'){T.ok++;sfx('next')}T.i++;showT();scrollTo(0,0)}
   if(t==='know'){sfx('tap');T.know[s.id]=1;T.ok++;const n=T.q.length;T.q=T.q.filter((x,j)=>j<=T.i||x.id!==s.id||x.t==='spell');T.tot-=n-T.q.length;T.i++;showT()} // 知っている → つづりだけ たしかめる
   if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',useList(T.set==null?null:SET[T.set]).w.map(unIt));if(t==='more')startT();if(t==='home')home()};
