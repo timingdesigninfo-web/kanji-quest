@@ -59,7 +59,8 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 .legal{font-size:13px;font-weight:500;line-height:1.7;text-align:center}.legal a{color:var(--ink);font-weight:800;margin:0 6px}
 .ptp{display:grid;gap:10px;padding:12px 16px}.ptp .top{display:flex;align-items:center;gap:8px;font-size:15px}.ptp .top .n{font:34px/1 var(--px)}.ptp .top .coin{font-size:28px}.ptp .top .btn{margin-left:auto;min-height:44px;padding:8px 16px;font-size:16px}.cal-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px}.cal-head b,.pt{color:var(--red)}.ptl{float:right;font-size:15px;line-height:32px}.ptl b{font:20px/1 var(--px);color:var(--red)}.ptl.ok{color:var(--green-d)}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rate button{min-height:48px;border:3px solid var(--line);border-radius:12px;background:#fff;font-size:15px;line-height:1.3}.rate [aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
-.earn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;background:#FFF4C2;border:3px solid var(--yellow-d);border-radius:14px;padding:8px}.earn b{font:36px/1 var(--px);color:var(--red)}.linkb{display:block;margin:4px auto;padding:10px 14px;min-height:44px;color:#fff;font-size:15px;text-decoration:underline;background:none;border:0}.ptx{grid-column:1/-1;text-align:center;font-size:15px}
+.earn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;background:#FFF4C2;border:3px solid var(--yellow-d);border-radius:14px;padding:8px}.earn b{font:36px/1 var(--px);color:var(--red)}.thm{font-size:26px;line-height:1.35;margin:8px 0 2px}.todo{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:8px}.todo li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:3px solid var(--line);border-radius:14px;font-size:17px;line-height:1.35;background:#fff}.todo i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:20px/1 var(--px);font-style:normal;background:var(--sky-lite)}.todo b{margin-left:auto;white-space:nowrap;color:var(--red);font-size:15px}.todo .now{border-color:var(--ink);background:#FFF4C2}.todo .now i{background:var(--yellow)}.todo .ok{opacity:.75}.todo .ok i{background:var(--green);color:#fff}.todo .ok b{color:var(--green-d)}
+.linkb{display:block;margin:4px auto;padding:10px 14px;min-height:44px;color:#fff;font-size:15px;text-decoration:underline;background:none;border:0}.ptx{grid-column:1/-1;text-align:center;font-size:15px}
 .walk{height:72px;margin-top:auto}.ground{margin-top:0}
 .ch{position:absolute;left:0;bottom:55px;width:54px;height:66px;padding:0;background:url(chars.png) 0 0/324px 132px;image-rendering:pixelated;animation:go 34s linear infinite,step .5s steps(1) infinite}
 @keyframes go{from{transform:translateX(-60px)}to{transform:translateX(100vw)}}@keyframes step{50%{background-position-y:-66px}}
@@ -79,14 +80,17 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
     <div class="legend"><span><i class="st gold"></i>一発合格</span><span><i class="st silver"></i>書き直して合格</span></div>
   </section>
   <section class="panel">
-    <h2 style="font-size:20px"><span class="stp">1</span>単語を おぼえる<span class="ptl" id="ptl1"></span></h2>
-    <div class="meter"><s><i id="wbBar"></i></s><span>おぼえた <b id="wbN"></b>語</span></div>
+    <h2 style="font-size:20px"><span id="wbT">今日の 問題</span><span class="ptl" id="ptl1"></span></h2>
+    <p class="thm" id="wbThm"></p>
+    <ol class="todo" id="wbTodo"></ol>
     <button class="btn green" id="wbGo" style="width:100%;font-size:22px"></button>
+    <div class="meter" style="margin-top:18px"><s><i id="wbBar"></i></s><span>おぼえた <b id="wbN"></b>語</span></div>
     <button class="btn white" id="wbSee" style="width:100%;margin:16px 0 4px">単語帳を 見る</button>
   </section>
   <section class="panel">
-    <h2 style="font-size:20px"><span class="stp">2</span>10問に ちょうせん<span class="ptl" id="ptl2"></span></h2>
+    <h2 style="font-size:20px">チャレンジ 10問<span class="ptl" id="ptl2"></span></h2>
     <p class="sm" id="wbNote" style="margin-top:6px"></p>
+    <div id="chBody">
     <div id="levels"></div>
     <button class="btn" id="startAll" style="width:100%;font-size:22px;margin:16px 0 18px"></button>
     <p class="sm">ひとつだけ 練習する<span class="ptl" id="ptl3" style="line-height:1.4"></span></p>
@@ -94,6 +98,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
       <button class="cw" data-part="w">単語<small>5問・書く</small></button>
       <button class="cl" data-part="l">聞き取り<small>5問・聞く</small></button>
       <button class="cs" data-part="s">文章<small>5問・ならべる</small></button>
+    </div>
     </div>
   </section>
   <section class="panel">
@@ -213,6 +218,7 @@ h1,h2,p{margin:0}p,.opt,.btn{word-break:keep-all;overflow-wrap:anywhere}.en{font
 <script src="/quest.js"></script>
 <script src="questions.js"></script>
 <script src="words.js"></script>
+<script src="sets.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -266,7 +272,7 @@ $('ground').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;b.classList
 
 /* ---- 出題：まだ出していない問題から先に出す ---- */
 function draw(lv,k,n){if(k==='w'){const m=known(),got=[...shuf(m.filter(x=>!S.wb[x].w)),...shuf(m.filter(x=>S.wb[x].w))].slice(0,n);if(got.length===n)return got.map(wItem)}
-  const id=lv+k,all=LEVELS[lv-1][k].map((_,i)=>i),seen=S.seen[id]||[];const fresh=shuf(all.filter(i=>!seen.includes(i)));
+  const id=lv+k,all=LEVELS[lv-1][k].map((_,i)=>i).filter(i=>k!=='t'||!SET.some(x=>x.lv===lv&&x.t.includes(i)&&x.w.filter(w=>S.wb[w]?.b>=1).length<3)),seen=S.seen[id]||[];const fresh=shuf(all.filter(i=>!seen.includes(i)));
   return (fresh.length>=n?fresh.slice(0,n):[...fresh,...shuf(seen).slice(0,n-fresh.length)]).map(i=>mk(k,lv,i))}
 function mk(k,lv,i){const d=LEVELS[lv-1][k][i],it={k,lv,i};if(isC(k))it.ord=shuf([0,1,2]);if(k==='t')it.ord=shuf([...d[1].split('/')[0].split('|'),...d[2]]);return it}
 function begin(part,items,pk){G={part,pk:pk||{all:'ch',w:'rev',l:'rev',s:'rev'}[part]||'',lv:S.lv,qi:0,items:items||Object.entries(PLAN[part]).flatMap(([k,n])=>draw(S.lv,k,n)),ans:[],res:[]};show('quiz');showQ()}
@@ -366,7 +372,7 @@ function renderResult(){const N=G.items.length,ok=G.res.filter(r=>r.ok).length,w
   if(!wait)settle(ok,N);
   const msg=wait?`あと ${wait}問、自分で ○か×を えらぼう`:ok===N?'ぜんぶ できた！':ok>=N*.8?'すごい！ あと少し':ok>=N*.5?'いい調子。まちがえた ところを 見なおそう':'答えを 見て、もう1回 やってみよう';
   const by=[['w','単語'],['l','聞き取り'],['s','文章']].map(([c,n])=>{const ix=G.items.flatMap((it,i)=>SEC[it.k][1]===c?[i]:[]);if(!ix.length)return '';const g=ix.filter(i=>G.res[i].ok).length;return `<div class="${c}"><span>${n}</span><s><i style="width:${g/ix.length*100}%"></i></s><span>${g}/${ix.length}</span></div>`}).join('');
-  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'||G.pk==='dayR'?'おぼえた 単語を 書く':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>${wait?'':G.pmsg||''}`;
+  $('score').innerHTML=`<div class="n">${ok}<small>/${N}</small></div><div><p class="sm">${G.part==='write'||G.pk==='dayR'?'おぼえた 単語で 文を 作る':`レベル${G.lv}　${LEVELS[G.lv-1].name}`}</p><p style="font-size:19px;line-height:1.4">${msg}</p></div><div class="bars">${by}</div>${wait?'':G.pmsg||''}`;
   const b=[];if(bad&&!wait)b.push(`<button class="btn" data-act="retry">まちがえた ${bad}問を もう1回${G.next?`（+${G.next}pt）`:''}</button>`);
   if(all&&!wait&&ok>=9&&G.lv<5)b.push(`<button class="btn green" data-act="up">レベル${G.lv+1}に 進む</button>`);
   if(all&&!wait&&ok<=5&&G.lv>1)b.push(`<button class="btn white" data-act="down">レベル${G.lv-1}で 練習する</button>`);
@@ -390,21 +396,33 @@ $('acts').onclick=e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)
   if(a==='more')begin(G.part);if(a==='up'||a==='down'){S.lv=G.lv+(a==='up'?1:-1);save();begin('all')}};
 $('home2').onclick=home;
 
+const WORD_PT=15,CH_PTS_0=15; // 今日の 問題の ①と ② の点
 /* ---- 単語帳：カードで見る → 意味をえらぶ → 英語をえらぶ → つづりをならべる。
    S.wb['冊-番号']={b:段階, due:つぎに おさらいする日, w:ヒントなしで書けた回数}。b=0 は「書けなかったので つぎに おぼえる」 ---- */
-const NEW=5,GAP=[0,1,3,7,14],ALL=LEVELS.flatMap(l=>l.w.map((d,i)=>l.n+'-'+i));
+const GAP=[0,1,3,7,14],ALL=LEVELS.flatMap(l=>l.w.map((d,i)=>l.n+'-'+i));
 const wItem=id=>({k:'w',lv:+id.split('-')[0],i:+id.split('-')[1]}),wd=id=>data(wItem(id)),EN=id=>wd(id)[1].split('/')[0];
 const dayAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return DKEY(d)};
 function known(){return ALL.filter(id=>S.wb[id]?.b>=1)}
-const dueW=()=>known().filter(id=>S.wb[id].due<=dayAt(0)).sort((a,b)=>S.wb[a].due<S.wb[b].due?-1:1).slice(0,NEW);
-function newW(){const no=ALL.filter(id=>!(S.wb[id]?.b>=1)),bk=id=>(+id.split('-')[0]-S.bk+5)%5; // えらんだ冊から順に、短いことばから
-  return no.sort((a,b)=>(S.wb[b]?1:0)-(S.wb[a]?1:0)||bk(a)-bk(b)||EN(a).length-EN(b).length).slice(0,NEW)}
+const dueW=()=>known().filter(id=>S.wb[id].due<=dayAt(0)).sort((a,b)=>S.wb[a].due<S.wb[b].due?-1:1).slice(0,5);
+const isNew=id=>!(S.wb[id]?.b>=1),bkOf=lv=>(lv-S.bk+5)%5;
+const nextSet=()=>SET.filter(x=>x.w.some(isNew)).sort((a,b)=>bkOf(a.lv)-bkOf(b.lv)||a.n-b.n)[0]; // えらんだ冊から 順に、まだ おぼえていない単語がある まとまり（sets.js）
+function newW(){return (nextSet()?.w||[]).filter(isNew)}
+// ② おぼえた 単語を 使う 5問：文を 作る 3つ ＋ 書く 2語（文に 出てこない単語・まだ 書けていない単語を 先に）。"t:1-9"＝文、"1-9"＝単語
+function useList(x){const has=y=>y.w.filter(w=>!isNew(w)).length;x=x||shuf(SET.filter(has)).sort((a,b)=>has(b)-has(a))[0];if(!x)return null;
+  const tx=x.t.map(i=>LEVELS[x.lv-1].t[i][1]).join(' ').toLowerCase(),inT=id=>{const e=EN(id).toLowerCase();return tx.includes(e.length>3?e.slice(0,-1):e)?1:0};
+  const ws=shuf(x.w).sort((a,b)=>isNew(a)-isNew(b)||inT(a)-inT(b)||(S.wb[a]?.w||0)-(S.wb[b]?.w||0));return {n:x.n,w:[...x.t.map(i=>`t:${x.lv}-${i}`),...ws.slice(0,2)]}}
+const unIt=c=>{const [k,y]=c.includes(':')?c.split(':'):['w',c],[lv,i]=y.split('-');return mk(k,+lv,+i)},toIt=it=>(it.k==='w'?'':it.k+':')+it.lv+'-'+it.i;
 const setW=(id,b,x={})=>{S.wb[id]={...(S.wb[id]||{}),b,due:dayAt(GAP[b]),...x}};
-function wbHome(){const k=known().length,d=dueW().length,n=newW().length;$('wbN').textContent=`${k}/${ALL.length}`;$('wbBar').style.width=k/ALL.length*100+'%';
-  const w=PT?dayTodo():null,big=(a,b)=>$('wbGo').innerHTML=`<span>${a}<small>${b}</small></span>`; // w：今日の 書く問題が のこっているとき
-  if(w)w.miss?big(`まちがえた ${w.ids.length}語を もう1回`,`ぜんぶ 書けたら +${w.pt}pt`):big(`さいごに ${w.ids.length}語 書こう`,`80点以上で +${w.pt}pt`);
-  else big(S.td?.d===dayAt(0)?`もう ${n||d}語 おぼえる`:'今日の 単語',[d&&`おさらい ${d}語`,n&&`新しい ${n}語`].filter(Boolean).join(' ＋ ')+(PT&&!S.days[dayAt(0)]?.passed&&(d||n)?' → 書く 5語':'')||'今日の おさらいは ありません');$('wbGo').disabled=!w&&!d&&!n;
-  $('wbNote').textContent=k>=4?'単語の 問題は、1で おぼえた ことばから 出ます。':'先に 1で 単語を おぼえると、ときやすく なります。'}
+function wbHome(){const k=known().length,d=dueW().length,n=newW().length,nx=nextSet();$('wbN').textContent=`${k}/${ALL.length}`;$('wbBar').style.width=k/ALL.length*100+'%';
+  const w=PT?dayTodo():null,D=S.days[dayAt(0)]||{},ps=PT&&D.passed,did=S.td?.d===dayAt(0)||D.wordPt,big=(a,b)=>$('wbGo').innerHTML=`<span>${a}${b?`<small>${b}</small>`:''}</span>`;
+  const th=w&&S.day.s!=null?SET[S.day.s]:ps&&S.day?.d===dayAt(0)&&S.day.s!=null?SET[S.day.s]:nx;
+  $('wbT').textContent=ps?'今日の 問題 クリア！':'今日の 問題';$('wbThm').textContent=th?th.name:'おさらい';
+  $('wbTodo').innerHTML=[[did,!did,did?'単語を おぼえた':`単語を ${n||d}つ おぼえる`,WORD_PT],[ps,did&&!ps,ps?'単語を 使えた':'その単語で 文を 作る',ps?Math.max(0,(D.earned||0)-WORD_PT):CH_PTS_0]].map(([ok,now,t,pt],i)=>`<li class="${ok?'ok':now?'now':''}"><i>${ok?'✓':i+1}</i>${t}${PT?`<b>${ok?'✓ ':'+'}${pt}pt</b>`:''}</li>`).join('');
+  if(w)w.miss?big(`まちがえた ${w.list.length}問を もう1回`,`ぜんぶ できたら +${w.pt}pt`):big('つづきを やる',`80点以上で +${w.pt}pt`);
+  else if(did)n?big('もっと おぼえる',`つぎは「${nx.name}」${n}語`):big('おさらい する',d?`${d}語`:'また あした');
+  else big('はじめる',d?`はじめに おさらい ${d}語`:'');
+  $('wbGo').disabled=!w&&!d&&!n;$('wbGo').className='btn '+(ps?'white':'green');
+  const open=!PT||ps||!!D.ch;$('chBody').hidden=!open;$('wbNote').textContent=open?'おぼえた 単語と 文から 出ます。':'今日の 問題が クリアできたら、できるよ。'}
 // 10問で書いた結果も 単語帳に つける（○×を直したら つけなおす）
 function wbMark(){if(G.part==='retry')return;G.items.forEach((it,i)=>{if(it.k!=='w'||!G.wb0)return;const id=it.lv+'-'+it.i,o=G.wb0[id],r=G.res[i],A=G.ans[i]||{};if(o)S.wb[id]={...o};else delete S.wb[id];
   if(r.ok===true&&!A.hint)setW(id,Math.min(4,Math.max(2,(o?.b||0)+1)),{w:(o?.w||0)+1});else if(r.ok===false)setW(id,o?.b>=1?1:0,{w:0})})}
@@ -414,7 +432,7 @@ function exm(w){for(const x of ['','(?:s|es)']){const re=new RegExp('\\b'+w+x+'\
 
 function startT(neu){const rev=neu?[]:dueW();neu=neu||newW();const st=t=>x=>({t,id:x});
   const q=[...rev.map(id=>({t:'spell',id,rev:1})),...neu.map(st('card')),...shuf(neu).map(st('mean')),...shuf(neu).map(st('en')),...shuf(neu).map(st('spell'))];if(!q.length)return;
-  T={q,i:0,tot:q.length,ok:0,rev,neu,miss:{},know:{}};show('tango');showT()}
+  T={q,i:0,tot:q.length,ok:0,rev,neu,miss:{},know:{},set:neu.length?SET.find(x=>x.w.includes(neu[0])).n:null};show('tango');showT()}
 $('wbGo').onclick=()=>{const w=PT&&dayTodo();w?dayWrite(w):startT()};
 function showT(){hush();const s=T.q[T.i];$('tBar').style.width=Math.min(100,T.ok/T.tot*100)+'%';$('tSay').textContent='';$('tArea').innerHTML=$('tFoot').innerHTML='';if(!s)return endT();
   const d=wd(s.id),e=EN(s.id),pc=PIC[e]?`<div class="pc" aria-hidden="true">${PIC[e]}</div>`:'',tag=t=>`<p class="sm">${t}</p>`,hint=d[2]?`<p class="sm">${esc(d[2])}</p>`:'';
@@ -439,12 +457,12 @@ $('tAsk').onclick=e=>{const b=e.target.closest('[data-say]');if(b)playBtn(b,wIte
 $('tFoot').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,s=T.q[T.i];if(!t)return;
   if(t==='next'){if(s?.t==='card'){T.ok++;sfx('next')}T.i++;showT();scrollTo(0,0)}
   if(t==='know'){sfx('tap');T.know[s.id]=1;T.ok++;const n=T.q.length;T.q=T.q.filter((x,j)=>j<=T.i||x.id!==s.id||x.t==='spell');T.tot-=n-T.q.length;T.i++;showT()} // 知っている → つづりだけ たしかめる
-  if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',[...T.neu,...T.rev].slice(0,5).map(id=>mk('w',wItem(id).lv,wItem(id).i)));if(t==='more')startT();if(t==='home')home()};
-function endT(){S.td={d:dayAt(0)};if(PT)setWords([...T.neu,...T.rev]);if(PT&&!T.end)T.got=payWords();save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
+  if(t==='write'&&PT&&dayTodo())dayWrite(dayTodo());else if(t==='write')begin('write',useList(T.set==null?null:SET[T.set]).w.map(unIt));if(t==='more')startT();if(t==='home')home()};
+function endT(){S.td={d:dayAt(0)};if(PT)setUse(T.set==null?null:SET[T.set]);if(PT&&!T.end)T.got=payWords();save();const w=PT&&dayTodo();sfx('clear');const n=newW().length;$('tBar').style.width='100%';
   const ls=[...T.neu,...T.rev];$('tAsk').innerHTML=`<p style="font-size:24px">${T.neu.length?`${T.neu.length}語 おぼえた！`:'おさらい できた！'}</p>${T.got?`<div class="earn" style="width:100%"><span class="coin"></span><b>+${T.got}</b>pt</div>`:''}<p class="sm">忘れたころに、おさらいで もう1回 出ます。</p><div class="wl" style="width:100%">${ls.map(wRow).join('')}</div>`;
   // 今日の「書く」が まだなら、つづけて 書くだけに する（ほかの ボタンは 出さない。「あとで」は 小さく）
-  if(w){$('tArea').innerHTML=`<p class="sm" style="color:#fff;font-size:17px;text-align:center">あと少し！ 書けたら 今日の分 クリア</p><button class="btn" data-t="write"><span>つづけて ${w.ids.length}語 書く<small>80点以上で +${w.pt}pt</small></span></button>`;$('tFoot').innerHTML='<button class="linkb" data-t="home">あとで 書く（ホームへ）</button>';T.end=1;return}
-  $('tArea').innerHTML=`<button class="btn" data-t="write">この 単語を 自分で 書いてみる</button>${n?`<button class="btn green" data-t="more">もう ${n}語 おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
+  if(w){$('tArea').innerHTML=`<p class="sm" style="color:#fff;font-size:17px;text-align:center">あと 5問で 今日の 問題 クリア！</p><button class="btn" data-t="write"><span>つづけて 5問<small>おぼえた 単語で 文を 作ろう・80点以上で +${w.pt}pt</small></span></button>`;$('tFoot').innerHTML='<button class="linkb" data-t="home">あとで やる（ホームへ）</button>';T.end=1;return}
+  $('tArea').innerHTML=`<button class="btn" data-t="write">この 単語で 文を 作ってみる</button>${n?`<button class="btn green" data-t="more">もっと おぼえる</button>`:''}`;$('tFoot').innerHTML='<button class="btn white" data-t="home">ホームに もどる</button>';T.end=1}
 $('tArea').addEventListener('click',e=>{if(e.target.closest('[data-t]'))$('tFoot').onclick(e)});$('tAsk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)say(EN(b.dataset.w))});
 
 /* 単語帳の一覧（英語・日本語を かくして、おぼえたか ためせる） */
@@ -461,21 +479,20 @@ $('wl').onclick=e=>{const b=e.target.closest('[data-w]');if(b){b.querySelector('
 $('bGo').onclick=()=>{S.bk=bk;save();startT()};
 
 /* ---- ポイント（ルール・財布・連続・ガチャけんは /quest.js。どの教科も同じ） ----
-   今日の問題30＝①単語の 問題を ぜんぶ 答えたら その場で 15 ＋ ②さいごに 5語 書いて 80点以上で 15（とどかなければ まちがえた語が ぜんぶ 書けたら 12・9・6・3）
+   今日の問題30＝①なかまの 単語 5つを おぼえる（問題を ぜんぶ 答えたら その場で 15） ＋ ②その単語を 使う 5問（文 3・書く 2。80点以上で 15。とどかなければ まちがえた問題が ぜんぶ できたら 12・9・6・3）
    連続の日数・ガチャけんに 数えるのは ②まで できた日。d.wordPt＝①を もらった しるし
-   チャレンジ15：10問で 80点以上（とどかなければ 書き直しの回数で 12・9・6・3）／復習10：「ひとつだけ 練習する」で 80点以上か、まちがえた問題を ぜんぶ やり直せたら。どれも 1日1回
-   S.days[日付]＝ほかの教科と 同じ形 {tries,passed,passRw,best,earned,bonus,streakBonus,ch}。S.day＝今日の とちゅう {d,w:書く単語,miss:のこり,rw:書き直した回数,ch:10問を やった回数} */
+   チャレンジ15：今日の問題が クリアできたら ひらく。10問で 80点以上（とどかなければ 書き直しの回数で 12・9・6・3）／復習10：「ひとつだけ 練習する」で 80点以上か、まちがえた問題を ぜんぶ やり直せたら。どれも 1日1回
+   S.days[日付]＝ほかの教科と 同じ形 {tries,passed,passRw,best,earned,bonus,streakBonus,ch}。S.day＝今日の とちゅう {d,s:まとまりの番号,w:②の問題,miss:のこり,rw:書き直した回数,ch:10問を やった回数} */
 const dayRec=()=>S.days[dayAt(0)]||(S.days[dayAt(0)]={tries:0,passed:false,best:0,earned:0}),dayNow=()=>{if(S.day?.d!==dayAt(0))S.day={d:dayAt(0),w:null,miss:null,rw:0,ch:0};return S.day};
-// さいごに 書く 5語。たりないときは おぼえた単語から 足す（まだ 自分で 書けていないものを 先に）
-function setWords(ids){const D=dayNow();if(D.w||S.days[dayAt(0)]?.passed)return;const k=shuf(known()).sort((a,b)=>(S.wb[a].w||0)-(S.wb[b].w||0)||S.wb[a].b-S.wb[b].b);D.w=[...new Set([...ids,...k])].slice(0,5)}
+function setUse(x){const D=dayNow();if(D.w||S.days[dayAt(0)]?.passed)return;const u=useList(x);if(u){D.w=u.w;D.s=u.n}}
 function dayTodo(){const D=dayNow();if(S.days[dayAt(0)]?.passed)return null;
-  if(!D.w&&(S.td?.d===dayAt(0)||!dueW().length&&!newW().length)&&known().length)setWords([]); // ポイントが つく前に 今日の単語を おえていた・150語 ぜんぶ おぼえた
-  if(!D.w)return null;return D.miss?.length?{miss:1,ids:D.miss,pt:CH_PTS[Math.min(D.rw+1,4)]+wordLeft()}:{ids:D.w,pt:CH_PTS[0]+wordLeft()}}
+  if(!D.w&&(S.td?.d===dayAt(0)||!dueW().length&&!newW().length)&&known().length)setUse(); // 前の版で 今日の単語を おえていた・150語 ぜんぶ おぼえた
+  if(!D.w)return null;return D.miss?.length?{miss:1,list:D.miss,pt:CH_PTS[Math.min(D.rw+1,4)]+wordLeft()}:{list:D.w,pt:CH_PTS[0]+wordLeft()}}
 const wordLeft=()=>S.days[dayAt(0)]?.wordPt?0:WORD_PT; // 150語 おぼえおわって ①が ない日は、②で まとめて
-const WORD_PT=15,payWords=()=>{const d=dayRec();if(d.wordPt||d.passed)return 0;d.wordPt=1;const e=earn(WORD_PT);d.earned=(d.earned||0)+e;return e};
-const dayWrite=w=>begin(w.miss?'retry':'write',w.ids.map(id=>mk('w',wItem(id).lv,wItem(id).i)),w.miss?'dayR':'day');
+const payWords=()=>{const d=dayRec();if(d.wordPt||d.passed)return 0;d.wordPt=1;const e=earn(WORD_PT);d.earned=(d.earned||0)+e;return e};
+const dayWrite=w=>begin(w.miss?'retry':'write',w.list.map(unIt),w.miss?'dayR':'day');
 // 結果が 出そろったら ポイントを つける。○×を 直して 80点に なったときも ここで つく（つくのは 1回だけ）
-function settle(ok,N){if(!PT||!G.pk||!N)return;const d=dayRec(),D=dayNow(),sc=Math.round(ok/N*100),bad=N-ok,first=!G.cnt,miss=()=>G.items.flatMap((it,i)=>G.res[i].ok?[]:[it.lv+'-'+it.i]);let got=0,st=0;G.cnt=1;G.next=0;
+function settle(ok,N){if(!PT||!G.pk||!N)return;const d=dayRec(),D=dayNow(),sc=Math.round(ok/N*100),bad=N-ok,first=!G.cnt,miss=()=>G.items.flatMap((it,i)=>G.res[i].ok?[]:[toIt(it)]);let got=0,st=0;G.cnt=1;G.next=0;
   const pass=rw=>{got=earn(CH_PTS[Math.min(rw,4)]+wordLeft());Object.assign(d,{passed:true,earned:(d.earned||0)+got,wordPt:1,passRw:rw});markCleared();st=streakAward(d)},chOk=(c,rw)=>{got=earn(CH_PTS[Math.min(rw,4)]);Object.assign(c,{passed:true,earned:got,passRw:rw})};
   if(G.pk==='day'){if(first){d.tries++;d.testDone=true}d.best=Math.max(d.best,sc);D.miss=bad?miss():null;if(!d.passed)sc>=80?pass(0):G.next=CH_PTS[1]+wordLeft()}
   if(G.pk==='dayR'){if(first)G.rw=++D.rw;D.miss=bad?miss():null;d.rewrites=D.rw;if(!d.passed)bad?G.next=CH_PTS[Math.min(G.rw+1,4)]+wordLeft():pass(G.rw)}
@@ -493,9 +510,9 @@ function payBefore(){let e=0;const add=(t,pt,f)=>{const d=S.days[t]||(S.days[t]=
 let paid=0; // ひらいたときに つけた 前の分（お知らせに 使う）
 function ptHome(){if(!PT)return;freshW();const pb=paid;paid=0;try{restoreLost()}catch(e){}touchApp();
   const d=S.days[dayAt(0)]||{},c=d.ch||{},lb=(id,got,pt)=>{$(id).className='ptl'+(got?' ok':'');$(id).innerHTML=got?`✓ +${got}pt`:`<b>+${pt}</b>pt`};
-  lb('ptl1',d.passed&&d.earned,dayTodo()?.pt||PTS[0]);if(d.wordPt&&!d.passed)$('ptl1').innerHTML=`<span style="color:var(--green-d)">✓ +${WORD_PT}</span>　あと ${$('ptl1').innerHTML}`;lb('ptl2',c.passed&&c.earned,CH_PTS[Math.min(dayNow().ch,4)]);lb('ptl3',d.bonus&&REV_PT,REV_PT);
+  lb('ptl1',d.passed&&d.earned,PTS[0]);lb('ptl2',c.passed&&c.earned,CH_PTS[Math.min(dayNow().ch,4)]);lb('ptl3',d.bonus&&REV_PT,REV_PT);
   $('ptP').hidden=false;$('ptsBig').textContent=S.points;renderGachaBox();renderStreak();
-  if(!S.ptn){S.ptn=1;if(W.linked)W.apps[APP].introSeen=true;save();linkModal(`<p style="font-size:13px;color:var(--red);letter-spacing:.1em;text-align:center">NEW</p><p style="font-size:20px;font-weight:800;text-align:center">えいごも ポイントが もらえるよ！</p><p style="font-size:15px;font-weight:500;text-align:left">・単語の 問題を ぜんぶ 答える <b>+${WORD_PT}</b><br>・さいごに 5語 書く <b>+${CH_PTS[0]}</b><br>・10問に ちょうせん <b>+${CH_PTS[0]}</b><br>・ひとつだけ 練習する <b>+${REV_PT}</b><br>どれも 80点以上で、1日1回。${W.linked?'<br>ポイントは、ほかの教科と いっしょに たまります。':''}</p>`,[{t:'わかった！'}])}
+  if(S.ptn!==2){S.ptn=2;if(W.linked)W.apps[APP].introSeen=true;save();linkModal(`<p style="font-size:20px;font-weight:800;text-align:center">${known().length?'えいごの 問題が かわったよ！':'えいごクエストの やりかた'}</p><p style="font-size:15px;font-weight:500;text-align:left"><b>今日の 問題</b><br>① 単語を 5つ おぼえる <b>+${WORD_PT}</b><br>② その単語で 文を 作る <b>+${CH_PTS[0]}</b><br><br>クリアすると、<b>チャレンジ</b>（+${CH_PTS[0]}）と <b>練習</b>（+${REV_PT}）が できるよ。</p>`,[{t:'わかった！'}])}
   else if(!pb)linkIntro();if(pb)linkModal(`<p style="font-size:20px;font-weight:800;text-align:center">前に やった分の ポイントを つけたよ</p><p style="font-size:34px;color:var(--red);text-align:center">+${pb}pt</p>`,[{t:'やった！'}]);setTimeout(()=>{try{restoreNotice()}catch(e){}},600)}
 // ごほうびの交換は かんじ・ひっさん・地名の「ごほうび」で（連携中は 同じ財布）。いちばん 使っている教科を ひらく
 $('ptShop').onclick=()=>{if(!W.linked){openLinkOffer('kanji');return}const a=Object.keys(APP_KEYS).filter(id=>id!==APP&&W.apps[id]?.joined).sort((x,y)=>(W.apps[y].days||0)-(W.apps[x].days||0))[0]||'kanji';location.href=SUBJECTS[a].path+'#shop'};
