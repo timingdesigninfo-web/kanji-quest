@@ -315,6 +315,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .hi-it .q{grid-column:1/-1;font-size:14px;font-weight:500;line-height:1.5}
 .hi-it .q b{background:var(--yellow);border-radius:6px;padding:0 4px}
 .hi-it img{height:64px;width:auto;border:2px solid var(--ink);border-radius:8px;background:#fff;display:block}
+.hi-it img.oku{height:auto;max-height:130px;max-width:130px}
 .hi-it .noimg{height:64px;width:64px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.6}
 .hi-it .a{font:600 44px/1 var(--f-kanji);color:var(--red);white-space:nowrap}
 .hi-it .m{font-size:34px;font-weight:800;-webkit-text-stroke:1.5px currentColor;width:40px;text-align:center}
@@ -556,6 +557,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .rv-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .rv-box{display:flex;align-items:center;gap:8px;min-width:0}
 .rv-box small{flex:none;width:2.6em;font-size:12px;font-weight:800;text-align:right}
+.rv-img.oku{height:auto!important;max-height:170px!important}
 .rv-img{height:auto;max-height:96px;width:auto;min-width:0;max-width:calc(100% - 2.6em - 8px);flex:none;object-fit:contain;border:3px solid var(--ink);border-radius:10px;background:#fff;display:block}
 .rv-ans{height:96px;display:flex;border:3px solid var(--red);border-radius:10px;background:#fff;overflow:hidden;max-width:100%}
 .rv-ans span{width:96px;height:100%;display:flex;align-items:center;justify-content:center;font:600 70px/1 var(--f-kanji);color:var(--red)}
@@ -3331,7 +3333,7 @@ function openLearn(ch){learnCh=!!ch;const d=dayRec(),r=ch?d.ch:d,P=ch?CH_PTS:PTS
   $('learnList').innerHTML=r.pending.map(id=>{const q=BANK[id];return `<div class="panel learn-card"><div class="k">${esc(q.ans)}</div><div class="q">${rb(q.pre)}<b>${esc(q.yomi)}</b>${rb(q.post)}</div></div>`}).join('');
   show('learn')}
 function showQ(){
-  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];redoS=[];
+  cur=qs[qi];strokes=written[qi]?written[qi].strokes:[];redoS=[];if(written[qi]&&written[qi].v!=null)okuV=written[qi].v;
   $('sentence').innerHTML=`${rb(cur.pre)}<span class="blank">${esc(cur.yomi)}</span>${rb(cur.post)}${cur.oku?'<small class="oku">送りがなも 書こう</small>':''}`;
   {const fm=(mode==='fix'||mode==='free')&&(S.fixQ||[]).includes(cur.id)&&(S.fixMsg||{})[cur.id];$('fixNote').hidden=!fm;if(fm)$('fixNote').textContent=fm} // なおしの ひとこと
   $('qnum').textContent=`${qi+1}/${qs.length}`;
@@ -3345,15 +3347,19 @@ function updateBtns(){$('nextBtn').disabled=!strokes.length;$('undoBtn').disable
 function layout(){
   if(!cur||$('quiz').hidden)return;
   const r=stage.getBoundingClientRect();const n=cur.ans.length;const W=r.width-8,H=r.height-14;
+  if(cur.oku){ // 送りがなの問題：マスの数で 答えの文字数が 分からないように、いつも 同じ大きさの 白い板（区切りも 線も なし）。書きはじめたら 向きは かえない
+    if(!strokes.length)okuV=H>=W;const a=okuV?1.5:3,b=okuV?3:1.5;horiz=true;box=Math.max(40,Math.min(W/a,H/b,300));setBoard(Math.floor(box*a),Math.floor(box*b));drawGuide(0);redraw();return}
   const bh=Math.min(W/n,H),bv=Math.min(W,H/n);horiz=bh>=bv;
   box=Math.max(60,Math.floor(Math.min(horiz?bh:bv,460)));
-  const cw=horiz?box*n:box,ch=horiz?box:box*n;dpr=Math.min(window.devicePixelRatio||1,3);
+  setBoard(horiz?box*n:box,horiz?box:box*n);drawGuide(n);redraw();
+}
+let okuV=true; // 送りがなの板：たて長か
+function setBoard(cw,ch){dpr=Math.min(window.devicePixelRatio||1,3);
   board.style.width=cw+'px';board.style.height=ch+'px';
   [guide,ink].forEach(c=>{c.width=cw*dpr;c.height=ch*dpr;c.style.width=cw+'px';c.style.height=ch+'px';c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});
-  drawGuide(n,cw,ch);redraw();
 }
 function boxOrigin(i){return horiz?[i*box,0]:[0,i*box]}
-function drawGuide(n,cw,ch){
+function drawGuide(n){const cw=guide.width/dpr,ch=guide.height/dpr;
   gctx.fillStyle='#fff';gctx.fillRect(0,0,cw,ch);
   for(let i=0;i<n;i++){const [x,y]=boxOrigin(i);
     gctx.setLineDash([6,6]);gctx.strokeStyle='#C9DAF5';gctx.lineWidth=2;
@@ -3378,7 +3384,14 @@ ink.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();con
 ['pointerup','pointercancel','pointerleave'].forEach(t=>ink.addEventListener(t,()=>{drawing=null}));
 
 /* 書いた字を 1マス200pxの画像にする（AIに見せる用・見なおし用） */
+// 送りがなの問題：書いたところだけを 切りとった画像（マスの線は なし）。P＝1マスぶんの 大きさ
+function okuInk(st,P,lw){const X=st.flatMap(s=>s.map(p=>p[0])),Y=st.flatMap(s=>s.map(p=>p[1])),m=.12,x0=Math.min(...X)-m,y0=Math.min(...Y)-m,w=Math.max(.6,Math.max(...X)+m-x0),h=Math.max(.6,Math.max(...Y)+m-y0);
+  const c=document.createElement('canvas');c.width=Math.round(w*P);c.height=Math.round(h*P);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#1C2A5C';x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
+  for(const s of st){x.beginPath();s.forEach((p,i)=>{const a=(p[0]-x0)*P,b=(p[1]-y0)*P;if(i)x.lineTo(a,b);else x.moveTo(a,b)});if(s.length===1)x.lineTo((s[0][0]-x0)*P+.1,(s[0][1]-y0)*P+.1);x.stroke()}
+  return c}
 function snapshot(q,st){
+  if(q.oku){const c=okuInk(st,200,7);return {v:okuV,url:c.toDataURL('image/png'),blob:new Promise(r=>c.toBlob(r,'image/png'))}}
   const S2=200,n=q.ans.length,c=document.createElement('canvas');c.width=S2*n;c.height=S2;const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   x.strokeStyle='#D5DEEC';x.lineWidth=2;for(let i=1;i<n;i++){x.beginPath();x.moveTo(i*S2,0);x.lineTo(i*S2,S2);x.stroke()}
@@ -3415,6 +3428,8 @@ function applyResults(res,idxs){
   if(!Array.isArray(res))throw {code:'invalid_json'};
   res.forEach((r,k)=>{const idx=idxs[(Number(r?.n)||k+1)-1];if(idx==null)return;marks[idx]=r.ok===true;whys[idx]=String(r.why||'').slice(0,60);if(typeof sures!=='undefined'&&sures.length)sures[idx]=r.sure!==false});
 }
+const OKU_RULE=`
+正しい答えに ひらがな（送りがな）がある問題の画像には、マスの区切りが ありません。上から下（または 左から右）に 続けて 書いてあります。漢字と 送りがなの 両方が 合っていれば ○。字の大きさや ならびは 気にしない。送りがなが ちがう・たりない・多いときは ×。`;
 async function gradeClaude(signal){
   const chunks=[];for(let i=0;i<written.length;i+=aiMax)chunks.push(written.slice(i,i+aiMax).map((w,k)=>({w,i:i+k})));
   await Promise.all(chunks.map(async ch=>{
@@ -3425,7 +3440,7 @@ async function gradeClaude(signal){
 
 ${list}
 
-${RULES}`;
+${RULES}${ch.some(c=>BANK[c.w.id].oku)?OKU_RULE:''}`;
     applyResults(await sampleFn.json(prompt,{images:blobs,signal,modelTier:'default',cache:false}),ch.map(c=>c.i));
   }));
 }
@@ -3483,7 +3498,7 @@ function renderReview(){
       <div class="rv-q">${i+1}. ${rb(q.pre)}<b>${esc(q.yomi)}</b>${rb(q.post)}</div>
       <div class="rv-pair">
         <div class="rv-col">
-          <div class="rv-box"><small>自分</small><img class="rv-img" src="${w.url}" alt="自分の字"></div>
+          <div class="rv-box"><small>自分</small><img class="rv-img${q.oku?' oku':''}" src="${w.url}" alt="自分の字"></div>
           <div class="rv-box"><small>答え</small><div class="rv-ans">${[...q.ans].map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>
         </div>
         <div class="marks"><button class="mk ok ${m===true?'on':''}" data-mark="${i}" data-v="1" aria-label="正解">○</button><button class="mk ng ${m===false?'on':''}" data-mark="${i}" data-v="0" aria-label="まちがい">×</button></div>
@@ -3600,7 +3615,8 @@ const LOGKEY='kanjiQuest.log';
 function loadLog(){try{const a=JSON.parse(localStorage.getItem(LOGKEY));return Array.isArray(a)?a:[]}catch(e){return []}}
 let LOG=loadLog();
 // 書いた字を小さい画像に（1マス96px）
-function thumb(ans,st){const P=96,n=Math.max(1,[...ans].length),c=document.createElement('canvas');c.width=P*n;c.height=P;const x=c.getContext('2d');
+function thumb(ans,st){if(/[ぁ-ゖ]/.test(ans)){if(!st.length)return '';const c=okuInk(st,72,3),w=c.toDataURL('image/webp',.8);return w.startsWith('data:image/webp')?w:c.toDataURL('image/png')}
+  const P=96,n=Math.max(1,[...ans].length),c=document.createElement('canvas');c.width=P*n;c.height=P;const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   x.strokeStyle='#D5DEEC';x.lineWidth=1;for(let i=1;i<n;i++){x.beginPath();x.moveTo(i*P,0);x.lineTo(i*P,P);x.stroke()}
   if(!st.length)return '';
@@ -3682,7 +3698,7 @@ function renderSession(det){const s=hsrc().log[+det.dataset.i];if(!s)return;
   const its=hiFilter==='ng'?s.items.filter(it=>!it.ok):s.items;
   det.querySelector('.hi-items').innerHTML=its.map(it=>`<div class="hi-it">
     <div class="q">${rb(it.p||'')}<b>${esc(it.y||'')}</b>${rb(it.o||'')}</div>
-    ${it.img?`<img src="${it.img}" alt="自分の字">`:`<span class="noimg">画像なし</span>`}
+    ${it.img?`<img${/[ぁ-ゖ]/.test(it.a||'')?' class="oku"':''} src="${it.img}" alt="自分の字">`:`<span class="noimg">画像なし</span>`}
     <span class="a">${esc(it.a||'')}</span><span class="m ${it.ok?'ok':'ng'}">${it.ok?'○':'×'}</span>${fixUI(wvC()?'chimei':'kanji',s,it)}</div>`).join('')}
 $('hiList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.hi-s')&&d.open)renderSession(d)},true);
 $('hiTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;hiFilter=b.dataset.f;
