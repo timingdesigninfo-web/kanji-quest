@@ -41,6 +41,7 @@
 .sqh-list{display:flex;flex-direction:column;gap:6px}.sqh-u{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:10px 12px!important;width:100%}.sqh-u small{opacity:.7;font-weight:500;white-space:nowrap}.sqh-n{display:inline-block;margin-left:3px;background:#7C4DFF;color:#fff;border-radius:8px;padding:0 5px;font-size:11px}
 .cfg-units{display:flex;flex-wrap:wrap;gap:6px}.cfg-u{font-size:13px!important;padding:6px 10px!important}
 .sqp-last{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#E9FBEF;font-size:13px;font-weight:800;color:#15803D}
+.sqc-row{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.sqc-row .seg{min-height:46px;font-size:15px}.sqc-row small{margin-left:4px;opacity:.7;font-weight:500}
 .sqp-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#EFE9FF;border:2px solid #7C4DFF;text-align:left}.sqp-set b{display:block;font-size:17px}.sqp-set small{font-size:12px;font-weight:500;color:#445}.sqp-set .seg{font:inherit;font-weight:800;font-size:14px;min-height:44px;padding:6px 14px;border-radius:999px;border:0;background:#7C4DFF;color:#fff;cursor:pointer;flex:none}
 .sqp-ol{margin:0;padding:8px 10px 8px 34px;max-height:44vh;overflow:auto;text-align:left;font-size:15px;font-weight:500;line-height:1.5;background:#F6F3FF;border-radius:10px}.sqp-ol li{padding:3px 0;border-bottom:1px solid #E2DBF7}.sqp-ol b{border-bottom:2px solid #D9381E;margin:0 2px}.sqp-ol span{float:right;font-weight:800;font-size:17px;color:#5B2FD1;margin-left:8px}
 #sentence .oku{display:block;font-size:14px;font-weight:700;margin-top:4px;color:#5B2FD1}
@@ -315,6 +316,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .hi-it .q{grid-column:1/-1;font-size:14px;font-weight:500;line-height:1.5}
 .hi-it .q b{background:var(--yellow);border-radius:6px;padding:0 4px}
 .hi-it img{height:64px;width:auto;border:2px solid var(--ink);border-radius:8px;background:#fff;display:block}
+.hi-it .pk{font-size:12px;font-weight:700;line-height:1.5;min-width:64px;text-align:center}.hi-it .pk b{font-size:15px}
 .hi-it img.oku{height:auto;max-height:130px;max-width:130px}
 .hi-it .noimg{height:64px;width:64px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.6}
 .hi-it .a{font:600 44px/1 var(--f-kanji);color:var(--red);white-space:nowrap}
@@ -3688,7 +3690,7 @@ function renderHistory(){
     const r=DY[k];
     html+=`<section class="panel hi-day" data-d="${k}"><div class="hi-dh"><b>${dLabel(k)}</b>${dayTag(r)}</div>`
       +(byDay[k].length?ss.map(i=>{const s=LG[i],ng=s.items.filter(it=>!it.ok).length;
-        return `<details class="hi-s" data-i="${i}"><summary>${sTitle(s)}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(s.t)}・${s.ai?'AI':'自分'}</span></summary><div class="hi-items"></div></details>`}).join('')
+        return `<details class="hi-s" data-i="${i}"><summary>${sTitle(s)}${ng?`<span class="ng">×${ng}</span>`:''}<span class="r">${hhmm(s.t)}・${s.mq?'地図':s.ai?'AI':'自分'}</span></summary><div class="hi-items"></div></details>`}).join('')
       :`<div class="hi-old">${r.best||0}点（くわしい記録はありません）</div>`)
       +`</section>`;
   }
@@ -3698,8 +3700,8 @@ function renderSession(det){const s=hsrc().log[+det.dataset.i];if(!s)return;
   const its=hiFilter==='ng'?s.items.filter(it=>!it.ok):s.items;
   det.querySelector('.hi-items').innerHTML=its.map(it=>`<div class="hi-it">
     <div class="q">${rb(it.p||'')}<b>${esc(it.y||'')}</b>${rb(it.o||'')}</div>
-    ${it.img?`<img${/[ぁ-ゖ]/.test(it.a||'')?' class="oku"':''} src="${it.img}" alt="自分の字">`:`<span class="noimg">画像なし</span>`}
-    <span class="a">${esc(it.a||'')}</span><span class="m ${it.ok?'ok':'ng'}">${it.ok?'○':'×'}</span>${fixUI(wvC()?'chimei':'kanji',s,it)}</div>`).join('')}
+    ${it.pk?`<span class="pk">${it.ok?'せいかい':`えらんだ<br><b>${esc(it.pk)}</b>`}</span>`:it.img?`<img${/[ぁ-ゖ]/.test(it.a||'')?' class="oku"':''} src="${it.img}" alt="自分の字">`:`<span class="noimg">画像なし</span>`}
+    <span class="a">${esc(it.a||'')}</span><span class="m ${it.ok?'ok':'ng'}">${it.ok?'○':'×'}</span>${it.pk?'':fixUI(wvC()?'chimei':'kanji',s,it)}</div>`).join('')}
 $('hiList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.hi-s')&&d.open)renderSession(d)},true);
 $('hiTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;hiFilter=b.dataset.f;
   $('hiTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));sfx('reveal');renderHistory()};
@@ -4036,6 +4038,30 @@ async function sendSqH(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||
     if(!r.ok)throw 0;const d=await r.json();HS.sqhSent={sid,at:d.at||Date.now(),units,g:SQH.g,app:'hissan'};w.sqLastH={at:HS.sqhSent.at,units,g:SQH.g};save();sfx('reveal');renderWatchHead();
     linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを 送りました</p><p style="font-size:14px;font-weight:500;margin:0">ひっさん ${units.length}つの 単元・${SQH_N}問。子どもが次に ひっさんクエストを開くと 始められます（24時間）。</p>`,[{t:'OK'}])}
   catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
+// 特別クエスト（ちめい）：地図の 番号クイズ。おうちの人が 地方を えらんで 送る（はじめは ぜんぶ＝47問）。1問 1pt（2026-12-31）
+const CREG=[['北海道・東北',7],['関東',7],['中部',9],['近畿',7],['中国・四国',9],['九州・沖縄',8]];let SQC=null;
+const cN=rs=>rs.reduce((a,r)=>a+(CREG[r]||[0,0])[1],0),cName=rs=>rs.length===6?'47都道府県':rs.map(r=>CREG[r]&&CREG[r][0]).filter(Boolean).join('・');
+function sqStatusC(h){const s=h.chimei&&h.chimei.sq,sent=HS&&HS.sqcSent;const fmt=t=>`${dLabel(dkey(new Date(t)))} ${hhmm(t)}`;
+  if(sent&&(!s||s.sid!==sent.sid)){const live=Date.now()<sent.at+SQ_MS;return `<div class="sq-st">ちめいの 特別クエスト：${fmt(sent.at)}に送りました。${live?'まだ ひらいていません。':'ひらかないまま 期限が すぎました。'}</div>`}
+  if(!s)return '';const live=Date.now()<s.exp;
+  return `<div class="sq-st">ちめいの 特別クエスト（${fmt(s.at)}・${esc(cName(s.regs||[]))}）：${s.pos}/${s.n}問・正解${s.ok}問${s.rev?`・復習で${s.rev}問`:''}・合計 +${s.earned}pt${live&&!s.fin?`・のこり${sqLeftT(s.exp)}`:'（おわり）'}</div>`}
+function openSqC(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!HS.chimei)return;const s=HS.chimei.sq,live=s&&Date.now()<s.exp&&!s.fin&&(s.pos<s.n||s.ng);SQC=new Set([0,1,2,3,4,5]);
+  linkModal(`<p style="font-size:20px;font-weight:800;margin:0">特別クエスト（ちめい）</p>
+    <p style="font-size:15px;font-weight:700;margin:0">地図の 番号クイズ</p>
+    <div id="sqcPick" class="sqp"></div>
+    <p style="font-size:13px;font-weight:500;margin:0;text-align:left;line-height:1.7">地図に 番号が 4つ 出ます。「青森県は 何ばん？」と「2ばんは どこ？」が 半分ずつ。漢字は 書きません。10問ずつ。まちがえた県は 復習で できたら 1ptです。送ってから24時間 ゆうこうです。${live?'<br><b>いまの ちめいの特別クエストは おわりになります。</b>':''}</p>`,
+    [{t:'やめる',cls:'white'},{t:'送る',on:()=>sendSqC()}]);
+  const m=[...document.querySelectorAll('.modal.link-intro')].pop();m.classList.add('sqp-modal');
+  const draw=()=>{const rs=[...SQC].sort(),n=cN(rs);m.querySelector('#sqcPick').innerHTML=`<div class="sqp-l">地方<span class="sqp-ab"><button class="seg" data-ca="1">ぜんぶ</button><button class="seg" data-ca="0">はずす</button></span></div>
+      <div class="sqp-row sqc-row">${CREG.map(([nm,k],r)=>`<button class="seg ${SQC.has(r)?'on':''}" data-cr="${r}" aria-pressed="${SQC.has(r)}">${nm}<small>${k}</small></button>`).join('')}</div>
+      <div class="sqp-n">${n?`問題は <b>${n}問</b>（1問 1pt・ぜんぶで${n}pt）`:'<b>地方を 1つ以上 えらんでください</b>'}</div>`;const go=m.querySelector('.row [data-i="1"]');if(go)go.disabled=!n};
+  m.querySelector('#sqcPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.ca)SQC=new Set(b.dataset.ca==='1'?[0,1,2,3,4,5]:[]);else{const r=+b.dataset.cr;SQC.has(r)?SQC.delete(r):SQC.add(r)}sfx('tap');draw()});draw()}
+async function sendSqC(){const w=S.watch.find(w=>w.id===HS.id);if(!w||!w.admin||!SQC||!SQC.size)return;const sid=rid(12),regs=[...SQC].sort();
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'sq',id:HS.id,admin:w.admin,sq:{sid,app:'chimei',regs}})});
+    if(!r.ok)throw 0;const d=await r.json();HS.sqcSent={sid,at:d.at||Date.now(),regs,app:'chimei'};sfx('reveal');renderWatchHead();
+    linkModal(`<p style="font-size:18px;font-weight:800;margin:0">特別クエストを 送りました</p><p style="font-size:14px;font-weight:500;margin:0">ちめい 地図の 番号クイズ・${cN(regs)}問。子どもが次に 地名クエストを開くと 始められます（24時間）。</p>`,[{t:'OK'}])}
+  catch(e){linkModal('<p style="font-size:16px;margin:0">送れませんでした。電波のよいところで もう一度どうぞ。</p>',[{t:'OK'}])}}
 // 学年（管理する人だけ）：かんじ・ひっさん べつべつに 決めて 子どもの端末へ。子どもが次に開くと かわる
 function cfgGrade(h,app){const d=app==='hissan'?h.hissan:h,c=(h.cfg||{})[app];const at=d&&d.at||0;
   return c&&c.at>at?{g:c.grade,wait:true}:{g:d&&d.grade||0,wait:false}}
@@ -4149,7 +4175,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvX(),sep=WV_SUB.some(a=
     ${isAdm?`<div class="adm">このスマホが「管理する人」です。ごほうびのOKと編集ができます。</div>`:''}
     ${pend.length?`<div class="reqs" style="padding:0"><h3>ごほうびのおねがい</h3>${pend.map((q,i)=>`<div class="rq"><div class="t">${esc(q.name)}<small>${q.cost}pt・${dLabel(dkey(new Date(q.at)))} ${hhmm(q.at)}</small></div>
       ${isAdm?`<button class="btn white" data-dq="${i}" data-ok="0">ダメ</button><button class="btn green" data-dq="${i}" data-ok="1">OK</button>`:`<span class="st wait">OKまち</span>`}</div>`).join('')}</div>`:''}
-    <div class="now-pt"><span class="now-l">今のポイント${sep?`（${hh&&hh.sep?SUBJECTS[wvTab].name:'かんじ'}）`:''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button><button class="btn white small gift-btn" id="wvSq">特別クエスト${h.hissan&&!h.noKanji?'（かんじ）':''}を送る</button>${h.hissan?`<button class="btn white small gift-btn" id="wvSqH">特別クエスト（ひっさん）を送る</button>`:''}<button class="btn white small gift-btn" id="wvGr">ガチャのレアを決める</button><button class="btn white small gift-btn" id="wvCfg">学年を決める</button>`:''}${dbgStatus(H)}${sqStatus(H)}${sqStatusH(H)}${grStatus(H)}${cfgStatus(H)}</div>
+    <div class="now-pt"><span class="now-l">今のポイント${sep?`（${hh&&hh.sep?SUBJECTS[wvTab].name:'かんじ'}）`:''}</span><span class="now-v"><span class="coin"></span><span class="pixel">${h.points||0}</span><small>pt</small></span></div>${isAdm?`<button class="btn white small gift-btn" id="wvGift">ポイントをプレゼント</button><button class="btn white small gift-btn" id="wvSq">特別クエスト${(h.hissan||h.chimei)&&!h.noKanji?'（かんじ）':''}を送る</button>${h.hissan?`<button class="btn white small gift-btn" id="wvSqH">特別クエスト（ひっさん）を送る</button>`:''}${H.chimei?`<button class="btn white small gift-btn" id="wvSqC">特別クエスト（ちめい）を送る</button>`:''}<button class="btn white small gift-btn" id="wvGr">ガチャのレアを決める</button><button class="btn white small gift-btn" id="wvCfg">学年を決める</button>`:''}${dbgStatus(H)}${sqStatus(H)}${sqStatusH(H)}${sqStatusC(H)}${grStatus(H)}${cfgStatus(H)}</div>
     <div class="panel wv">${g?`<div class="goal-head"><span>${esc(g.name)} まで</span><span class="pixel">${left?`あと ${left}pt`:'交換できる！'}</span></div><div class="bar"><i style="width:${Math.min(100,(h.points||0)/g.cost*100)}%"></i><span>${h.points||0} / ${g.cost}</span></div>`:''}
     ${tkHTML(h)}
     <div class="wv-edhost"></div></div>`;
@@ -4162,7 +4188,7 @@ function renderWatchHead(){const H=HS,el=$('wvHead'),hh=wvX(),sep=WV_SUB.some(a=
   $('wvReload').onclick=()=>openWatch(h.id);
   $('wvSub').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{wvTab=b.dataset.wt;sfx('tap');renderHistory()});
   if(isAdm){const eb=document.createElement('button');eb.className='btn white';eb.textContent='ごほうびを編集';eb.onclick=()=>edOpen('remote',h.shop||[]);el.querySelector('.wv-edhost').appendChild(eb)}
-  if($('wvGift'))$('wvGift').onclick=openGift;if($('wvSq'))$('wvSq').onclick=openSq;if($('wvSqH'))$('wvSqH').onclick=openSqH;if($('wvGr'))$('wvGr').onclick=openGr;if($('wvCfg'))$('wvCfg').onclick=openCfg;if($('wvPset'))$('wvPset').onclick=openPset;
+  if($('wvGift'))$('wvGift').onclick=openGift;if($('wvSq'))$('wvSq').onclick=openSq;if($('wvSqH'))$('wvSqH').onclick=openSqH;if($('wvSqC'))$('wvSqC').onclick=openSqC;if($('wvGr'))$('wvGr').onclick=openGr;if($('wvCfg'))$('wvCfg').onclick=openCfg;if($('wvPset'))$('wvPset').onclick=openPset;
   el.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{const q=pend[+b.dataset.dq],ok=b.dataset.ok==='1';
     if(ok)decide(q,true);else ask(`${q.name}のおねがいをことわる？ ポイントは戻ります。`,'ことわる',()=>decide(q,false))})}
 async function openWatch(id){
@@ -4174,7 +4200,7 @@ async function openWatch(id){
     if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw {detail:j.detail||('HTTP '+r.status)}}const d=await r.json();
     let w=S.watch.find(w=>w.id===id);if(w){w.name=d.name||'';w.grade=d.grade}else{w={id,name:d.name||'',grade:d.grade};S.watch.push(w)}
     let dd=await fetchDec(id);if(!dd.admin&&!w.admin&&await claimAdmin(w))dd=await fetchDec(id);
-    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{},sqSent:dd.sq||null,sqhSent:dd.sqh||null,gr:dd.gr||null,cfg:dd.cfg||{}};wvTab=wvPick(wvTab);if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
+    HS={...d,id,dec:dd.dec||{},fix:dd.fix||{},sqSent:dd.sq||null,sqhSent:dd.sqh||null,sqcSent:dd.sqc||null,gr:dd.gr||null,cfg:dd.cfg||{}};wvTab=wvPick(wvTab);if(dd.shop&&dd.shop.v>(d.shopV||0)){HS.shop=dd.shop.list;HS.shopV=dd.shop.v;const g=HS.shop.reduce((a,b)=>!a||b.cost>a.cost?b:a,null);HS.goal=g?{name:g.name,cost:g.cost}:null}w.pend=pendingOf(HS,HS.dec).length;save();renderWatchPills();
     renderHistory();
   }catch(e){$('hiList').innerHTML='<div class="panel hi-empty">読みこめませんでした。<br>電波のよいところで「最新にする」を押してください。'+(e&&e.detail?`<br><small>（${esc(e.detail)}）</small>`:'')+'</div>'}}
 

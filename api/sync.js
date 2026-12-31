@@ -74,7 +74,7 @@ async function handle(req, res) {
       return send(res, 200, r.result || '{"imgs":[]}');
     }
     if (q.dec) {
-      const [a, h, sh, fx, gf, sqr, grr, cfr, sqhr, psr] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id], ['GET', 'kq:sq:' + id], ['GET', 'kq:gr:' + id], ['HGETALL', 'kq:cfg:' + id], ['GET', 'kq:sqh:' + id], ['GET', 'kq:pset:' + id]]);
+      const [a, h, sh, fx, gf, sqr, grr, cfr, sqhr, psr, sqcr] = await db([['EXISTS', 'kq:adm:' + id], ['HGETALL', 'kq:dec:' + id], ['GET', 'kq:shop:' + id], ['HGETALL', 'kq:fix:' + id], ['HGETALL', 'kq:gift:' + id], ['GET', 'kq:sq:' + id], ['GET', 'kq:gr:' + id], ['HGETALL', 'kq:cfg:' + id], ['GET', 'kq:sqh:' + id], ['GET', 'kq:pset:' + id], ['GET', 'kq:sqc:' + id]]);
       const dec = {}; const arr = h.result || [];
       for (let i = 0; i + 1 < arr.length; i += 2) dec[arr[i]] = arr[i + 1];
       const fix = {}; const fa = fx.result || []; // 管理する人の「なおし」（○ を × に）
@@ -87,8 +87,9 @@ async function handle(req, res) {
       const cfg = {}; const ca = (cfr && cfr.result) || []; // 管理する人が決めた 学年（教科ごと）
       for (let i = 0; i + 1 < ca.length; i += 2) { try { cfg[ca[i]] = JSON.parse(ca[i + 1]); } catch {} }
       let sqh = null; try { sqh = sqhr && sqhr.result ? JSON.parse(sqhr.result) : null; } catch {} // ひっさんの 特別クエスト
+      let sqc = null; try { sqc = sqcr && sqcr.result ? JSON.parse(sqcr.result) : null; } catch {} // 地名の 特別クエスト
       let pset = null; try { pset = psr && psr.result ? JSON.parse(psr.result) : null; } catch {} // ポイントを なおす（管理する人が 数を 決める）
-      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh, pset });
+      return send(res, 200, { admin: Number(a.result) > 0, dec, shop, fix, gift, sq, gr, cfg, sqh, sqc, pset });
     }
     // ぜんぶの教科を 1回の命令（MGET）で 読む
     const [mg] = await db([['MGET', 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p)]]);
@@ -192,6 +193,12 @@ async function handle(req, res) {
         await db([['SET', 'kq:sqh:' + id, JSON.stringify({ sid, at, n: 20, units, g, app: 'hissan' }), 'EX', 3 * 86400]]);
         return send(res, 200, { ok: true, at });
       }
+      if ((b.sq || {}).app === 'chimei') { // 地名：地図の 番号クイズ（えらんだ 地方の 県を 1問ずつ。ぜんぶで47問）
+        const regs = Array.isArray(b.sq.regs) ? [...new Set(b.sq.regs.map(Number).filter(r => Number.isInteger(r) && r >= 0 && r <= 5))] : [];
+        if (!regs.length) return send(res, 400, { error: 'bad_sq' });
+        await db([['SET', 'kq:sqc:' + id, JSON.stringify({ sid, at, regs, app: 'chimei' }), 'EX', 3 * 86400]]);
+        return send(res, 200, { ok: true, at });
+      }
       // 管理する人が えらんだ学年・学期・漢字（漢字だけ のこす。なければ 子どもの端末が 今の学年・学期から えらぶ）
       const chars = [...new Set([...String((b.sq || {}).chars || '')].filter(c => /[\u4e00-\u9fff々]/.test(c)))].slice(0, 400).join('');
       const g = Math.min(6, Math.max(0, Math.floor(Number((b.sq || {}).g) || 0)));
@@ -244,7 +251,7 @@ async function handle(req, res) {
     if (cur.result && cur.result !== owner) return send(res, 403, { error: 'not_owner' });
     const [im] = await db([['SMEMBERS', 'kq:imgs:' + id]]);
     const ik = (im.result || []).filter(t => /^\d{10,14}$/.test(t)).map(t => 'kq:img:' + id + ':' + t);
-    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p), 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqh:' + id, 'kq:pset:' + id]]);
+    await db([['DEL', 'kq:imgs:' + id, ...ik, 'kq:data:' + id, ...PARTS.map(p => 'kq:data:' + id + ':' + p), 'kq:own:' + id, 'kq:adm:' + id, 'kq:dec:' + id, 'kq:shop:' + id, 'kq:fix:' + id, 'kq:gift:' + id, 'kq:sq:' + id, 'kq:gr:' + id, 'kq:cfg:' + id, 'kq:sqc:' + id, 'kq:sqh:' + id, 'kq:pset:' + id]]);
     return send(res, 200, { ok: true });
   }
   return send(res, 405, { error: 'method' });
